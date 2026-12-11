@@ -16,6 +16,7 @@ Adds offline HS launch implementation; it is not a bootable driver release.
 - Passed the six-step Linux cross-build gate: 120 workspace tests, both Clippy
   passes and PE hygiene. The retained-method probe covers 21 exports with a
   616-byte maximum detected frame. Total native-boundary host tests: 44.
+- [Windows-host CI](https://github.com/debayan888/nvdriver/actions/runs/48730895406) passes the six-step offline gate and seven host-mock suites at `a37e6c68`; no driver was loaded.
 - Native startup and its restricted MMIO allowlist remain unchanged. No kernel/
   GPU boot, color, CUDA, thermal, recovery or performance result is claimed.
 

@@ -50,11 +50,12 @@ bounded Falcon DMA/reset; monotonic QPC, checked MMIO and cancellation. Audits i
 analysis/ state the public-reference boundaries, stricter error policies and
 remaining gaps. Historical checkpoint reports remain retained with their scope.
 
-At the preceding `a031e023` head, [Windows-host CI](https://github.com/debayan888/nvdriver/actions/runs/48726706889)
-passed the native Windows-host six-step offline gate and seven host-mock suites.
-The 0.16 latest-head result must be recorded separately after publication. CI
-publishes logs/JSON only, not a driver binary. Windows-host compilation and host
-mocks do not constitute Windows kernel/GPU execution.
+[Windows-host CI](https://github.com/debayan888/nvdriver/actions/runs/48730895406) passed at implementation
+commit `a37e6c68`: native Windows-host six-step offline gate and all seven host-mock
+suites, including the 120 workspace tests and new preparation lifetime checks.
+Both push and PR runs succeeded. CI publishes logs/JSON only, not a driver binary.
+Windows-host compilation and host mocks do not constitute Windows kernel/GPU
+execution. No raw Windows PE metrics are asserted from inaccessible artifacts.
 
 Continue verified FWSEC/VBIOS/fuse/platform acquisition, release/artifact matching,
 scrubber/role results, GSP bootstrap, native lifecycle/quiescence/power and WDDM

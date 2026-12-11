@@ -78,8 +78,8 @@ python3 tools/check_ada_preparation.py
 WDK_KM_LIB_DIR=/path/to/wdk/km/x64 python3 tools/check_wddm_memory_codegen.py
 ```
 
-Source-hashed reports are in `reports/ada-v0.16/`. Previous Windows-host CI validates
-the 0.15 foundation; the new checkpoint needs its own latest-head CI result.
+Source-hashed reports are in `reports/ada-v0.16/`. [Windows-host CI](https://github.com/debayan888/nvdriver/actions/runs/48730895406) passes
+the six-step offline gate and seven host-mock suites at `a37e6c68`.
 These are offline or host tests, separate from kernel/GPU execution.
 
 ## Remaining integration
