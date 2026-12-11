@@ -64,7 +64,8 @@ cancellation, session/operation limits and monotonic integer QPC time. Five test
 register barriers match complete WDK x64 compilation. The 18-export retained-
 method probe is 19,456 bytes (616-byte maximum frame, two NT/two HAL imports).
 Six PowerShell offline gates now pass in explicit Linux cross-build mode, with
-source-hashed scope/results. Native Windows execution remains separate and unrun.
+source-hashed scope/results. Windows-host CI now passes at commit `0a65693a` ([run](https://github.com/debayan888/nvdriver/actions/runs/48725827700));
+Windows kernel/GPU execution remains unrun.
 See [the native boundary audit](analysis/native-falcon-io.md) and
 [boot/recovery acceptance](docs/BOOT_AND_RECOVERY.md). No installable build exists.
 The modern memory boundary and original-interface capture now pass ten host tests,
@@ -93,9 +94,12 @@ See [the WDK audit](analysis/wdk-abi-audit.md) and
 metadata while the stock driver remains installed.
 
 Base commits: Windows `859a5fbadcbfa6f08ed01ec3811b67622f43e165`, Linux
-`5879d3b33b13a10df22b403927027ca7c19111af`. Implementation changes are local and
-uncommitted. Native `tools/validate_all.ps1`, signing and isolated Windows
-validation remain required before any driver-load handoff. Existing paging,
+`5879d3b33b13a10df22b403927027ca7c19111af`. The companion is published on review branch
+`codex/ada-windows-bringup-v0.15`, [draft PR #1](https://github.com/debayan888/nvdriver/pull/1).
+Windows-host `tools/validate_all.ps1` and host-mock suites pass CI at `0a65693a`.
+Signing and isolated Windows kernel/GPU validation remain required before any
+driver-load handoff. The active publication worktree is
+`/workspace/nvdriver-publish/windows`; no merge was performed. Existing paging,
 allocation, scheduling and display handlers include incomplete model behavior.
 
 ## 0. Latest Status (2026-12-03 — REA Waves 8–13 Offline Parity Push COMPLETE; Ready for Live VFIO Waves 14–15)

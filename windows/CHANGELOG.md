@@ -3,7 +3,7 @@
 ## 0.15.2 development checkpoint — 2026-12-11
 
 This is offline-verified development source for the Windows companion. It is not
-a bootable RTX 40-series driver release. Native Windows/kernel/GPU execution,
+a bootable RTX 40-series driver release. Windows kernel/GPU execution,
 display/colors, CUDA, thermal behavior and performance comparisons remain unrun.
 
 - Isolated the kernel Cargo workspace so the Windows companion also builds when
@@ -18,6 +18,8 @@ display/colors, CUDA, thermal behavior and performance comparisons remain unrun.
 - Made the six-step PowerShell offline gate explicitly support Linux cross-builds;
   added kernel Clippy, source-hashed results and audit-before-staging. Native
   Windows-host and Windows-kernel execution remain separate, unrun evidence.
+- Windows-host CI passed the offline build and all seven host-mock suites at
+  commit `0a65693a`; [run evidence](https://github.com/debayan888/nvdriver/actions/runs/48725827700). No driver/GPU was loaded.
 - Added boot acceptance/recovery planning and developer/provenance documentation.
 
 ## 0.14 — reset/core selection

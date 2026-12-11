@@ -68,8 +68,9 @@ Current Linux-hosted evidence: **110 workspace tests**, **43 native-boundary hos
 tests**, selected WDK ABI checks, **100,030 timing conversions**, source-reference
 traces, six offline gates and retained-method PE checks pass. These are offline
 results. Native Windows/kernel/GPU execution, display/color, voltage/power/thermal
-behavior and performance comparisons remain unrun. The Windows-host CI workflow
-publishes logs/audit JSON only, never an installable driver binary.
+behavior and performance comparisons remain unrun. The [Windows-host CI job](https://github.com/debayan888/nvdriver/actions/runs/48725827700) passed the six-step build/offline gate and
+seven host-mock suites at commit `0a65693a`. It publishes logs/audit JSON only,
+never an installable driver binary. This is not a Windows kernel/GPU boot test.
 
 ## First candidate and recovery
 

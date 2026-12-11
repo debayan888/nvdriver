@@ -24,7 +24,8 @@ kernel Clippy, workspace tests, an unsigned Windows-target image and PE hygiene/
 self-tests. Build failures stop the gate. The source-hashed result is in
 target/offline-validation/result.json. Neither mode proves a driver loaded or
 ran. Default/native mode is refused on Linux rather than silently relabeled.
-The Windows-host path is unrun here.
+The [Windows-host CI run](https://github.com/debayan888/nvdriver/actions/runs/48725827700) passed at commit `0a65693a`;
+it builds/tests source without loading a driver. Kernel/GPU execution is unrun.
 
 For official external x64 WDK import libraries set WDK_KM_LIB_DIR to its km/x64
 directory. Without it the cross-builder uses repository import definitions.

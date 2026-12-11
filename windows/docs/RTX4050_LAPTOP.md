@@ -115,8 +115,8 @@ probe now covers 16 exports; no native reset or launch was enabled. See
 The restricted native adapter now has five additional host tests, 100,030 exact
 integer timing conversions and two negative checks. Actual WDK x64 compilation
 confirms selected timer machine signatures and mapped-register ordering. The
-six-step PowerShell gate passes in explicit Linux cross-build mode; native
-Windows build/execution remains separate evidence. There are 43 standalone host
+six-step PowerShell gate passes in explicit Linux cross-build mode; [Windows-host CI](https://github.com/debayan888/nvdriver/actions/runs/48725827700) passed the build and host mocks at `0a65693a`.
+Windows kernel/GPU execution remains separate and unrun. There are 43 standalone host
 boundary tests. See [the native I/O audit](../analysis/native-falcon-io.md) and
 [boot/recovery requirements](BOOT_AND_RECOVERY.md).
 The current source/evidence handoff is `target/rtx4050-development-source-v0.15.2.zip`.
