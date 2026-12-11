@@ -1,0 +1,2624 @@
+{
+  "wdk_header_sha256": "261c8b985fe9b01d11dd74cccd611f27220409d34860f918f42c1a0b0b8c4ee7",
+  "wdk_nt_header_sha256": "c6a2a650c9799791accc407800861f672aea75ff0f1f60e2d3bf62d836275732",
+  "sdk_versions_header_sha256": "e0091629425515f9e56d21a93addb0d06455fc250a3f31d24596180b30531cb5",
+  "rust_ddi_source_sha256": "526e3111fc1fc774194b7a70f5730aa5c7aa84e22f8a8b36741d7d02bfb24cdb",
+  "rust_nt_source_sha256": "992282fff78886085b2eea0d21b57014eecf12256a02b778f3b03f15d8e4f09b",
+  "target": "x86_64-pc-windows-msvc",
+  "checked_fields": 366,
+  "checked_nt_fields": 62,
+  "checked_callback_signatures": 60,
+  "signature_negative_checks": 4,
+  "header_warnings": 68,
+  "differences": [],
+  "passed": true,
+  "scope": "complete WDK/SDK headers; selected ABI facts and callback machine ABI shapes, no pointer-pointee/ownership/IRQL or Windows execution proof",
+  "facts": [
+    {
+      "field": "DriverInitializationData.version",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_add_device",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_start_device",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_stop_device",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_remove_device",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_dispatch_io_request",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_interrupt_routine",
+      "rust": 48,
+      "wdk": 48
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_dpc_routine",
+      "rust": 56,
+      "wdk": 56
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_query_child_relations",
+      "rust": 64,
+      "wdk": 64
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_query_child_status",
+      "rust": 72,
+      "wdk": 72
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_query_device_descriptor",
+      "rust": 80,
+      "wdk": 80
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_set_power_state",
+      "rust": 88,
+      "wdk": 88
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_reset_device",
+      "rust": 104,
+      "wdk": 104
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_unload",
+      "rust": 112,
+      "wdk": 112
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_query_adapter_info",
+      "rust": 136,
+      "wdk": 136
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_create_device",
+      "rust": 144,
+      "wdk": 144
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_create_allocation",
+      "rust": 152,
+      "wdk": 152
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_destroy_allocation",
+      "rust": 160,
+      "wdk": 160
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_describe_allocation",
+      "rust": 168,
+      "wdk": 168
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_get_standard_allocation_driver_data",
+      "rust": 176,
+      "wdk": 176
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_submit_command",
+      "rust": 208,
+      "wdk": 208
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_preempt_command",
+      "rust": 216,
+      "wdk": 216
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_build_paging_buffer",
+      "rust": 224,
+      "wdk": 224
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_reset_from_timeout",
+      "rust": 256,
+      "wdk": 256
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_restart_from_timeout",
+      "rust": 264,
+      "wdk": 264
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_escape",
+      "rust": 272,
+      "wdk": 272
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_recommend_functional_vid_pn",
+      "rust": 304,
+      "wdk": 304
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_is_supported_vid_pn",
+      "rust": 296,
+      "wdk": 296
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_recommend_monitor_modes",
+      "rust": 352,
+      "wdk": 352
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_enum_vid_pn_cofunc_modality",
+      "rust": 312,
+      "wdk": 312
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_set_vid_pn_source_address",
+      "rust": 320,
+      "wdk": 320
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_set_vid_pn_source_visibility",
+      "rust": 328,
+      "wdk": 328
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_commit_vid_pn",
+      "rust": 336,
+      "wdk": 336
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_update_active_vid_pn_present_path",
+      "rust": 344,
+      "wdk": 344
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_get_scan_line",
+      "rust": 368,
+      "wdk": 368
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_control_interrupt",
+      "rust": 384,
+      "wdk": 384
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_control_interrupt2",
+      "rust": 680,
+      "wdk": 680
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_set_vid_pn_source_address_mpo3",
+      "rust": 840,
+      "wdk": 840
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_control_interrupt3",
+      "rust": 1224,
+      "wdk": 1224
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_destroy_device",
+      "rust": 400,
+      "wdk": 400
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_open_allocation",
+      "rust": 408,
+      "wdk": 408
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_render",
+      "rust": 424,
+      "wdk": 424
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_present",
+      "rust": 432,
+      "wdk": 432
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_create_context",
+      "rust": 464,
+      "wdk": 464
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_destroy_context",
+      "rust": 472,
+      "wdk": 472
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_submit_command_virtual",
+      "rust": 720,
+      "wdk": 720
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_set_root_page_table",
+      "rust": 728,
+      "wdk": 728
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_get_root_page_table_size",
+      "rust": 736,
+      "wdk": 736
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_map_cpu_host_aperture",
+      "rust": 744,
+      "wdk": 744
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_unmap_cpu_host_aperture",
+      "rust": 752,
+      "wdk": 752
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_create_process",
+      "rust": 768,
+      "wdk": 768
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_destroy_process",
+      "rust": 776,
+      "wdk": 776
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_create_hw_queue",
+      "rust": 896,
+      "wdk": 896
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_destroy_hw_queue",
+      "rust": 904,
+      "wdk": 904
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_submit_command_to_hw_queue",
+      "rust": 912,
+      "wdk": 912
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_present_to_hw_queue",
+      "rust": 1160,
+      "wdk": 1160
+    },
+    {
+      "field": "DriverInitializationData.dxgk_ddi_signal_monitored_fence",
+      "rust": 1152,
+      "wdk": 1152
+    },
+    {
+      "field": "DxgkInterface.device_handle",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkInterface.dxgk_cb_get_device_information",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkInterface.dxgk_cb_queue_dpc",
+      "rust": 48,
+      "wdk": 48
+    },
+    {
+      "field": "DxgkInterface.dxgk_cb_map_memory",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "DxgkInterface.dxgk_cb_unmap_memory",
+      "rust": 80,
+      "wdk": 80
+    },
+    {
+      "field": "DxgkInterface.dxgk_cb_notify_interrupt",
+      "rust": 128,
+      "wdk": 128
+    },
+    {
+      "field": "DxgkInterface.dxgk_cb_notify_dpc",
+      "rust": 136,
+      "wdk": 136
+    },
+    {
+      "field": "DxgkInterface.dxgk_cb_query_vid_pn_interface",
+      "rust": 144,
+      "wdk": 144
+    },
+    {
+      "field": "DxgkInterface.dxgk_cb_query_monitor_interface",
+      "rust": 152,
+      "wdk": 152
+    },
+    {
+      "field": "DxgkDeviceInfo.translated_resource_list",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "interface_prefix_size",
+      "rust": 160,
+      "wdk": 160
+    },
+    {
+      "field": "DXGKDDI_INTERFACE_VERSION_WDDM2_0",
+      "rust": 20515,
+      "wdk": 20515
+    },
+    {
+      "field": "DXGKDDI_INTERFACE_VERSION_WDDM2_7",
+      "rust": 49156,
+      "wdk": 49156
+    },
+    {
+      "field": "DXGKDDI_INTERFACE_VERSION_WDDM3_0",
+      "rust": 61443,
+      "wdk": 61443
+    },
+    {
+      "field": "DXGKDDI_INTERFACE_VERSION_WDDM3_1",
+      "rust": 65540,
+      "wdk": 65540
+    },
+    {
+      "field": "DXGKDDI_INTERFACE_VERSION_WDDM3_2",
+      "rust": 69639,
+      "wdk": 69639
+    },
+    {
+      "field": "DXGK_INTERRUPT_DMA_COMPLETED",
+      "rust": 1,
+      "wdk": 1
+    },
+    {
+      "field": "DXGK_INTERRUPT_MONITORED_FENCE_SIGNALED",
+      "rust": 11,
+      "wdk": 11
+    },
+    {
+      "field": "DRIVER_INITIALIZATION_DATA_SIZE_WDDM3_2",
+      "rust": 1544,
+      "wdk": 1544
+    },
+    {
+      "field": "DXGK_NOTIFY_INTERRUPT_DATA_SIZE",
+      "rust": 80,
+      "wdk": 80
+    },
+    {
+      "field": "device_info_size",
+      "rust": 80,
+      "wdk": 80
+    },
+    {
+      "field": "notify_union_start",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "notify_dma_node",
+      "rust": 12,
+      "wdk": 12
+    },
+    {
+      "field": "notify_dma_engine",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "notify_monitored_node",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "notify_monitored_engine",
+      "rust": 12,
+      "wdk": 12
+    },
+    {
+      "field": "notify_flags",
+      "rust": 72,
+      "wdk": 72
+    },
+    {
+      "field": "QueryAdapterInfoType.UmDriverPrivate",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "QueryAdapterInfoType.DriverCaps",
+      "rust": 1,
+      "wdk": 1
+    },
+    {
+      "field": "QueryAdapterInfoType.QuerySegment",
+      "rust": 2,
+      "wdk": 2
+    },
+    {
+      "field": "QueryAdapterInfoType.QuerySegment2",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "QueryAdapterInfoType.QuerySegment3",
+      "rust": 5,
+      "wdk": 5
+    },
+    {
+      "field": "QueryAdapterInfoType.PageTableLevelDesc",
+      "rust": 14,
+      "wdk": 14
+    },
+    {
+      "field": "QueryAdapterInfoType.PhysicalAdapterCaps",
+      "rust": 15,
+      "wdk": 15
+    },
+    {
+      "field": "QueryAdapterInfoType.QuerySegment4",
+      "rust": 11,
+      "wdk": 11
+    },
+    {
+      "field": "QueryAdapterInfoType.GpuMmuCaps",
+      "rust": 13,
+      "wdk": 13
+    },
+    {
+      "field": "QueryAdapterInfoType.DriverCapsExt",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "mmu_caps_size",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "QueryGpuMmuCaps.flags",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "QueryGpuMmuCaps.page_table_update_mode",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "QueryGpuMmuCaps.va_bit_count",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "QueryGpuMmuCaps.leaf_page_table_size_for_64k_pages",
+      "rust": 12,
+      "wdk": 12
+    },
+    {
+      "field": "QueryGpuMmuCaps.page_table_level_count",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "QueryGpuMmuCaps.legacy_behaviors",
+      "rust": 20,
+      "wdk": 20
+    },
+    {
+      "field": "DxgkStartInfo.required_dma_queue_entry",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkStartInfo.adapter_guid",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkStartInfo.adapter_luid",
+      "rust": 20,
+      "wdk": 20
+    },
+    {
+      "field": "DxgkStartInfo.size",
+      "rust": 28,
+      "wdk": 28
+    },
+    {
+      "field": "DxgkStartInfo.alignment",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkArgEscape.h_device",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgEscape.flags",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgEscape.private_driver_data",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgEscape.private_driver_data_size",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkArgEscape.h_context",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "DxgkArgEscape.h_kmd_process_handle",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "DxgkArgEscape.size",
+      "rust": 48,
+      "wdk": 48
+    },
+    {
+      "field": "DxgkArgEscape.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgQueryAdapterInfo.r#type",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgQueryAdapterInfo.input_data",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgQueryAdapterInfo.input_data_size",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgQueryAdapterInfo.output_data",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkArgQueryAdapterInfo.output_data_size",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "DxgkArgQueryAdapterInfo.flags",
+      "rust": 36,
+      "wdk": 36
+    },
+    {
+      "field": "DxgkArgQueryAdapterInfo.h_kmd_process_handle",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "DxgkArgQueryAdapterInfo.size",
+      "rust": 48,
+      "wdk": 48
+    },
+    {
+      "field": "DxgkArgQueryAdapterInfo.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgCreateDevice.h_device",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgCreateDevice.flags",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgCreateDevice.pasid",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgCreateDevice.h_kmd_process",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkArgCreateDevice.size",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "DxgkArgCreateDevice.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgCreateContext.h_context",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgCreateContext.node_ordinal",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgCreateContext.engine_affinity",
+      "rust": 12,
+      "wdk": 12
+    },
+    {
+      "field": "DxgkArgCreateContext.flags",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgCreateContext.private_driver_data",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkArgCreateContext.private_driver_data_size",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "DxgkArgSubmitCommand.h_context",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgSubmitCommand.dma_buffer_segment_id",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgSubmitCommand.dma_buffer_physical_address",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgSubmitCommand.dma_buffer_size",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkArgSubmitCommand.dma_buffer_submission_start_offset",
+      "rust": 28,
+      "wdk": 28
+    },
+    {
+      "field": "DxgkArgSubmitCommand.dma_buffer_submission_end_offset",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "DxgkArgSubmitCommand.dma_buffer_private_data",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "DxgkArgSubmitCommand.dma_buffer_private_data_size",
+      "rust": 48,
+      "wdk": 48
+    },
+    {
+      "field": "DxgkArgSubmitCommand.dma_buffer_private_data_submission_start_offset",
+      "rust": 52,
+      "wdk": 52
+    },
+    {
+      "field": "DxgkArgSubmitCommand.dma_buffer_private_data_submission_end_offset",
+      "rust": 56,
+      "wdk": 56
+    },
+    {
+      "field": "DxgkArgSubmitCommand.submission_fence_id",
+      "rust": 60,
+      "wdk": 60
+    },
+    {
+      "field": "DxgkArgSubmitCommand.vid_pn_source_id",
+      "rust": 64,
+      "wdk": 64
+    },
+    {
+      "field": "DxgkArgSubmitCommand.flip_interval",
+      "rust": 68,
+      "wdk": 68
+    },
+    {
+      "field": "DxgkArgSubmitCommand.flags",
+      "rust": 72,
+      "wdk": 72
+    },
+    {
+      "field": "DxgkArgSubmitCommand.engine_ordinal",
+      "rust": 76,
+      "wdk": 76
+    },
+    {
+      "field": "DxgkArgSubmitCommand.dma_buffer_virtual_address",
+      "rust": 80,
+      "wdk": 80
+    },
+    {
+      "field": "DxgkArgSubmitCommand.node_ordinal",
+      "rust": 88,
+      "wdk": 88
+    },
+    {
+      "field": "DxgkArgSubmitCommand.size",
+      "rust": 96,
+      "wdk": 96
+    },
+    {
+      "field": "DxgkArgSubmitCommand.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgSubmitCommandVirtual.h_context",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgSubmitCommandVirtual.dma_buffer_virtual_address",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgSubmitCommandVirtual.dma_buffer_size",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgSubmitCommandVirtual.dma_buffer_private_data",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkArgSubmitCommandVirtual.dma_buffer_private_data_size",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "DxgkArgSubmitCommandVirtual.dma_buffer_umd_private_data_size",
+      "rust": 36,
+      "wdk": 36
+    },
+    {
+      "field": "DxgkArgSubmitCommandVirtual.submission_fence_id",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "DxgkArgSubmitCommandVirtual.vid_pn_source_id",
+      "rust": 44,
+      "wdk": 44
+    },
+    {
+      "field": "DxgkArgSubmitCommandVirtual.flip_interval",
+      "rust": 48,
+      "wdk": 48
+    },
+    {
+      "field": "DxgkArgSubmitCommandVirtual.flags",
+      "rust": 52,
+      "wdk": 52
+    },
+    {
+      "field": "DxgkArgSubmitCommandVirtual.engine_ordinal",
+      "rust": 56,
+      "wdk": 56
+    },
+    {
+      "field": "DxgkArgSubmitCommandVirtual.node_ordinal",
+      "rust": 60,
+      "wdk": 60
+    },
+    {
+      "field": "DxgkArgSubmitCommandVirtual.size",
+      "rust": 64,
+      "wdk": 64
+    },
+    {
+      "field": "DxgkArgSubmitCommandVirtual.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgPreemptCommand.preemption_fence_id",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgPreemptCommand.node_ordinal",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkArgPreemptCommand.engine_ordinal",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgPreemptCommand.flags",
+      "rust": 12,
+      "wdk": 12
+    },
+    {
+      "field": "DxgkArgPreemptCommand.size",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgPreemptCommand.alignment",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkChildStatus.r#type",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkChildStatus.child_uid",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkChildStatus.value",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkChildStatus.size",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkChildStatus.alignment",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkDeviceDescriptor.descriptor_offset",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkDeviceDescriptor.descriptor_length",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkDeviceDescriptor.descriptor_buffer",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkDeviceDescriptor.size",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkDeviceDescriptor.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgIsSupportedVidPn.h_desired_vid_pn",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgIsSupportedVidPn.is_vid_pn_supported",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgIsSupportedVidPn.size",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgIsSupportedVidPn.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgSetVidPnSourceAddress.vid_pn_source_id",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgSetVidPnSourceAddress.primary_segment",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkArgSetVidPnSourceAddress.primary_address",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgSetVidPnSourceAddress.h_allocation",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgSetVidPnSourceAddress.context_count",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkArgSetVidPnSourceVisibility.vid_pn_source_id",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgSetVidPnSourceVisibility.visible",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkArgSetVidPnSourceVisibility.size",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgSetVidPnSourceVisibility.alignment",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkArgGetScanLine.vid_pn_target_id",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgGetScanLine.in_vertical_blank",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkArgGetScanLine.scan_line",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgGetScanLine.size",
+      "rust": 12,
+      "wdk": 12
+    },
+    {
+      "field": "DxgkArgGetScanLine.alignment",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkArgControlInterrupt2.interrupt_type",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgControlInterrupt2.interrupt_state",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkArgControlInterrupt2.size",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgControlInterrupt2.alignment",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkArgControlInterrupt3.interrupt_type",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgControlInterrupt3.interrupt_state",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkArgControlInterrupt3.vid_pn_source_id",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgControlInterrupt3.size",
+      "rust": 12,
+      "wdk": 12
+    },
+    {
+      "field": "DxgkArgControlInterrupt3.alignment",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkArgSetVidPnSourceAddressMpo3.vid_pn_source_id",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgSetVidPnSourceAddressMpo3.input_flags",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkArgSetVidPnSourceAddressMpo3.output_flags",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgSetVidPnSourceAddressMpo3.plane_count",
+      "rust": 12,
+      "wdk": 12
+    },
+    {
+      "field": "DxgkArgCreateProcess.h_dxgk_process",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgCreateProcess.h_kmd_process",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgCreateProcess.flags",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgGetRootPageTableSize.number_of_pte",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgGetRootPageTableSize.physical_adapter_index",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkArgGetRootPageTableSize.size",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgGetRootPageTableSize.alignment",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "DxgkArgSetRootPageTable.h_context",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgSetRootPageTable.segment_id",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgSetRootPageTable.segment_offset",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgSetRootPageTable.num_entries",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkArgSetRootPageTable.size",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "DxgkArgSetRootPageTable.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgMapCpuHostAperture.h_allocation",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgMapCpuHostAperture.segment_id",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgMapCpuHostAperture.physical_adapter_index",
+      "rust": 10,
+      "wdk": 10
+    },
+    {
+      "field": "DxgkArgMapCpuHostAperture.number_of_pages",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgMapCpuHostAperture.p_cpu_host_aperture_pages",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkArgMapCpuHostAperture.p_memory_segment_pages",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "DxgkArgMapCpuHostAperture.size",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "DxgkArgMapCpuHostAperture.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgUnmapCpuHostAperture.number_of_pages",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgUnmapCpuHostAperture.p_cpu_host_aperture_pages",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgUnmapCpuHostAperture.segment_id",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgUnmapCpuHostAperture.physical_adapter_index",
+      "rust": 18,
+      "wdk": 18
+    },
+    {
+      "field": "DxgkArgUnmapCpuHostAperture.size",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkArgUnmapCpuHostAperture.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgCreateAllocation.private_driver_data",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgCreateAllocation.private_driver_data_size",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgCreateAllocation.num_allocations",
+      "rust": 12,
+      "wdk": 12
+    },
+    {
+      "field": "DxgkArgCreateAllocation.p_allocation_info",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgCreateAllocation.h_resource",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkArgCreateAllocation.flags",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "DxgkArgCreateAllocation.size",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "DxgkArgCreateAllocation.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgDescribeAllocation.h_allocation",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgDescribeAllocation.width",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgDescribeAllocation.height",
+      "rust": 12,
+      "wdk": 12
+    },
+    {
+      "field": "DxgkArgDescribeAllocation.format",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgDescribeAllocation.multisample_method",
+      "rust": 20,
+      "wdk": 20
+    },
+    {
+      "field": "DxgkArgDescribeAllocation.refresh_rate",
+      "rust": 28,
+      "wdk": 28
+    },
+    {
+      "field": "DxgkArgDescribeAllocation.private_driver_format_attribute",
+      "rust": 36,
+      "wdk": 36
+    },
+    {
+      "field": "DxgkArgDescribeAllocation.flags",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "DxgkArgDescribeAllocation.rotation",
+      "rust": 44,
+      "wdk": 44
+    },
+    {
+      "field": "DxgkArgDescribeAllocation.size",
+      "rust": 48,
+      "wdk": 48
+    },
+    {
+      "field": "DxgkArgDescribeAllocation.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgBuildPagingBuffer.p_dma_buffer",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgBuildPagingBuffer.dma_size",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgBuildPagingBuffer.p_dma_buffer_private_data",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgBuildPagingBuffer.dma_buffer_private_data_size",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkArgBuildPagingBuffer.operation",
+      "rust": 28,
+      "wdk": 28
+    },
+    {
+      "field": "DxgkArgBuildPagingBuffer.multipass_offset",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "DxgkArgCreateHwQueue.h_hw_queue",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgCreateHwQueue.flags",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgCreateHwQueue.private_driver_data_size",
+      "rust": 12,
+      "wdk": 12
+    },
+    {
+      "field": "DxgkArgCreateHwQueue.p_private_driver_data",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgCreateHwQueue.h_hw_queue_progress_fence",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkArgCreateHwQueue.hw_queue_progress_fence_cpu_va",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "DxgkArgCreateHwQueue.hw_queue_progress_fence_gpu_va",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "DxgkArgCreateHwQueue.size",
+      "rust": 48,
+      "wdk": 48
+    },
+    {
+      "field": "DxgkArgCreateHwQueue.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgSubmitCommandToHwQueue.h_hw_queue",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgSubmitCommandToHwQueue.hw_queue_progress_fence_id",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgSubmitCommandToHwQueue.dma_buffer_virtual_address",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgSubmitCommandToHwQueue.dma_buffer_size",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkArgSubmitCommandToHwQueue.dma_buffer_private_data_size",
+      "rust": 28,
+      "wdk": 28
+    },
+    {
+      "field": "DxgkArgSubmitCommandToHwQueue.dma_buffer_private_data",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "DxgkArgSubmitCommandToHwQueue.flags",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "DxgkArgSubmitCommandToHwQueue.hw_queue_progress_fence_gpu_va",
+      "rust": 48,
+      "wdk": 48
+    },
+    {
+      "field": "DxgkArgSubmitCommandToHwQueue.hw_queue_progress_fence_cpu_va",
+      "rust": 56,
+      "wdk": 56
+    },
+    {
+      "field": "DxgkArgSubmitCommandToHwQueue.size",
+      "rust": 64,
+      "wdk": 64
+    },
+    {
+      "field": "DxgkArgSubmitCommandToHwQueue.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgSignalMonitoredFence.kernel_submission_type",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DxgkArgSignalMonitoredFence.p_dma_buffer",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DxgkArgSignalMonitoredFence.dma_buffer_gpu_va",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DxgkArgSignalMonitoredFence.dma_size",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "DxgkArgSignalMonitoredFence.p_dma_buffer_private_data",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "DxgkArgSignalMonitoredFence.dma_buffer_private_data_size",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "DxgkArgSignalMonitoredFence.multipass_offset",
+      "rust": 44,
+      "wdk": 44
+    },
+    {
+      "field": "DxgkArgSignalMonitoredFence.monitored_fence_gpu_va",
+      "rust": 48,
+      "wdk": 48
+    },
+    {
+      "field": "DxgkArgSignalMonitoredFence.monitored_fence_value",
+      "rust": 56,
+      "wdk": 56
+    },
+    {
+      "field": "DxgkArgSignalMonitoredFence.monitored_fence_cpu_va",
+      "rust": 64,
+      "wdk": 64
+    },
+    {
+      "field": "DxgkArgSignalMonitoredFence.h_hw_queue",
+      "rust": 72,
+      "wdk": 72
+    },
+    {
+      "field": "DxgkArgSignalMonitoredFence.size",
+      "rust": 80,
+      "wdk": 80
+    },
+    {
+      "field": "DxgkArgSignalMonitoredFence.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "UnicodeString.length",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "UnicodeString.maximum_length",
+      "rust": 2,
+      "wdk": 2
+    },
+    {
+      "field": "UnicodeString.buffer",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "UnicodeString.size",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "UnicodeString.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "ObjectAttributes.length",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "ObjectAttributes.root_directory",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "ObjectAttributes.object_name",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "ObjectAttributes.attributes",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "ObjectAttributes.security_descriptor",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "ObjectAttributes.security_quality_of_service",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "ObjectAttributes.size",
+      "rust": 48,
+      "wdk": 48
+    },
+    {
+      "field": "ObjectAttributes.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "IoStatusBlock.status",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "IoStatusBlock.information",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "IoStatusBlock.size",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "IoStatusBlock.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "FileStandardInformation.allocation_size",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "FileStandardInformation.end_of_file",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "FileStandardInformation.number_of_links",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "FileStandardInformation.delete_pending",
+      "rust": 20,
+      "wdk": 20
+    },
+    {
+      "field": "FileStandardInformation.directory",
+      "rust": 21,
+      "wdk": 21
+    },
+    {
+      "field": "FileStandardInformation.size",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "FileStandardInformation.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "KEvent.size",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "KEvent.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DriverObject.major_function",
+      "rust": 112,
+      "wdk": 112
+    },
+    {
+      "field": "DriverObject.size",
+      "rust": 336,
+      "wdk": 336
+    },
+    {
+      "field": "DriverObject.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DeviceObject.device_type",
+      "rust": 72,
+      "wdk": 72
+    },
+    {
+      "field": "IoStackLocation.major_function",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "IoStackLocation.minor_function",
+      "rust": 1,
+      "wdk": 1
+    },
+    {
+      "field": "IoStackLocation.flags",
+      "rust": 2,
+      "wdk": 2
+    },
+    {
+      "field": "IoStackLocation.control",
+      "rust": 3,
+      "wdk": 3
+    },
+    {
+      "field": "IoStackLocation.output_buffer_length",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "IoStackLocation.input_buffer_length",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "IoStackLocation.io_control_code",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "Irp.system_buffer",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "Irp.io_status",
+      "rust": 48,
+      "wdk": 48
+    },
+    {
+      "field": "Irp.current_stack_location",
+      "rust": 184,
+      "wdk": 184
+    },
+    {
+      "field": "CmPartialResourceDescriptor.r#type",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "CmPartialResourceDescriptor.share_disposition",
+      "rust": 1,
+      "wdk": 1
+    },
+    {
+      "field": "CmPartialResourceDescriptor.flags",
+      "rust": 2,
+      "wdk": 2
+    },
+    {
+      "field": "CmPartialResourceDescriptor.start",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "CmPartialResourceDescriptor.length",
+      "rust": 12,
+      "wdk": 12
+    },
+    {
+      "field": "CmPartialResourceDescriptor.size",
+      "rust": 20,
+      "wdk": 20
+    },
+    {
+      "field": "CmPartialResourceDescriptor.alignment",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "CmPartialResourceList.version",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "CmPartialResourceList.revision",
+      "rust": 2,
+      "wdk": 2
+    },
+    {
+      "field": "CmPartialResourceList.count",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "CmPartialResourceList.partial_descriptors",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "CmPartialResourceList.size",
+      "rust": 28,
+      "wdk": 28
+    },
+    {
+      "field": "CmPartialResourceList.alignment",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "CmFullResourceDescriptor.interface_type",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "CmFullResourceDescriptor.bus_number",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "CmFullResourceDescriptor.partial_resource_list",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "CmFullResourceDescriptor.size",
+      "rust": 36,
+      "wdk": 36
+    },
+    {
+      "field": "CmFullResourceDescriptor.alignment",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "CmResourceList.count",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "CmResourceList.list",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "CmResourceList.size",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "CmResourceList.alignment",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "driver_directory.image",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "driver_directory.enum_size",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "driver_directory.api_signature",
+      "rust": 1,
+      "wdk": 1
+    },
+    {
+      "field": "ControlInterrupt2.by_value_signature",
+      "rust": 1,
+      "wdk": 1
+    }
+  ],
+  "callback_signatures": [
+    {
+      "field": "dxgk_ddi_add_device",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_start_device",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer",
+        "pointer",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer",
+        "pointer",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_stop_device",
+      "rust": [
+        "i32",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_remove_device",
+      "rust": [
+        "i32",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_dispatch_io_request",
+      "rust": [
+        "i32",
+        "pointer",
+        "u32",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "u32",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_interrupt_routine",
+      "rust": [
+        "u8",
+        "pointer",
+        "u32"
+      ],
+      "wdk": [
+        "u8",
+        "pointer",
+        "u32"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_dpc_routine",
+      "rust": [
+        "void",
+        "pointer"
+      ],
+      "wdk": [
+        "void",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_query_child_relations",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer",
+        "u32"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer",
+        "u32"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_query_child_status",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer",
+        "u8"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer",
+        "u8"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_query_device_descriptor",
+      "rust": [
+        "i32",
+        "pointer",
+        "u32",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "u32",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_set_power_state",
+      "rust": [
+        "i32",
+        "pointer",
+        "u32",
+        "u32",
+        "u32"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "u32",
+        "u32",
+        "u32"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_reset_device",
+      "rust": [
+        "void",
+        "pointer"
+      ],
+      "wdk": [
+        "void",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_unload",
+      "rust": [
+        "void"
+      ],
+      "wdk": [
+        "void"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_query_adapter_info",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_create_device",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_create_allocation",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_destroy_allocation",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_describe_allocation",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_get_standard_allocation_driver_data",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_submit_command",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_preempt_command",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_build_paging_buffer",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_reset_from_timeout",
+      "rust": [
+        "i32",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_restart_from_timeout",
+      "rust": [
+        "i32",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_escape",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_is_supported_vid_pn",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_recommend_functional_vid_pn",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_enum_vid_pn_cofunc_modality",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_set_vid_pn_source_address",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_set_vid_pn_source_visibility",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_commit_vid_pn",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_update_active_vid_pn_present_path",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_recommend_monitor_modes",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_get_scan_line",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_control_interrupt",
+      "rust": [
+        "i32",
+        "pointer",
+        "u32",
+        "u8"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "u32",
+        "u8"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_destroy_device",
+      "rust": [
+        "i32",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_open_allocation",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_render",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_present",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_create_context",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_destroy_context",
+      "rust": [
+        "i32",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_control_interrupt2",
+      "rust": [
+        "i32",
+        "pointer",
+        "record:dxgkargcontrolinterrupt2"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "record:dxgkargcontrolinterrupt2"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_submit_command_virtual",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_set_root_page_table",
+      "rust": [
+        "void",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "void",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_get_root_page_table_size",
+      "rust": [
+        "u64",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "u64",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_map_cpu_host_aperture",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_unmap_cpu_host_aperture",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_create_process",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_destroy_process",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_set_vid_pn_source_address_mpo3",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_create_hw_queue",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_destroy_hw_queue",
+      "rust": [
+        "i32",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_submit_command_to_hw_queue",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_signal_monitored_fence",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_present_to_hw_queue",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_ddi_control_interrupt3",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_cb_get_device_information",
+      "rust": [
+        "i32",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "i32",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_cb_queue_dpc",
+      "rust": [
+        "u8",
+        "pointer"
+      ],
+      "wdk": [
+        "u8",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_cb_notify_interrupt",
+      "rust": [
+        "void",
+        "pointer",
+        "pointer"
+      ],
+      "wdk": [
+        "void",
+        "pointer",
+        "pointer"
+      ]
+    },
+    {
+      "field": "dxgk_cb_notify_dpc",
+      "rust": [
+        "void",
+        "pointer"
+      ],
+      "wdk": [
+        "void",
+        "pointer"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+    Checking nv-win-core v0.1.0 (/workspace/nvdriver-windows/src/nvidia)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.59s

@@ -1,0 +1,25 @@
+     Locking 2 packages to highest Rust 1.100.1 compatible versions
+   Compiling nv-win-abi v0.1.0 (/workspace/nvdriver-windows/src/common/abi)
+   Compiling nv-win-core v0.1.0 (/workspace/nvdriver-windows/src/nvidia)
+   Compiling nvwin-firmware-boundary v0.0.0 (/tmp/nvwin-firmware-boundary-ia6qasvy)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.52s
+     Running unittests src/lib.rs (/tmp/nvwin-firmware-boundary-ia6qasvy/target/debug/build/nvwin-firmware-boundary/7ddc2363b71bcf2e/out/nvwin_firmware_boundary-7ddc2363b71bcf2e)
+
+running 13 tests
+test tests::a_failed_open_keeps_the_directory_for_retry_and_duplicate_init_is_rejected ... ok
+test tests::aggregate_bundle_budget_is_checked_before_the_next_allocation ... ok
+test tests::complete_file_owns_its_bytes_after_the_file_handle_is_closed ... ok
+test tests::entry_and_unload_bodies_retire_directory_handles_on_the_correct_paths ... ok
+test tests::every_bundle_open_allocation_and_read_failure_unwinds_prefix_and_retries ... ok
+test tests::image_directory_lookup_uses_relative_names_and_preserves_buffer_ownership ... ok
+test tests::invalid_file_sizes_and_incomplete_metadata_fail_before_allocation ... ok
+test tests::leaf_names_and_case_insensitive_role_aliases_fail_before_file_io ... ok
+test tests::loaded_bundle_owns_five_artifacts_after_files_and_directory_close ... ok
+test tests::open_query_and_allocation_failures_close_only_acquired_resources ... ok
+test tests::parser_failures_retain_cpu_ownership_and_allow_revalidation ... ok
+test tests::short_or_inconsistent_reads_are_rejected ... ok
+test tests::unsupported_uninitialized_and_directory_error_cases_do_not_open_firmware ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PASS: 13 firmware/lifecycle/bundle tests; exact-read and aggregate-budget regressions detected; host mocks only

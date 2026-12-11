@@ -1,0 +1,2 @@
+   Compiling nvdriver-wddm v0.1.0 (/workspace/nvdriver-windows/kernel-wddm)
+    Finished `release` profile [optimized] target(s) in 0.29s
