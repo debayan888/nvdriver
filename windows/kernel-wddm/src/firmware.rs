@@ -1,0 +1,393 @@
+//! Read-only runtime firmware loading, relative to this miniport's image directory.
+//! Signed artifacts must be provisioned separately; none are bundled in the repo.
+
+use crate::nt::{
+    DriverObject, ExAllocatePool2, ExFreePoolWithTag, FileStandardInformation, Handle,
+    IoGetDriverDirectory, IoStatusBlock, ObjectAttributes, Pvoid, RtlInitUnicodeString,
+    UnicodeString, ZwClose, ZwCreateFile, ZwQueryInformationFile, ZwReadFile,
+    DRIVER_DIRECTORY_IMAGE, FILE_ATTRIBUTE_NORMAL, FILE_NON_DIRECTORY_FILE, FILE_OPEN,
+    FILE_SHARE_READ, FILE_STANDARD_INFORMATION_CLASS, FILE_SYNCHRONOUS_IO_NONALERT, GENERIC_READ,
+    NVWIN_POOL_TAG, OBJ_CASE_INSENSITIVE, OBJ_KERNEL_HANDLE, POOL_FLAG_NON_PAGED,
+};
+use core::sync::atomic::{AtomicPtr, Ordering};
+use nv_win_abi::NtStatus;
+use nv_win_core::gpu::ada_artifacts::{
+    AdaArtifactBytes, AdaArtifactPlan, AdaSignatureFuses, AdaSignatureRegisters,
+    ArtifactParseError, ArtifactRole,
+};
+use nv_win_core::gpu::chip_arch::ArchFamily;
+use nv_win_core::gpu::gsp_boot::driver_store_gsp_filename;
+
+const MAX_FIRMWARE_BYTES: usize = 128 * 1024 * 1024;
+const _: () = assert!(MAX_FIRMWARE_BYTES <= u32::MAX as usize);
+static IMAGE_DIRECTORY: AtomicPtr<core::ffi::c_void> = AtomicPtr::new(core::ptr::null_mut());
+
+struct OwnedHandle(Handle);
+impl Drop for OwnedHandle {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            unsafe { ZwClose(self.0) };
+        }
+    }
+}
+
+/// Acquires DriverDirectoryImage once during DriverEntry.
+///
+/// # Safety
+/// DriverObject must be valid. Call at PASSIVE_LEVEL in a system thread, before
+/// registering callbacks. Retire the handle only after all firmware users finish.
+pub unsafe fn initialize_driver_directory(driver_object: *mut DriverObject) -> NtStatus {
+    if driver_object.is_null() || !IMAGE_DIRECTORY.load(Ordering::Acquire).is_null() {
+        return NtStatus::INVALID_PARAMETER;
+    }
+    let mut handle: Handle = core::ptr::null_mut();
+    let status =
+        unsafe { IoGetDriverDirectory(driver_object, DRIVER_DIRECTORY_IMAGE, 0, &mut handle) };
+    if status < 0 {
+        return NtStatus(status);
+    }
+    if handle.is_null() {
+        return NtStatus::UNSUCCESSFUL;
+    }
+    match IMAGE_DIRECTORY.compare_exchange(
+        core::ptr::null_mut(),
+        handle,
+        Ordering::AcqRel,
+        Ordering::Acquire,
+    ) {
+        Ok(_) => NtStatus::SUCCESS,
+        Err(_) => {
+            drop(OwnedHandle(handle));
+            NtStatus::INVALID_PARAMETER
+        }
+    }
+}
+
+/// # Safety
+/// Call at PASSIVE_LEVEL after all firmware users are quiescent, on entry failure
+/// or unload. This closes the directory handle; it does not stop GPU DMA.
+pub unsafe fn release_driver_directory() {
+    let handle = IMAGE_DIRECTORY.swap(core::ptr::null_mut(), Ordering::AcqRel);
+    drop(OwnedHandle(handle));
+}
+
+pub struct FirmwareBuffer {
+    ptr: *mut u8,
+    len: usize,
+}
+
+impl FirmwareBuffer {
+    pub fn as_slice(&self) -> &[u8] {
+        if self.ptr.is_null() || self.len == 0 {
+            &[]
+        } else {
+            unsafe { core::slice::from_raw_parts(self.ptr, self.len) }
+        }
+    }
+}
+
+impl Drop for FirmwareBuffer {
+    fn drop(&mut self) {
+        if !self.ptr.is_null() {
+            unsafe { ExFreePoolWithTag(self.ptr.cast(), NVWIN_POOL_TAG) };
+            self.ptr = core::ptr::null_mut();
+            self.len = 0;
+        }
+    }
+}
+
+/// Reads a caller-selected fully qualified NT file path.
+///
+/// # Safety
+/// The path buffer must be valid for its declared length. Call at PASSIVE_LEVEL
+/// with special kernel APCs enabled; synchronous I/O must be permitted.
+pub unsafe fn load_firmware_file(nt_path: &mut UnicodeString) -> Result<FirmwareBuffer, NtStatus> {
+    unsafe { load_file_at(core::ptr::null_mut(), nt_path, MAX_FIRMWARE_BYTES) }
+}
+
+/// A nonnull root is borrowed and must remain open until this call returns.
+unsafe fn load_file_at(
+    root: Handle,
+    name: &mut UnicodeString,
+    budget: usize,
+) -> Result<FirmwareBuffer, NtStatus> {
+    let mut handle: Handle = core::ptr::null_mut();
+    let mut iosb = IoStatusBlock::default();
+    let mut attributes = ObjectAttributes {
+        length: core::mem::size_of::<ObjectAttributes>() as u32,
+        root_directory: root,
+        object_name: name,
+        attributes: OBJ_CASE_INSENSITIVE | OBJ_KERNEL_HANDLE,
+        security_descriptor: core::ptr::null_mut(),
+        security_quality_of_service: core::ptr::null_mut(),
+    };
+    let status = unsafe {
+        ZwCreateFile(
+            &mut handle,
+            GENERIC_READ,
+            &mut attributes,
+            &mut iosb,
+            core::ptr::null(),
+            FILE_ATTRIBUTE_NORMAL,
+            FILE_SHARE_READ,
+            FILE_OPEN,
+            FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE,
+            core::ptr::null_mut(),
+            0,
+        )
+    };
+    if status < 0 {
+        return Err(NtStatus(status));
+    }
+    if handle.is_null() {
+        return Err(NtStatus::UNSUCCESSFUL);
+    }
+    let _file = OwnedHandle(handle);
+    if iosb.status < 0 {
+        return Err(NtStatus(iosb.status));
+    }
+
+    let mut info = FileStandardInformation {
+        allocation_size: 0,
+        end_of_file: 0,
+        number_of_links: 0,
+        delete_pending: 0,
+        directory: 0,
+        _pad: [0; 2],
+    };
+    iosb = IoStatusBlock::default();
+    let status = unsafe {
+        ZwQueryInformationFile(
+            handle,
+            &mut iosb,
+            (&mut info as *mut FileStandardInformation).cast(),
+            core::mem::size_of::<FileStandardInformation>() as u32,
+            FILE_STANDARD_INFORMATION_CLASS,
+        )
+    };
+    if status < 0 {
+        return Err(NtStatus(status));
+    }
+    if iosb.status < 0 {
+        return Err(NtStatus(iosb.status));
+    }
+    // All meaningful fields must be present. Tail padding need not be counted.
+    let minimum_info = core::mem::offset_of!(FileStandardInformation, directory) + 1;
+    if iosb.information < minimum_info
+        || iosb.information > core::mem::size_of::<FileStandardInformation>()
+    {
+        return Err(NtStatus::UNSUCCESSFUL);
+    }
+    if info.directory != 0 || info.end_of_file <= 0 || info.end_of_file as u64 > budget as u64 {
+        return Err(NtStatus::INVALID_PARAMETER);
+    }
+    let total_len = info.end_of_file as usize;
+    let pointer: Pvoid = unsafe { ExAllocatePool2(POOL_FLAG_NON_PAGED, total_len, NVWIN_POOL_TAG) };
+    if pointer.is_null() {
+        return Err(NtStatus::INSUFFICIENT_RESOURCES);
+    }
+    let buffer = FirmwareBuffer {
+        ptr: pointer.cast(),
+        len: total_len,
+    };
+    let offset: i64 = 0;
+    iosb = IoStatusBlock::default();
+    let status = unsafe {
+        ZwReadFile(
+            handle,
+            core::ptr::null_mut(),
+            core::ptr::null_mut(),
+            core::ptr::null_mut(),
+            &mut iosb,
+            pointer,
+            total_len as u32,
+            &offset,
+            core::ptr::null(),
+        )
+    };
+    // This synchronous handle makes ZwReadFile wait for completion. A second wait
+    // on this file handle would violate its documented contract.
+    if status < 0 {
+        return Err(NtStatus(status));
+    }
+    if iosb.status < 0 {
+        return Err(NtStatus(iosb.status));
+    }
+    if iosb.information != total_len {
+        return Err(NtStatus::UNSUCCESSFUL);
+    }
+    Ok(buffer)
+}
+
+/// Loads the selected GSP file beside this miniport's installed image. This does
+/// not search other DriverStore folders or provision missing signed artifacts.
+///
+/// # Safety
+/// Call in a system thread at PASSIVE_LEVEL with special kernel APCs enabled.
+/// Initialization must precede this call, and unload must wait for all callers.
+#[inline(never)]
+pub unsafe fn load_driver_store_gsp(family: ArchFamily) -> Result<FirmwareBuffer, NtStatus> {
+    const fn wide<const N: usize>(ascii: &[u8; N]) -> [u16; N] {
+        let mut output = [0; N];
+        let mut index = 0;
+        while index < N {
+            output[index] = ascii[index] as u16;
+            index += 1;
+        }
+        output
+    }
+    const GA10X: [u16; 14] = wide(b"gsp_ga10x.bin\0");
+    const TU10X: [u16; 14] = wide(b"gsp_tu10x.bin\0");
+    let pointer = match driver_store_gsp_filename(family) {
+        Some("gsp_ga10x.bin") => GA10X.as_ptr(),
+        Some("gsp_tu10x.bin") => TU10X.as_ptr(),
+        _ => return Err(NtStatus::NOT_SUPPORTED),
+    };
+    let root = IMAGE_DIRECTORY.load(Ordering::Acquire);
+    if root.is_null() {
+        return Err(NtStatus::NO_SUCH_DEVICE);
+    }
+    let mut name = UnicodeString::empty();
+    unsafe { RtlInitUnicodeString(&mut name, pointer) };
+    unsafe { load_file_at(root, &mut name, MAX_FIRMWARE_BYTES) }
+}
+
+/// Counted ASCII leaf name, without NUL. This deliberately accepts a small
+/// basename subset, not arbitrary NT paths. No version/role filename is guessed.
+#[derive(Clone, Copy, Debug)]
+pub struct FirmwareName<'a> {
+    units: &'a [u16],
+}
+impl<'a> FirmwareName<'a> {
+    pub fn new(units: &'a [u16]) -> Result<Self, NtStatus> {
+        let alnum = |unit: u16| unit <= 127 && (unit as u8).is_ascii_alphanumeric();
+        if units.is_empty()
+            || units.len() > 128
+            || !alnum(units[0])
+            || !alnum(units[units.len() - 1])
+            || units
+                .iter()
+                .any(|unit| !alnum(*unit) && !matches!(*unit, 0x2d | 0x2e | 0x5f))
+        {
+            return Err(NtStatus::INVALID_PARAMETER);
+        }
+        Ok(Self { units })
+    }
+    fn same_name(self, other: Self) -> bool {
+        self.units.len() == other.units.len()
+            && self
+                .units
+                .iter()
+                .zip(other.units)
+                .all(|(a, b)| (*a as u8).eq_ignore_ascii_case(&(*b as u8)))
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct AdaFirmwareNames<'a> {
+    pub gsp: FirmwareName<'a>,
+    pub booter_load: FirmwareName<'a>,
+    pub booter_unload: FirmwareName<'a>,
+    pub riscv_bootloader: FirmwareName<'a>,
+    pub scrubber: FirmwareName<'a>,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ArtifactLoadFailure {
+    pub role: ArtifactRole,
+    pub status: NtStatus,
+}
+
+/// CPU-owned file bytes, not GPU DMA resources. Any partial acquisition drops
+/// its prefix. Borrowed plans cannot outlive this owner. No boot runs on Drop.
+pub struct AdaFirmwareBuffers {
+    gsp: FirmwareBuffer,
+    booter_load: FirmwareBuffer,
+    booter_unload: FirmwareBuffer,
+    riscv_bootloader: FirmwareBuffer,
+    scrubber: FirmwareBuffer,
+}
+impl AdaFirmwareBuffers {
+    pub fn bytes(&self) -> AdaArtifactBytes<'_> {
+        AdaArtifactBytes {
+            gsp: self.gsp.as_slice(),
+            booter_load: self.booter_load.as_slice(),
+            booter_unload: self.booter_unload.as_slice(),
+            riscv_bootloader: self.riscv_bootloader.as_slice(),
+            scrubber: self.scrubber.as_slice(),
+        }
+    }
+    pub fn signature_registers(&self) -> Result<AdaSignatureRegisters, ArtifactParseError> {
+        self.bytes().signature_registers()
+    }
+    pub fn plan(
+        &self,
+        fuses: AdaSignatureFuses,
+        cc_mode: bool,
+    ) -> Result<AdaArtifactPlan<'_>, ArtifactParseError> {
+        AdaArtifactPlan::parse(self.bytes(), fuses, cc_mode)
+    }
+}
+
+/// Loads five caller-selected artifacts beside this driver's installed image.
+/// Names must be unique under ASCII case folding. A shared 128 MiB budget is
+/// enforced from each queried size before allocation. No signed-artifact
+/// provenance, compatibility or hardware authentication is implied.
+///
+/// # Safety
+/// System thread, PASSIVE_LEVEL, special kernel APCs enabled. Directory setup
+/// must precede this call; unload must wait for every active file operation.
+#[inline(never)]
+pub unsafe fn load_ada_firmware(
+    names: AdaFirmwareNames<'_>,
+) -> Result<AdaFirmwareBuffers, ArtifactLoadFailure> {
+    let entries = [
+        (ArtifactRole::Gsp, names.gsp),
+        (ArtifactRole::BooterLoad, names.booter_load),
+        (ArtifactRole::BooterUnload, names.booter_unload),
+        (ArtifactRole::RiscvBootloader, names.riscv_bootloader),
+        (ArtifactRole::Scrubber, names.scrubber),
+    ];
+    for (index, (_, name)) in entries.iter().enumerate() {
+        for (role, other) in &entries[index + 1..] {
+            if name.same_name(*other) {
+                return Err(ArtifactLoadFailure {
+                    role: *role,
+                    status: NtStatus::INVALID_PARAMETER,
+                });
+            }
+        }
+    }
+    let root = IMAGE_DIRECTORY.load(Ordering::Acquire);
+    if root.is_null() {
+        return Err(ArtifactLoadFailure {
+            role: ArtifactRole::Gsp,
+            status: NtStatus::NO_SUCH_DEVICE,
+        });
+    }
+    let mut remaining = MAX_FIRMWARE_BYTES;
+    let mut read = |role, leaf: FirmwareName<'_>| -> Result<FirmwareBuffer, ArtifactLoadFailure> {
+        let mut name = UnicodeString {
+            length: (leaf.units.len() * 2) as u16,
+            maximum_length: (leaf.units.len() * 2) as u16,
+            buffer: leaf.units.as_ptr().cast_mut(),
+        };
+        // ZwCreateFile's object name is an input; the pointed-to units remain
+        // borrowed and immutable throughout synchronous acquisition.
+        let buffer = unsafe { load_file_at(root, &mut name, remaining) }
+            .map_err(|status| ArtifactLoadFailure { role, status })?;
+        remaining -= buffer.len;
+        Ok(buffer)
+    };
+    let gsp = read(ArtifactRole::Gsp, names.gsp)?;
+    let booter_load = read(ArtifactRole::BooterLoad, names.booter_load)?;
+    let booter_unload = read(ArtifactRole::BooterUnload, names.booter_unload)?;
+    let riscv_bootloader = read(ArtifactRole::RiscvBootloader, names.riscv_bootloader)?;
+    let scrubber = read(ArtifactRole::Scrubber, names.scrubber)?;
+    Ok(AdaFirmwareBuffers {
+        gsp,
+        booter_load,
+        booter_unload,
+        riscv_bootloader,
+        scrubber,
+    })
+}

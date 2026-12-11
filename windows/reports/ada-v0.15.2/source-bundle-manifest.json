@@ -1,0 +1,975 @@
+{
+  "version": "0.15.2",
+  "scope": "development source and offline evidence",
+  "base_commit": "859a5fbadcbfa6f08ed01ec3811b67622f43e165",
+  "local_changes": true,
+  "kernel_binary_included": false,
+  "windows_gpu_execution": "unrun",
+  "rtx4050_live_firmware": "not implemented",
+  "files": [
+    {
+      "path": ".coderabbit.yaml",
+      "sha256": "11aa3459fb3865179bcea809417868a31be0953bce97dc7450cc1054d0b5ec27"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/bug_report.yml",
+      "sha256": "511707bebd4cf718d4cee221260a41959c3ffdf59345ff82e2b7d4d7a746b6e4"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/config.yml",
+      "sha256": "c90055778040b5fc457bb8eab397b3621b60d0f4bd8637a32831e3acf706ba56"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/feature_request.yml",
+      "sha256": "209209bb3252eec658c9258cf1ce3e51f24806e56ee4f6a5f79c3971d5944b33"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/gpu_bringup_report.yml",
+      "sha256": "8b8d76384f7e470691f32ddfb99832889417aa27bd1b6d0cd74da86654425e9f"
+    },
+    {
+      "path": ".github/PULL_REQUEST_TEMPLATE.md",
+      "sha256": "fc4bf8b9d15be72a725aa83ca83d8f438a5d852c075cdc7c43db5ffb9ed29529"
+    },
+    {
+      "path": ".github/workflows/windows-ada-offline.yml",
+      "sha256": "f595bfcc2d5f97520551386b418e35c5c2d1eb9be11047b33465e17f0018b5cc"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "edcddb6183f1bb3c4525a0635fda0e9d07387a79a5e74a7d6970f4ab14af5e22"
+    },
+    {
+      "path": ".greptile/config.json",
+      "sha256": "9d349be34ce9c1b4433e21b27ccf425b80c7173148cdc647137461371ac93fe3"
+    },
+    {
+      "path": ".greptile/rules.md",
+      "sha256": "a820c08ba9aad700ae174d07b2898bc8ff0d55089f33ce3453801b043a7d2ed7"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "53e3cd6450c11b326680d8d47793bd6319efa5d56d6eb0c6c90e46e82976cc83"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "a79b14ccad691108188bb82bd972dfcb08afec0fbd0ff7728ed7a260dbbc356f"
+    },
+    {
+      "path": "CLAUDE.md",
+      "sha256": "a3b9785a5d2169cc54f1170e865842dae88be5375d94d403e628c573693702b5"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "832e8a1d299a98512a37d357dd894b1c19cec6df2abf57470fa9a299523bb7d5"
+    },
+    {
+      "path": "Cargo.lock",
+      "sha256": "d68f06050315e0e817393b24fd242a38ee1bcc7cea7cf0fd3db66e92ba1a4381"
+    },
+    {
+      "path": "Cargo.toml",
+      "sha256": "347efd3ae88b714ca23af74d596cbbfa029acce1feade79a85feb0752a247abd"
+    },
+    {
+      "path": "HANDOFF.md",
+      "sha256": "45863aab3adcb121c491b8c59b49aee3bd0b08a93548b7f120834c9d1cd3e447"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "d4cf9099f07918d51507572ce1b511fd004713d0dade2f216c6a9ac1926bd826"
+    },
+    {
+      "path": "README.md",
+      "sha256": "2d0e8263b711c5ae89122de924d31846cceaa4a81a1ea7f6727f264ceb3984c2"
+    },
+    {
+      "path": "SECURITY.md",
+      "sha256": "f0b58e511c495e5d1e28ddb7cbacde872997155b22bea2f775e6317b133d6dbf"
+    },
+    {
+      "path": "SOURCE_HANDOFF.txt",
+      "sha256": "3e3b79c55206ae60834c7a735ff9bcf1ce9e2d688aaf8530dd4d52e9e0b4647b"
+    },
+    {
+      "path": "UPSTREAM.md",
+      "sha256": "059f4fdf3492ea40bdbd1f5074f5789738c370f3f79379e3a0731fb81d7875ce"
+    },
+    {
+      "path": "abi/hardware/provenance.json",
+      "sha256": "fe62c9404f030fd3a636cd5beaae4832d771d21071d587c11037fdeae1a2ec66"
+    },
+    {
+      "path": "abi/wddm/provenance.json",
+      "sha256": "856684923aeb8d6f745833fa382968825ed79def4672f35c2061ee2e31e447ed"
+    },
+    {
+      "path": "analysis/ada-artifact-loading.md",
+      "sha256": "c320fbdf964546fd2b88c2869ab6864a5292e3640d88f8ae732940c2c5012451"
+    },
+    {
+      "path": "analysis/ada-boot-artifacts.md",
+      "sha256": "b035baa254650be0e871ce07b0641cf53acc1f3b061f8de3dbb6b2ec0d2ad2f8"
+    },
+    {
+      "path": "analysis/ada-preparation.md",
+      "sha256": "0419b25d26c897d04e24ce6697d791bff9d99fb99133a26f3dfc183da18df6cd"
+    },
+    {
+      "path": "analysis/ada-wpr-handoff.md",
+      "sha256": "97fb6c5ae89167e3ac0df5ff2a698388e7589f6df7af24b1f1e7221d3115a4f9"
+    },
+    {
+      "path": "analysis/closed-driver-582/BRIEF.md",
+      "sha256": "07c03baeccaba29ca0f3097e77a1c8a56f0ef7dd1211c0c34df65d61376dd9c2"
+    },
+    {
+      "path": "analysis/closed-driver-582/r580-vs-r620-diff.md",
+      "sha256": "13f37b74951d5781856f5ce0c0af6e04bb8a8e21b48bf94a5278b46343cde03c"
+    },
+    {
+      "path": "analysis/closed-driver-621/BRIEF.md",
+      "sha256": "42e210614aa9333e4c2b95dee913de09561de7f56a5895ac580b6f2c1cc404ec"
+    },
+    {
+      "path": "analysis/closed-driver-621/kmd-escapes-0100.md",
+      "sha256": "0900b8af07b0a5abc7a8cb8d3085d06f3b05b30802653a65f1c5925b0e4fe775"
+    },
+    {
+      "path": "analysis/closed-driver-621/rm-escapes-0500.md",
+      "sha256": "dbee3a45020bd23490ec67537ed0e514ded2e8dd68b79fd5955b9caf0ca58538"
+    },
+    {
+      "path": "analysis/closed-driver-621/umd-d3d-vk-contracts.md",
+      "sha256": "4334e7e70827b8f2a97ec1079a9d025037c15b453127b1318c9d12955aebe1e5"
+    },
+    {
+      "path": "analysis/closed-driver-621/wddm-kmd-umd-boundary.md",
+      "sha256": "4acd5e3edeb07437836f22acb00854929d389f5864d742da57da28e01f9550b6"
+    },
+    {
+      "path": "analysis/closed-driver-621/wddm-vidmm-vidsch.md",
+      "sha256": "2f38244e537d2373eccea962874ca3db7519061e7a30996724fcf2d839ea87ae"
+    },
+    {
+      "path": "analysis/closed-driver-621/wddm-vidpn-display.md",
+      "sha256": "98ba82aea31357631e6970c333140db9a27c01283a54eb30d2c0ab8517288a91"
+    },
+    {
+      "path": "analysis/falcon-dma.md",
+      "sha256": "a87b0bb25ff816281dfb5865ff0ea7167e58bb188089cd0f5b69fc7a090ec4c3"
+    },
+    {
+      "path": "analysis/falcon-reset.md",
+      "sha256": "7ae8e0283b48e682eeb1abd26e7b296edd1d74acecadce3d4064d5b672820335"
+    },
+    {
+      "path": "analysis/firmware-loading.md",
+      "sha256": "a326bc0b440e7e7072cbd8b82f91e4382f3c2734bac0fb2825b99c325e90b4fe"
+    },
+    {
+      "path": "analysis/fwsec-port.md",
+      "sha256": "d4ef4f73dd60c91cedd248efd83c3a914d9eb05f56af58633de7e0055b227818"
+    },
+    {
+      "path": "analysis/gmcapi-wire.md",
+      "sha256": "bbea67af5fc065f507b72c3373ba455157bc078ee0d22f0ab1c3d04d2cae20d6"
+    },
+    {
+      "path": "analysis/gsp-payload-and-dma.md",
+      "sha256": "50b1a5410a28578b0a81a098310b8c52818cdd92e8f930dd678877b57a4f15af"
+    },
+    {
+      "path": "analysis/gsp-session-boundary.md",
+      "sha256": "f93e43e88bde20ed3e5585fce851489377552b15c927e05c130fb4951f915314"
+    },
+    {
+      "path": "analysis/native-falcon-io.md",
+      "sha256": "d1810656b863d280244085d05943a601e5bbbef07aff02c166d9bae6347a7ced"
+    },
+    {
+      "path": "analysis/pci-boundary.md",
+      "sha256": "727a66a946a7799f6428850393e7eef8191119c45f9a8b2c2a252ac5520fe95e"
+    },
+    {
+      "path": "analysis/wddm-memory-objects.md",
+      "sha256": "29e5df14fe26d5d97a08fb75f382a607a4275df0271dd9be3311eb6267c62c20"
+    },
+    {
+      "path": "analysis/wdk-abi-audit.md",
+      "sha256": "f1bbf2a370d082a9393ffd26c29c97bd059a5c2cb49b359d7223044a1a13e103"
+    },
+    {
+      "path": "assets/dial-100.svg",
+      "sha256": "12b31c71549f1168366d0a139a66ea114000de7475e8daf08269841328bba586"
+    },
+    {
+      "path": "assets/dial-25.svg",
+      "sha256": "6d7982183c4202634a3d5741ac7b691d4b69f805553011479af4f0658c3482a3"
+    },
+    {
+      "path": "assets/dial-50.svg",
+      "sha256": "c7f6394bfafa807e3c59a5ce15b27085980d06340cbdac46f27f984d083d26b0"
+    },
+    {
+      "path": "assets/dial-75.svg",
+      "sha256": "79be4b86fa4cb1b20ed62195d3e232050513617a65fdcd364e8c2c480eb8b5ad"
+    },
+    {
+      "path": "assets/hero.jpg",
+      "sha256": "62c8f547c5213557c010dfb2d908f29943e12451e682837374f8976a31e7f8ba"
+    },
+    {
+      "path": "captures/golden/README.md",
+      "sha256": "c1492d2bdc2eec5bfeae637a71322851c5e3c923dfc73a40683a97f263ca7b37"
+    },
+    {
+      "path": "docs/BOOT_AND_RECOVERY.md",
+      "sha256": "b7f96778ede9db511b18c8108fabfc02bfc69ed19a1e58df78ab6f07c7106dc5"
+    },
+    {
+      "path": "docs/DEVELOPMENT.md",
+      "sha256": "f3aa1414a81e5fda94a99eaaf5a49781dccdfcce68efca2402b309a5b6fed899"
+    },
+    {
+      "path": "docs/GPU_BRINGUP_GUIDE.md",
+      "sha256": "d877c911ce6e72f3f0b6dc250bf80213891b447002681ac6c190c1cad9b77923"
+    },
+    {
+      "path": "docs/INSTALL.md",
+      "sha256": "fe14bda4858bcbf600fc8b96008cce31e6c7ab350697fe00503c6249e624ab87"
+    },
+    {
+      "path": "docs/KERNEL_COMPAT.md",
+      "sha256": "ce1d0e6b34331e09095978b2e6b3c3e6d591102bdd037c7be4e3a7a7dea1c137"
+    },
+    {
+      "path": "docs/OFFLINE_TESTING.md",
+      "sha256": "838c7f8a83bf01c15faa9663aabb960dd7c8ecddcc501e44a9fff2e7b7491c77"
+    },
+    {
+      "path": "docs/PARITY_AND_UNLOCKS.md",
+      "sha256": "e414f89b55129dca74033e11a66ae9f137e1fd4f04c6cdb388947f6d40ace09e"
+    },
+    {
+      "path": "docs/REPLAY_TESTING.md",
+      "sha256": "6db9c832e928481361f1d637eec7ebfdeb366625ecaf1c955d6bd6354e970ce2"
+    },
+    {
+      "path": "docs/RTX4050_LAPTOP.md",
+      "sha256": "aa3c7e7208df2debb945ef47a33e15e304ca0bbc05432b16f99ad5b7cf7e88d3"
+    },
+    {
+      "path": "docs/WDK_COMPAT.md",
+      "sha256": "a552b3ed86ebdc2f068b441e3a715ed7465a10ed300d2a61db4c7b6d38ece464"
+    },
+    {
+      "path": "docs/WINDOWS_WDDM_ARCHITECTURE.md",
+      "sha256": "9312b6c0b4ed6dfae2323e55786aed04b6bf07cce1e35d052e6e2819043c0f62"
+    },
+    {
+      "path": "kernel-wddm/Cargo.lock",
+      "sha256": "5030937678ac0506571aa8baf08c109a02dea0edb60df925cb3d2060755f0adc"
+    },
+    {
+      "path": "kernel-wddm/Cargo.toml",
+      "sha256": "4c60067e6a1a79f4171e237be9f921262581dcce8ab39b1bc4befe7eb2266162"
+    },
+    {
+      "path": "kernel-wddm/build.rs",
+      "sha256": "cb7d02904e87a9922ca2277658fb9135ffe8179871be836a8ee8642713515647"
+    },
+    {
+      "path": "kernel-wddm/defs/hal.def",
+      "sha256": "6a16d3566857851ef7e1000e2ded98e3d4a739a9eb3ff3299df1e3035299e991"
+    },
+    {
+      "path": "kernel-wddm/defs/ntoskrnl.def",
+      "sha256": "a5d3c75a7c2f58f73188dd87380643a73f7fddc21d1b80ca0520b230655e6359"
+    },
+    {
+      "path": "kernel-wddm/src/ada_preparation.rs",
+      "sha256": "2f22d8842cb8437552c05f3338570cc2f63daf488fc9424cafc0a94bd102e260"
+    },
+    {
+      "path": "kernel-wddm/src/admin.rs",
+      "sha256": "61bbd10c50b7dc1854a89173209e9c1646093cffb2221c46a4d956bedc01252a"
+    },
+    {
+      "path": "kernel-wddm/src/dma.rs",
+      "sha256": "637e8a507b69107673c3f9c36c4c53fab24bacd3a2e63bcdc0f7386b3657f710"
+    },
+    {
+      "path": "kernel-wddm/src/dxgk.rs",
+      "sha256": "526e3111fc1fc774194b7a70f5730aa5c7aa84e22f8a8b36741d7d02bfb24cdb"
+    },
+    {
+      "path": "kernel-wddm/src/falcon_io.rs",
+      "sha256": "436764e5415ac24514c86c9595549210dc6ce5cf4628e896513aeacfbab69d4a"
+    },
+    {
+      "path": "kernel-wddm/src/firmware.rs",
+      "sha256": "25182476a3a34340a5798e4ea1751c79351e6aa89c6e48b67de70f4a9d3ce436"
+    },
+    {
+      "path": "kernel-wddm/src/gsp_session.rs",
+      "sha256": "68da7c579a1a6c8ecc5ae1abbb9065a7d43260fa42ed6d0cf7ed6626d446dd51"
+    },
+    {
+      "path": "kernel-wddm/src/intrinsics.rs",
+      "sha256": "f5986491f16c793420b37cc8e482f49cabf123c71b9759bb93daeee6288abfed"
+    },
+    {
+      "path": "kernel-wddm/src/lib.rs",
+      "sha256": "5abb41b9db522b1c293c0ac29279af21df3ec064024828d0c0978ad9294f7fca"
+    },
+    {
+      "path": "kernel-wddm/src/nt.rs",
+      "sha256": "992282fff78886085b2eea0d21b57014eecf12256a02b778f3b03f15d8e4f09b"
+    },
+    {
+      "path": "kernel-wddm/src/pci.rs",
+      "sha256": "7e4a328b7ab9f913f65e4958a6ec6405d2a9a59a78e39c8117407fe76a6a2f0f"
+    },
+    {
+      "path": "kernel-wddm/src/sync.rs",
+      "sha256": "048e6dda9302e1e355762d560ee9ee925ec0a7cd3efd9b71fc1e232879bbef1a"
+    },
+    {
+      "path": "kernel-wddm/src/wddm_interface.rs",
+      "sha256": "4f849e18f01d85901b9408ad32ca551ca637367ff1a416b36f86f85e9cb91427"
+    },
+    {
+      "path": "kernel-wddm/src/wddm_memory.rs",
+      "sha256": "811bed3553dbf525a4b46fb193a01d0f1e4f88ec5bca07ed9cd285221bd86a00"
+    },
+    {
+      "path": "offline-evidence/ada-preparation-result.json",
+      "sha256": "61499837df4c778f0f5eb8750b5296e1a8aa621fdbf3f5c719c38384809b2281"
+    },
+    {
+      "path": "offline-evidence/ada-preparation-tests.log",
+      "sha256": "9c3e983f84006bca6fcaf28b1bb2c40bce54111ea30cfe0f0a2c069ebd6da431"
+    },
+    {
+      "path": "offline-evidence/ada-wpr-parity.json",
+      "sha256": "d81102c19950dae34a5a773c63af36d703dd0426984732e20cba92c5ac7c2cba"
+    },
+    {
+      "path": "offline-evidence/boot-artifacts-parity.json",
+      "sha256": "c3b866e9606586addba7bdfef06b6b937d7b83410f9d30a5239de9adf634d151"
+    },
+    {
+      "path": "offline-evidence/build-manifest.json",
+      "sha256": "93e25f2d4ced836430ac7168fbedb70ebf2839edc0f1869d900491c5228fbeeb"
+    },
+    {
+      "path": "offline-evidence/clippy.log",
+      "sha256": "973d1338a2bd96ea76ea2c8bdf71de876ccf983692fcdf942e84ca6f0482f5f6"
+    },
+    {
+      "path": "offline-evidence/cross-build.log",
+      "sha256": "9ef1d1cd1a158815014c1afb4bbccac706f239c061af76901516dac35b4b0e76"
+    },
+    {
+      "path": "offline-evidence/dma-boundary-result.json",
+      "sha256": "ff1e5d89207ac3b319ef914e3972bc9492b9c4ca1c23a182478fc99084bf764e"
+    },
+    {
+      "path": "offline-evidence/dma-boundary-tests.log",
+      "sha256": "81ec68d349a6b598ac175c234cca9e90918dd4aca3c584c053451549d7aa08d5"
+    },
+    {
+      "path": "offline-evidence/falcon-dma-reference.json",
+      "sha256": "3aaa01200f47e9eb9f079928d320b1ce0263ddfa8e7b6b30e485abfffce05bba"
+    },
+    {
+      "path": "offline-evidence/falcon-dma-tests.log",
+      "sha256": "b50d7b73a1169ad880cf43b0a6a048c0fd06dab98220e0b3813bfc5483eba800"
+    },
+    {
+      "path": "offline-evidence/falcon-io-result.json",
+      "sha256": "9d024a9bf1ec2e87685f90b6a6d10d40abf507139b9ab1626d3987a4b5246038"
+    },
+    {
+      "path": "offline-evidence/falcon-io-tests.log",
+      "sha256": "703a7c95317d32f1ef15595fac589bb0e8ebc0852af8c4f701590ec5eded115d"
+    },
+    {
+      "path": "offline-evidence/falcon-reset-reference.json",
+      "sha256": "f283ad5aea75f2e1f9005b90ebc0db167f566da418be37b13e35948e6546b257"
+    },
+    {
+      "path": "offline-evidence/falcon-reset-tests.log",
+      "sha256": "fd4d90b9d7affeeff8d5929e80b1dda0f3824b7ebcade9bee4529e1833e1c9f2"
+    },
+    {
+      "path": "offline-evidence/firmware-result.json",
+      "sha256": "3db5393f875784412f9bfd6e02ea2644d73a1ccfc294fe8d7538671c950ef307"
+    },
+    {
+      "path": "offline-evidence/firmware-tests.log",
+      "sha256": "f46564a994bc05cafd7ae5800ceefc457dc0ce5273827ece7f584f32fd6cff22"
+    },
+    {
+      "path": "offline-evidence/fwsec-layout.json",
+      "sha256": "da5343f5184decd0969be2c1f4678a62f3af5ec9489f3e2f050b359e9f6abf8a"
+    },
+    {
+      "path": "offline-evidence/fwsec-linux-parity.json",
+      "sha256": "7bb3c6a6dbb0db559fd0ca6bca0adf413b22fc32605fb27d6c4f5c487e78c698"
+    },
+    {
+      "path": "offline-evidence/gsp-payload-linux-parity.json",
+      "sha256": "13161bbb76785168fd7a5f803987c7a9f3d40d191f622042a48f504fc519f453"
+    },
+    {
+      "path": "offline-evidence/gsp-session-result.json",
+      "sha256": "99af0a432d347e81cfdd71ffe19c00498e4bb28a1f3fc3191cdc39c10725b526"
+    },
+    {
+      "path": "offline-evidence/gsp-session-tests.log",
+      "sha256": "825c8b43876bf939aa58e6361cc74a3e457e4e5d22b05a3377756c50da641249"
+    },
+    {
+      "path": "offline-evidence/inventory-mock-test.log",
+      "sha256": "042e8253aa96d372df859370e618fd4f381db95853113ebd4198566cf82b4235"
+    },
+    {
+      "path": "offline-evidence/kernel-clippy.log",
+      "sha256": "5e8ffd1138f2858396c5086d0c54db84f2016cae14433c9c632b61e90bcc885c"
+    },
+    {
+      "path": "offline-evidence/native-falcon-abi.json",
+      "sha256": "a1cdc2fd1897900d58b8413614ef54ce0dcc619bc93ca6f3a4685faec1aec328"
+    },
+    {
+      "path": "offline-evidence/native-layout.json",
+      "sha256": "ef5b2521b861360928f66f46d7553e97ddfd8cfea4bac9595f995da72f79c87b"
+    },
+    {
+      "path": "offline-evidence/offline-gate-mode-refusal.log",
+      "sha256": "e06abb53f78c648062361529da5a502e029ef3c4efd460b69fa66a95d12ee8aa"
+    },
+    {
+      "path": "offline-evidence/offline-gate-result.json",
+      "sha256": "ea74096b887697eb5716f3509cdf6e00d3e528d7cb08651ddf0497cfdb9d6151"
+    },
+    {
+      "path": "offline-evidence/offline-gate.log",
+      "sha256": "b220ee3261f4ca7c16e8129aa1a5c65cf5632ce35f256d7feba008d63fc530a0"
+    },
+    {
+      "path": "offline-evidence/pci-boundary-result.json",
+      "sha256": "e2c5028e063e8cb1952bc8ee32bbedce2ffa6f877e7974533caa3065fce80bdf"
+    },
+    {
+      "path": "offline-evidence/pci-boundary-tests.log",
+      "sha256": "a2d170eba192275b2f0e0624a09d30f420b515bf6b45bbe19209c7b1b51b915f"
+    },
+    {
+      "path": "offline-evidence/pe-audit.json",
+      "sha256": "c37a85c43e674e76b5ff4be76b4ac8bbb26348474ab4b7c1ccefa23793555419"
+    },
+    {
+      "path": "offline-evidence/pe-self-tests.log",
+      "sha256": "11243495dec332216739b48130d52500b86203da5dd8f13d2dbde060debd2df2"
+    },
+    {
+      "path": "offline-evidence/rust-tests.log",
+      "sha256": "cbc24eca0c239a9d02a94757230e36165fefa900dfbbe7c06e168f15000390ef"
+    },
+    {
+      "path": "offline-evidence/wddm-memory-codegen.json",
+      "sha256": "091ea286141ab488270b280aeb6590071f4df430378248505c7821219f20e659"
+    },
+    {
+      "path": "offline-evidence/wddm-memory-layout.json",
+      "sha256": "eefa5719fea557bfaf1b3de42918d272658e33c85a8c50a6831acc3e0f9a53a7"
+    },
+    {
+      "path": "offline-evidence/wddm-memory-result.json",
+      "sha256": "44a6385c7477e48ccf735fcb0f197a88a5c46581a1dd7cc5420af5717c816d7c"
+    },
+    {
+      "path": "offline-evidence/wddm-memory-tests.log",
+      "sha256": "9cbc7256cdd949b07e879de4d8d7390b6c2e571b2ae1d85e7f06a016e1e1a1fc"
+    },
+    {
+      "path": "packaging/inf/nvdriver_wddm.inf",
+      "sha256": "dddfb78f9ae594b368b2a99e3cdf907d1fdeb178567b74ff05b36afd7fcc6a92"
+    },
+    {
+      "path": "reports/bootstrap-2026-12-03.md",
+      "sha256": "69a80c3ce1391c33b6d9769783aad35a9375ec9d82bb550fc33b428b51032e6f"
+    },
+    {
+      "path": "reports/rea-waves-4-7.md",
+      "sha256": "ac8bb58b21f522af327d608da47f816f5595bacd00ce28f157873251ce460ea5"
+    },
+    {
+      "path": "reports/rea-waves-8-13-offline-parity.md",
+      "sha256": "0c7afc9d44793b31c1ad8f3e1d39c27eb32784ac7094d044312b396ea25956cb"
+    },
+    {
+      "path": "rust-toolchain.toml",
+      "sha256": "7a32d3d50b4420f19de105e02bc6219e074c9d6e5d792d6fb801102108a6b0c5"
+    },
+    {
+      "path": "rustfmt.toml",
+      "sha256": "7c00724384a1fde665b2ca71a70c203d68f095b15770cd7e8d9e1af86e1ebc2a"
+    },
+    {
+      "path": "src/common/abi/Cargo.toml",
+      "sha256": "a63f5b4e83c93c19fa2b1052e3157c2ec9e690e293aa25654ad558184aaba6c4"
+    },
+    {
+      "path": "src/common/abi/src/lib.rs",
+      "sha256": "06b338384c7eb7c63616e2a9f65136a16ce28135131fede31f4c3ba82bf9edb9"
+    },
+    {
+      "path": "src/common/abi/src/wddm.rs",
+      "sha256": "fcd55de8cf0c64094ce18c6ad3a301b76ce17ac02bfa217f55e17c483aa95d2a"
+    },
+    {
+      "path": "src/nvidia/Cargo.toml",
+      "sha256": "16c0e116f6f527c60b5c4d5b9daf045e4321d4e0f786ba430bbefab5a47eee54"
+    },
+    {
+      "path": "src/nvidia/src/channels.rs",
+      "sha256": "0325ad5006609b6fa60df661a84a31ad8eda003ce63fb37cbf8a80e113a9f7bf"
+    },
+    {
+      "path": "src/nvidia/src/fifo.rs",
+      "sha256": "ff6c4d20558919e4dbfd56bd3d9c8ea86fddb0697614bef7fb58244e38ccae74"
+    },
+    {
+      "path": "src/nvidia/src/gpu.rs",
+      "sha256": "0a795c2d6a1f9f6f29b0018e09991357665c55901f97fdb443e149788b5c6a29"
+    },
+    {
+      "path": "src/nvidia/src/gpu/ada_artifacts.rs",
+      "sha256": "6c02ab9cfdbe551ca225476f2b035c25c1f45f3c8acd713718cdca2b1934789c"
+    },
+    {
+      "path": "src/nvidia/src/gpu/ada_tensor_unlock.rs",
+      "sha256": "abdeeb220a9c274c11198cc1ccdafa4f02a54da7afcce17eef5402ad91355ba2"
+    },
+    {
+      "path": "src/nvidia/src/gpu/ada_wpr.rs",
+      "sha256": "ab1be9349a53a78463ea79d3b90954edcb77e9d8760d1f566d670fe5a05f98a4"
+    },
+    {
+      "path": "src/nvidia/src/gpu/boot_artifacts.rs",
+      "sha256": "69707de7dd714efc149441e771c7b8f65119b0d000e94897294fd5bab72d7321"
+    },
+    {
+      "path": "src/nvidia/src/gpu/chip_arch.rs",
+      "sha256": "fe190b9cc53765a1fb577072670f0a13cf2964fafc12bf5f471efb9da477f8f1"
+    },
+    {
+      "path": "src/nvidia/src/gpu/display/dcb.rs",
+      "sha256": "622254414b1d4ecc4b779db5c8f334450fcd6ebc4e48eba1e923a866b835813a"
+    },
+    {
+      "path": "src/nvidia/src/gpu/display/dp_aux.rs",
+      "sha256": "4b9fb1e75232a33fe3cfd79d7f4cf500fa96ef8c6c3ed815462328d6919b2a91"
+    },
+    {
+      "path": "src/nvidia/src/gpu/display/hdcp.rs",
+      "sha256": "3cf190b67edf95cdc3944cd1029627e90f8ca87f9f47cd68620ded6c172282e0"
+    },
+    {
+      "path": "src/nvidia/src/gpu/display/mod.rs",
+      "sha256": "eeb2831ac3592b90f23b1e245002a5db48d0dfb8b6ad74fc07946a6e68d6df72"
+    },
+    {
+      "path": "src/nvidia/src/gpu/display/vrr_gsync.rs",
+      "sha256": "16b6a3a5bfda19b29dc1ce7ebcab9dd6d94481ff24fe837f79fc0681031eb734"
+    },
+    {
+      "path": "src/nvidia/src/gpu/falcon_dma.rs",
+      "sha256": "4cc619c5994b047c3841ea41e20b1880425a5036a50a5ea5484cad57c6dd266a"
+    },
+    {
+      "path": "src/nvidia/src/gpu/falcon_reset.rs",
+      "sha256": "dea4b4798d679d1dadbc88ec62be1406ccfd3ed411a94997944676f2d6caf0c0"
+    },
+    {
+      "path": "src/nvidia/src/gpu/fan_cooler.rs",
+      "sha256": "088b3a12412750bffc4da1717f7ca31b0e40c29102231effa6500c8b428b1bda"
+    },
+    {
+      "path": "src/nvidia/src/gpu/fsp.rs",
+      "sha256": "7961181edcd17c0dbc00d4b98b852a4f83eafd1b87175bf8ca3acced91709979"
+    },
+    {
+      "path": "src/nvidia/src/gpu/fwsec.rs",
+      "sha256": "e769868b8f31aabd1f893affc14020072de87fa8557fdc0e08f729ede3ab1cac"
+    },
+    {
+      "path": "src/nvidia/src/gpu/ga10x_gsp.rs",
+      "sha256": "c1e5199eabb5dba5113597f6619f32fb200ce1d9d5b181c878b534a4156fb6ec"
+    },
+    {
+      "path": "src/nvidia/src/gpu/gmcapi.rs",
+      "sha256": "9c1d9c23d4b4e651dc732fd20ee918a129ba482024954f9e9f2440c2001c519a"
+    },
+    {
+      "path": "src/nvidia/src/gpu/gsp_boot.rs",
+      "sha256": "0a0dab2498c8c5f373348848997faaaaf0f06b2bf19c39719d700f68eb481e60"
+    },
+    {
+      "path": "src/nvidia/src/gpu/gsp_image.rs",
+      "sha256": "a522ed9deeb7bcb1adf71ed26269c1dc417cacd36b902b78032ccddffc6e97de"
+    },
+    {
+      "path": "src/nvidia/src/gpu/gsp_live.rs",
+      "sha256": "6d4fdce9ddbbe067ee56d036e38e970c14b6a74ff1123a8b2a1e7af2a6d6c367"
+    },
+    {
+      "path": "src/nvidia/src/gpu/gsp_payload.rs",
+      "sha256": "f2009a3bd2e61ce586987a96640a4069024f6ebe4361e7fcfb5d86e59b5008a6"
+    },
+    {
+      "path": "src/nvidia/src/gpu/gsp_pointer_controls.rs",
+      "sha256": "4ee621cf5579fb9ccb48f1676db04ce7d4991e4ac57534d613ffc15d7f57b187"
+    },
+    {
+      "path": "src/nvidia/src/gpu/gsp_rpc.rs",
+      "sha256": "d361da4db39408043eb4047cf4fccd6a65de1b41ef4fba1fdd634e66f364e4f7"
+    },
+    {
+      "path": "src/nvidia/src/gpu/gsp_sequencer.rs",
+      "sha256": "655293f646c9b1b165528488f2f7002d2cfcd4788414e655f49642619e66011e"
+    },
+    {
+      "path": "src/nvidia/src/gpu/gsp_split_turing.rs",
+      "sha256": "6d95d357fd640c591aa41624d29282366339491257613d974e4e2af58e1c7556"
+    },
+    {
+      "path": "src/nvidia/src/gpu/gsp_transport.rs",
+      "sha256": "8f42a522474c56010cf6812fc8084e6b678278ca5023f6014ba8219f4665da83"
+    },
+    {
+      "path": "src/nvidia/src/gpu/nvkv.rs",
+      "sha256": "ef9558232bf81ef0e5e09a591b230c63f1e2512cbbc171af184af446663b9edf"
+    },
+    {
+      "path": "src/nvidia/src/gpu/nvlink.rs",
+      "sha256": "2bdfc7270f81a0d32b6532960815ebc4e7aeb1b7ea5e5eeb3490bc735e86c289"
+    },
+    {
+      "path": "src/nvidia/src/gpu/ofa_nvjpg.rs",
+      "sha256": "6f7503f67d0e02c1c834f65b9d61abe5ec416dc2b03aba16e0a002bd1d3ce43d"
+    },
+    {
+      "path": "src/nvidia/src/gpu/pre_gsp/acr.rs",
+      "sha256": "54cbe6e8c18abccfb433e715602e27a79ea286ce985c24b728bcdaf2cd743663"
+    },
+    {
+      "path": "src/nvidia/src/gpu/pre_gsp/falcon.rs",
+      "sha256": "36f4bdad479ab6c2cff645be495490b93758f4bdc8216d7fd1eca3ce6a450b12"
+    },
+    {
+      "path": "src/nvidia/src/gpu/pre_gsp/gr.rs",
+      "sha256": "7ce05056997f437a8ce93253911ed406c08f5a0320c1683bb208d69cb0718aaf"
+    },
+    {
+      "path": "src/nvidia/src/gpu/pre_gsp/mc.rs",
+      "sha256": "10824c8164ceb681643ed17b233bd79c29e0dc2638cbe19f061c8e6fe2627664"
+    },
+    {
+      "path": "src/nvidia/src/gpu/pre_gsp/mod.rs",
+      "sha256": "cded17b6a833981fa140531333ba7676a0c65564cef66b1399d0519f7c1de379"
+    },
+    {
+      "path": "src/nvidia/src/gpu/pre_gsp/pmu.rs",
+      "sha256": "cb8f6e350bd79046b6dfb2a27e07e6ea8a6781075fef7285edf9c162e414d0cd"
+    },
+    {
+      "path": "src/nvidia/src/gpu/pre_gsp/vbios_devinit.rs",
+      "sha256": "4ed8148c42482f5ab2ce2a18a62f030a308c4be04e056a8e50b3472c84be13b1"
+    },
+    {
+      "path": "src/nvidia/src/gpu/rc_watchdog.rs",
+      "sha256": "5be8c7644818e204955c82544e6de6a8333c492f92cee7a101db773ef59d5026"
+    },
+    {
+      "path": "src/nvidia/src/gpu/rtd3_pm.rs",
+      "sha256": "b5258bdffcb8214d8e9da4cf413be88c74d07868c607de34220dfc257617aac1"
+    },
+    {
+      "path": "src/nvidia/src/gpu/sync_timeline.rs",
+      "sha256": "8f52d9bed74cd1a9c6c8ff3c4543cea12fe45377c15dfdbc3d496a6e92326883"
+    },
+    {
+      "path": "src/nvidia/src/gpu/video_falcon.rs",
+      "sha256": "56dc3c3bded6b32179f6a772a02454705a2373d64faded8c392973965e83c24b"
+    },
+    {
+      "path": "src/nvidia/src/hardware.rs",
+      "sha256": "26a9c22ef46e66ae3e334168aaf8eb86cf7e85ab68ad6b269ab1bde2409d31a5"
+    },
+    {
+      "path": "src/nvidia/src/lib.rs",
+      "sha256": "87eefa4c4dd2d420fc18ac1343eee772a08d5eb64335ecba847b9e63685ca815"
+    },
+    {
+      "path": "src/nvidia/src/mmu.rs",
+      "sha256": "3f0d9a5c7d47f8e3b9fadbda3099b931e08832fccc5f10e7900e250da7ae6d97"
+    },
+    {
+      "path": "src/nvidia/src/rmapi/controls.rs",
+      "sha256": "fc7fb0a0b95f77f0a1cdba05d1d81604d26901974d13590b3df7f474b4ac63c0"
+    },
+    {
+      "path": "src/nvidia/src/rmapi/mod.rs",
+      "sha256": "41332c32d1957ad56712706f53759d69864330eec48ca7937d0e07d662082a21"
+    },
+    {
+      "path": "src/nvidia/src/wddm_state.rs",
+      "sha256": "62da2025134952149227748c96a4815eca13d9a1ca25a8dbbfd3e8181a14a37d"
+    },
+    {
+      "path": "src/nvidia/tests/ada_artifact_bundle.rs",
+      "sha256": "67dd83488f375396e190d8e2865ae2e3191c15723b9bbc3f336b8ad9eb280ad9"
+    },
+    {
+      "path": "src/nvidia/tests/ada_wpr_preparation.rs",
+      "sha256": "4b8708901ae1537c99507a1731cd3abe535cdd4580905cb01b651a5374fea41a"
+    },
+    {
+      "path": "src/nvidia/tests/boot_artifact_preparation.rs",
+      "sha256": "c795821e09edb0eef9e5d7fbefd3a4f378678159fcf74d8ee767a84ee9efd33d"
+    },
+    {
+      "path": "src/nvidia/tests/falcon_dma.rs",
+      "sha256": "e731ad2d7c42dc486916e0203cc51ed3676af368ce2f2800a77974093a16832f"
+    },
+    {
+      "path": "src/nvidia/tests/falcon_reset.rs",
+      "sha256": "4d6a5aaf9aaeab8eb3c8d598aaa629dbc7e0a9b77e7b158ac53463e7e849267f"
+    },
+    {
+      "path": "src/nvidia/tests/fixtures/nvkv-source-vectors.txt",
+      "sha256": "9b37b1274d5681279a12eebe3570aa39829e3dd2d2dc25d016eef980468d7cbc"
+    },
+    {
+      "path": "src/nvidia/tests/fwsec_preparation.rs",
+      "sha256": "86fcab0ec7cfb39709409282ac5405a07bad861e044d9964d765c4681c279e44"
+    },
+    {
+      "path": "src/nvidia/tests/gmcapi_wire.rs",
+      "sha256": "cbf4306e1eed1944f94c5eeb541222b4369f85588042fb96347023ad48de9580"
+    },
+    {
+      "path": "src/nvidia/tests/gsp_payload_preparation.rs",
+      "sha256": "6cfae8c1cfd559d4972cac57bae44166fac5cf13c83b417187ce21a9b55cdb31"
+    },
+    {
+      "path": "src/nvidia/tests/nvkv_wire.rs",
+      "sha256": "f3252c8d5965d3cc9dbed50a045f1ff91676ee636c085319026b689fabbe6e44"
+    },
+    {
+      "path": "src/nvidia/tests/rtx4050_admission.rs",
+      "sha256": "9369e497b1766304377a2c4f3cadd6d30543aca90c306143471a2ea9050a0563"
+    },
+    {
+      "path": "src/nvidia/tests/support/ada_artifacts.rs",
+      "sha256": "52dafe9fa40699d03a7321845bdadf3a79f0d449efbe4e50a829e83f6e43e3a1"
+    },
+    {
+      "path": "src/nvidia/tests/support/boot_artifacts.rs",
+      "sha256": "2fa83434cb34fdc84c25eb4cb8d14baccf1773d3ed5c130df38ed94d5c065618"
+    },
+    {
+      "path": "src/nvidia/tests/support/gsp_elf.rs",
+      "sha256": "9a3617b53ed78237c227e56c8d52c317d54553f1b305653636a2323f33285502"
+    },
+    {
+      "path": "tests/kernel-module-gate/test_pe_gate_cases.py",
+      "sha256": "25e1c0387a9ce8a8d03765da7e6b1eef787ebc4b17adcebabc323edfb8978c44"
+    },
+    {
+      "path": "tests/laptop-inventory/test_inventory.ps1",
+      "sha256": "28a6def132f4e6d763450bf3ec6759e643aff6e3be12fe8410b210dfdfe7ee17"
+    },
+    {
+      "path": "tools/_pe64_reader.py",
+      "sha256": "2904f91d757543ae4e2a5b2f86d396296ac55a4439b916c9bf9aa1d78474dfa4"
+    },
+    {
+      "path": "tools/ada_preparation_boundary_tests.rs",
+      "sha256": "5b0a2a70a98eb31750b9f97fd2d061db2808ec87705e29f436fab75aa48a2b18"
+    },
+    {
+      "path": "tools/ada_wpr_parity.rs",
+      "sha256": "b5900c82fb056968358daca713c5480e3c1bfd2cc8f8f78c98b0e10a63f72ec5"
+    },
+    {
+      "path": "tools/boot_artifacts_linux_parity.rs",
+      "sha256": "ad28d9e68c7d4f14b7ed477885716b73cbcad4f6310b4bc1bf3ef96d142f8abc"
+    },
+    {
+      "path": "tools/build_sys.ps1",
+      "sha256": "fb6e8f662e44688036c76fc23950d4aff52fc73383bf7da75d6ab175f4583eca"
+    },
+    {
+      "path": "tools/build_sys.py",
+      "sha256": "83ed4a46e27a01991879ffa53de014173c4017f4d62024cb511b315aebedfaaf"
+    },
+    {
+      "path": "tools/capture_laptop_inventory.ps1",
+      "sha256": "7c972c38d4e33c8a16268fd7afa8bb9f8680b415d16e8ba52743b7a514ca79a1"
+    },
+    {
+      "path": "tools/capture_stock_baseline.ps1",
+      "sha256": "9d42a6e56e5fae6edf39f837ba8be31938959513ce74c1e784cee9d5c7aa14ea"
+    },
+    {
+      "path": "tools/check_ada_preparation.py",
+      "sha256": "6a75ecd43fb0facf0462c412c2b1d997ef489427e15af621a00f3e272726f41d"
+    },
+    {
+      "path": "tools/check_ada_wpr.py",
+      "sha256": "b7406761b3f3f139cd16c25824a02c7a7d745098ee776c6cec16fa10bd65797c"
+    },
+    {
+      "path": "tools/check_boot_artifacts.py",
+      "sha256": "2863beb22cf26f0b42a407784850f7b79bfd78ad749b251749a0d001b32384f7"
+    },
+    {
+      "path": "tools/check_dma_boundary.py",
+      "sha256": "7a3db343064bc0f432050a829f763e882d69865c7ea3d008b6d8741f3624c03e"
+    },
+    {
+      "path": "tools/check_falcon_dma.py",
+      "sha256": "03594814a20bb681829f2da90f854b185ba963aa88b66365bcad70afdf220d20"
+    },
+    {
+      "path": "tools/check_falcon_io.py",
+      "sha256": "b38d43473adebe19cbdc31d879ec9d3636ee07a6ed59931d3e1dbfe126481af4"
+    },
+    {
+      "path": "tools/check_falcon_reset.py",
+      "sha256": "32443e1a1464899a8bada8b9a57f68500860a9a92fd6cc72271fd062d2a6d661"
+    },
+    {
+      "path": "tools/check_firmware_boundary.py",
+      "sha256": "470e48ad075ca49873fa6ed8d17b206bafd1ba8ce6afbdd1172149f4277f756e"
+    },
+    {
+      "path": "tools/check_fwsec_layout.py",
+      "sha256": "b274b18eda805555fb990ecceee48ae9efd2c974fed4d247d95cfa568bc5e677"
+    },
+    {
+      "path": "tools/check_fwsec_linux_parity.py",
+      "sha256": "e1255abb7363d7c0d93c4656fb9fc1e1146d4dfa08fb11ec1e8351218a8e4bb2"
+    },
+    {
+      "path": "tools/check_gsp_payload_linux_parity.py",
+      "sha256": "aad969c4c52a594f5c88d758b183e7faa213bd0c71b8b096880f749d078ab645"
+    },
+    {
+      "path": "tools/check_gsp_session_boundary.py",
+      "sha256": "f7a1f7aaffec3c6749a90988d3664cdc5e0a3d664cf179ed37580d23d34ad991"
+    },
+    {
+      "path": "tools/check_kernel_module.py",
+      "sha256": "6f3d0d4ad160f946c6e4bf61f1c295d4d37776ceffa8a56c5dccc6fbc4b4842c"
+    },
+    {
+      "path": "tools/check_native_falcon_abi.py",
+      "sha256": "2623c25d429241f7be66f81e614023d306c6e073b9fa4b602dd86ba0457164b0"
+    },
+    {
+      "path": "tools/check_nvkv_reference.py",
+      "sha256": "89d438015bcf9a8af2bb103e4a5c7532eee588e62b9778d83d5f8c520c5b57c5"
+    },
+    {
+      "path": "tools/check_pci_boundary.py",
+      "sha256": "8f01b63917720bee5cce13073335806874571ec374350e9037b14c7830cb4474"
+    },
+    {
+      "path": "tools/check_wddm_memory.py",
+      "sha256": "de75b2422bddddde3d6d9f9734a60e00e0830c122ad49b3acbc536608d2050d6"
+    },
+    {
+      "path": "tools/check_wddm_memory_codegen.py",
+      "sha256": "1fa03964fa770452c91eaa79c87b2bd1c0ee4a09a72124b6d87dbd2e0e40bf96"
+    },
+    {
+      "path": "tools/check_wddm_memory_layout.py",
+      "sha256": "6b362f1c0c75911c3b3a4f57bc5293bfc3ce7a8da695aa414531408dd071a933"
+    },
+    {
+      "path": "tools/check_wdk_callback_layout.py",
+      "sha256": "f77f418194c0dfe310f9b33995f848d7adb58d8d3d54321c0acac2a77d844bcb"
+    },
+    {
+      "path": "tools/dma_boundary_tests.rs",
+      "sha256": "c71a15937efc6bb4b33fa7bb0a1cfc315ecc55b5bd1100251bdee6f435c4cf90"
+    },
+    {
+      "path": "tools/falcon_dma_reference.rs",
+      "sha256": "baaa57f7ef34e68a91b778c681e5d5a22c687cac66b66478d3695fc82c700e91"
+    },
+    {
+      "path": "tools/falcon_io_boundary_tests.rs",
+      "sha256": "48eca2c34da4a7be112e6e78d0eaf5e3c6125380a80dc0abc61f080503973ce1"
+    },
+    {
+      "path": "tools/falcon_reset_reference.rs",
+      "sha256": "5e5b3c7b53c843805a0298332646da5cdda3a10307e509fc23bcdbbfc5626077"
+    },
+    {
+      "path": "tools/firmware_boundary_tests.rs",
+      "sha256": "58f1c3fa84c574e1d4c27f5f54cc26ed19fd5dba684a3f7326a2482a9192b85e"
+    },
+    {
+      "path": "tools/fwsec_linux_parity.rs",
+      "sha256": "423726a7c9786ea0dd0f9b0f40b45a466e8c79d2b7831851626580041873fc99"
+    },
+    {
+      "path": "tools/gsp_payload_linux_parity.rs",
+      "sha256": "9d6a11cba44d2e41fe69a31a04f619bcc2e551366284f282eda84f0142ec6fc5"
+    },
+    {
+      "path": "tools/gsp_session_boundary_tests.rs",
+      "sha256": "94d4aa92c36ec62b95e359b80edc7f7e9227f04cec8c7d9596909800e001e892"
+    },
+    {
+      "path": "tools/package_development_source.py",
+      "sha256": "2d2f67f4d28c6b950860290028b0bc648954df10b3026b88de8bcfc32afb73c6"
+    },
+    {
+      "path": "tools/package_driver.ps1",
+      "sha256": "0326686d631f3d42834cb069dd7d938e3c72fd4af09dd661950733e8c3389334"
+    },
+    {
+      "path": "tools/package_preflight.py",
+      "sha256": "3c3e11cea171029c6e3614a7d88a8bd443bb5875befc50b5bb75e490788e8472"
+    },
+    {
+      "path": "tools/pci_boundary_tests.rs",
+      "sha256": "dc2d6e905a1837a4c409b75557fb109bf8893569060e6fa9ae5a2d3c92221873"
+    },
+    {
+      "path": "tools/replay_parity_suite.ps1",
+      "sha256": "b1f02122c0607fa16ccc7f539f274f59d7481aebbdbc92ebe60374eab221ede3"
+    },
+    {
+      "path": "tools/test_sign.ps1",
+      "sha256": "1207a7b000f7aa5c1cf91c11789bfc2a1b67893e8324de6a4d3a35a40d32e8bf"
+    },
+    {
+      "path": "tools/validate_all.ps1",
+      "sha256": "aa1b1da240a48879e402df0b52628b22ea10a95f48618cfab05f10fcc2dd9e3d"
+    },
+    {
+      "path": "tools/wddm_memory_boundary_tests.rs",
+      "sha256": "e051221c1746c788c53eff8b06d1839cea0af33337298e786ffad93a89f5bd42"
+    }
+  ]
+}

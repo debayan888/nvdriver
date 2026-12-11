@@ -1,0 +1,78 @@
+# Changelog
+
+## 0.16 development checkpoint — 2026-12-11
+
+Adds offline HS launch implementation; it is not a bootable driver release.
+
+- Implemented checked FBIF/coherent-transfer, PKC, BOOTVEC/mailbox and CPU alias
+  start/halt ordering in the safe core. Successful staging returns a single-use
+  token; transport/clock failures stop immediately with phase/status diagnostics.
+- Bound prepared-image launch plans to owner borrows and actual ADLs; reject
+  unsupported SEC2 profiles and signatures outside loaded DMEM before GPU I/O.
+- Passed ten new core tests, 432 compiled public-helper traces (304 timeouts),
+  21 constant checks, two negative regressions, four lifetime compile-fail checks
+  and engine/signature failure cleanup tests. Three external production HS
+  records pass geometry/profile checks without firmware execution.
+- Passed the six-step Linux cross-build gate: 120 workspace tests, both Clippy
+  passes and PE hygiene. The retained-method probe covers 21 exports with a
+  616-byte maximum detected frame. Total native-boundary host tests: 44.
+- [Windows-host CI](https://github.com/debayan888/nvdriver/actions/runs/48730895406) passes the six-step offline gate and seven host-mock suites at `a37e6c68`; no driver was loaded.
+- Native startup and its restricted MMIO allowlist remain unchanged. No kernel/
+  GPU boot, color, CUDA, thermal, recovery or performance result is claimed.
+
+## 0.15.2 development checkpoint — 2026-12-11
+
+This is offline-verified development source for the Windows companion. It is not
+a bootable RTX 40-series driver release. Windows kernel/GPU execution,
+display/colors, CUDA, thermal behavior and performance comparisons remain unrun.
+
+- Isolated the kernel Cargo workspace so the Windows companion also builds when
+  nested under the existing Linux repository.
+- Added an engine-specific native Falcon adapter with checked MMIO, cancellation,
+  session time/operation budgets and monotonic integer QPC timing. Its register
+  allowlist excludes voltage, power, clock-control and CPU-start registers.
+- Corrected AMD64 mapped-register ordering to the WDK read/compiler-barrier and
+  write/full-fence contracts. Checked accesses return errors for invalid offsets.
+- Added five native host tests, 100,030 exact integer conversions, two negative
+  regression checks, selected timer ABI/layout and register-order compiler checks.
+- Made the six-step PowerShell offline gate explicitly support Linux cross-builds;
+  added kernel Clippy, source-hashed results and audit-before-staging. Windows-host
+  compilation remains separate from unrun Windows-kernel execution.
+- Windows-host CI passed the offline build and all seven host-mock suites at
+  commit `0a65693a`; [run evidence](https://github.com/debayan888/nvdriver/actions/runs/48725827700). No driver/GPU was loaded.
+- Added boot acceptance/recovery planning and developer/provenance documentation.
+
+## 0.14 — reset/core selection
+
+Added bounded Ada GSP/SEC2 engine reset and Falcon selection, phase/status errors,
+clock/read guards and blocked-BCR rejection. Ten tests include 34 boundary fault
+cutpoints. Of 480 public-HAL traces, 440 match exactly and 40 verify the deliberate
+stricter timeout return. Eighteen compiled register facts and two negative checks
+pass. Native startup remains disconnected.
+
+## 0.13 — Falcon DMA
+
+Retained FWSEC V3 IMEMVirtBase, added checked HS transfer geometry and the public
+queue/base/command/idle ordering, and bound plans to owned descriptors/ADLs.
+Seven DMA tests and 768 compiled-public-helper traces pass, including 272 timeout
+cases; two negative changes are detected. No firmware launch was enabled.
+
+## 0.12.1 and earlier — foundation and Ada preparation
+
+- Identified both RTX 4050 Laptop IDs, corrected startup failure propagation and
+  added a read-only Windows management-inventory script.
+- Corrected selected WDDM callback slots, arguments, versions, query IDs and
+  interrupt envelopes against complete external WDK headers.
+- Added checked FWSEC, Booter/RISC-V, streaming payload, WPR and GMCAPI/NVKV
+  preparation with source-hashed public/Linux comparisons. These do not prove
+  stock Windows parity or hardware execution.
+- Added image-directory firmware ownership, exact reads, shared bundle budgets,
+  role errors and cleanup/retry; nine independent modern WDDM memory buffers use
+  logical ADL addresses rather than CPU physical-address assumptions.
+- Added actual-module PCI/DMA/session/firmware/memory/preparation host fault tests
+  and retained-method compile-only PE probes. No proprietary binaries, SDK
+  headers or firmware blobs are distributed in this companion.
+
+Earlier upstream wave reports contain readiness/performance claims superseded
+by the current README, HANDOFF and analysis audits. No measured speedup, unlocked
+physical bandwidth, working graphics/CUDA or safe laptop installation is claimed.

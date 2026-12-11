@@ -1,0 +1,471 @@
+{
+  "passed": true,
+  "target": "x86_64-pc-windows-msvc",
+  "checked_fields": 89,
+  "callback_signatures": 7,
+  "negative_signature_checks": 1,
+  "header_warnings": 68,
+  "differences": [],
+  "scope": "actual Rust declarations and complete external WDK headers; selected layout/constants/typed callbacks only; no runtime ownership, IRQL or Windows execution proof",
+  "reference_sha256": {
+    "/workspace/nvdriver-reference/wdk-package/c/Include/10.0.26100.0/shared/d3dkmddi.h": "c13cecb0ce73e7bbdb6bec8586d05eea31932a8c532bec49b3dae4a03054770e",
+    "/workspace/nvdriver-reference/wdk-package/c/Include/10.0.26100.0/km/wdm.h": "c6a2a650c9799791accc407800861f672aea75ff0f1f60e2d3bf62d836275732",
+    "/workspace/nvdriver-reference/wdk-package/c/Include/10.0.26100.0/km/dispmprt.h": "261c8b985fe9b01d11dd74cccd611f27220409d34860f918f42c1a0b0b8c4ee7",
+    "/workspace/nvdriver-reference/sdk-package/c/Include/10.0.26100.0/shared/d3dukmdt.h": "e0091629425515f9e56d21a93addb0d06455fc250a3f31d24596180b30531cb5"
+  },
+  "source_sha256": {
+    "kernel-wddm/src/wddm_memory.rs": "811bed3553dbf525a4b46fb193a01d0f1e4f88ec5bca07ed9cd285221bd86a00",
+    "kernel-wddm/src/wddm_interface.rs": "4f849e18f01d85901b9408ad32ca551ca637367ff1a416b36f86f85e9cb91427",
+    "kernel-wddm/src/nt.rs": "992282fff78886085b2eea0d21b57014eecf12256a02b778f3b03f15d8e4f09b",
+    "src/common/abi/src/wddm.rs": "fcd55de8cf0c64094ce18c6ad3a301b76ce17ac02bfa217f55e17c483aa95d2a",
+    "tools/check_wddm_memory_layout.py": "6b362f1c0c75911c3b3a4f57bc5293bfc3ce7a8da695aa414531408dd071a933",
+    "tools/check_wdk_callback_layout.py": "f77f418194c0dfe310f9b33995f848d7adb58d8d3d54321c0acac2a77d844bcb"
+  },
+  "facts": [
+    {
+      "field": "CreateMemoryArgs.size",
+      "rust": 80,
+      "wdk": 80
+    },
+    {
+      "field": "CreateMemoryArgs.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "CreateMemoryArgs.adapter",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "CreateMemoryArgs.size",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "CreateMemoryArgs.context",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "CreateMemoryArgs.memory_type",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "CreateMemoryArgs.cache_type",
+      "rust": 28,
+      "wdk": 28
+    },
+    {
+      "field": "CreateMemoryArgs.properties",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "CreateMemoryArgs.physical_object",
+      "rust": 64,
+      "wdk": 64
+    },
+    {
+      "field": "CreateMemoryArgs.adapter_object",
+      "rust": 72,
+      "wdk": 72
+    },
+    {
+      "field": "DestroyMemoryArgs.size",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "DestroyMemoryArgs.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "DestroyMemoryArgs.physical_object",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "DestroyMemoryArgs.adapter_object",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "CloseAdapterArgs.size",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "CloseAdapterArgs.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "CloseAdapterArgs.adapter_object",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "MapMemoryArgs.size",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "MapMemoryArgs.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "MapMemoryArgs.physical_object",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "MapMemoryArgs.access_mode",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "MapMemoryArgs.offset",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "MapMemoryArgs.size",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "MapMemoryArgs.mapped_address",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "UnmapMemoryArgs.size",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "UnmapMemoryArgs.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "UnmapMemoryArgs.physical_object",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "UnmapMemoryArgs.base_address",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "UnmapMemoryArgs.size",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "AllocateAdlArgs.size",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "AllocateAdlArgs.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "AllocateAdlArgs.adapter_object",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "AllocateAdlArgs.offset",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "AllocateAdlArgs.size",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "AllocateAdlArgs.flags",
+      "rust": 24,
+      "wdk": 24
+    },
+    {
+      "field": "AllocateAdlArgs.adl",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "FreeAdlArgs.size",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "FreeAdlArgs.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "FreeAdlArgs.adapter_object",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "FreeAdlArgs.adl",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "AddressDescriptorList.size",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "AddressDescriptorList.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "AddressDescriptorList.page_count",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "AddressDescriptorList.flags",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "AddressDescriptorList.page_data",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "NativeInterfaceHeader.size",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "NativeInterfaceHeader.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "NativeInterfaceHeader.size",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "NativeInterfaceHeader.version",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "NativeInterfaceHeader.device_handle",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "MemoryInterfacePrefix.size",
+      "rust": 560,
+      "wdk": 560
+    },
+    {
+      "field": "MemoryInterfacePrefix.alignment",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "MemoryInterfacePrefix.header",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "MemoryInterfacePrefix.before_memory",
+      "rust": 16,
+      "wdk": 16
+    },
+    {
+      "field": "MemoryInterfacePrefix.create",
+      "rust": 496,
+      "wdk": 496
+    },
+    {
+      "field": "MemoryInterfacePrefix.destroy",
+      "rust": 504,
+      "wdk": 504
+    },
+    {
+      "field": "MemoryInterfacePrefix.map",
+      "rust": 512,
+      "wdk": 512
+    },
+    {
+      "field": "MemoryInterfacePrefix.unmap",
+      "rust": 520,
+      "wdk": 520
+    },
+    {
+      "field": "MemoryInterfacePrefix.allocate_adl",
+      "rust": 528,
+      "wdk": 528
+    },
+    {
+      "field": "MemoryInterfacePrefix.free_adl",
+      "rust": 536,
+      "wdk": 536
+    },
+    {
+      "field": "MemoryInterfacePrefix.open_adapter",
+      "rust": 544,
+      "wdk": 544
+    },
+    {
+      "field": "MemoryInterfacePrefix.close_adapter",
+      "rust": 552,
+      "wdk": 552
+    },
+    {
+      "field": "MemoryInterfacePrefix.preceding_slot_bytes",
+      "rust": 480,
+      "wdk": 480
+    },
+    {
+      "field": "DXGKDDI_INTERFACE_VERSION_WDDM3_0",
+      "rust": 61443,
+      "wdk": 61443
+    },
+    {
+      "field": "DXGKDDI_INTERFACE_VERSION_WDDM3_1",
+      "rust": 65540,
+      "wdk": 65540
+    },
+    {
+      "field": "DXGKDDI_INTERFACE_VERSION_WDDM3_2",
+      "rust": 69639,
+      "wdk": 69639
+    },
+    {
+      "field": "CreateMemoryArgs.properties.LowAddress",
+      "rust": 32,
+      "wdk": 32
+    },
+    {
+      "field": "CreateMemoryArgs.properties.HighAddress",
+      "rust": 40,
+      "wdk": 40
+    },
+    {
+      "field": "CreateMemoryArgs.properties.SkipBytes",
+      "rust": 48,
+      "wdk": 48
+    },
+    {
+      "field": "CreateMemoryArgs.properties.Flags",
+      "rust": 56,
+      "wdk": 56
+    },
+    {
+      "field": "ADL.scatter_union",
+      "rust": 8,
+      "wdk": 8
+    },
+    {
+      "field": "PHYSICAL_MEMORY_MDL",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "PHYSICAL_MEMORY_CONTIGUOUS",
+      "rust": 1,
+      "wdk": 1
+    },
+    {
+      "field": "ACCESS_KERNEL_MODE",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "MM_FULLY_REQUIRED",
+      "rust": 4,
+      "wdk": 4
+    },
+    {
+      "field": "CachePolicy.NonCached",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "CachePolicy.Cached",
+      "rust": 1,
+      "wdk": 1
+    },
+    {
+      "field": "CachePolicy.WriteCombined",
+      "rust": 2,
+      "wdk": 2
+    },
+    {
+      "field": "callback.create",
+      "rust": 1,
+      "wdk": 1
+    },
+    {
+      "field": "callback.destroy",
+      "rust": 1,
+      "wdk": 1
+    },
+    {
+      "field": "callback.map",
+      "rust": 1,
+      "wdk": 1
+    },
+    {
+      "field": "callback.unmap",
+      "rust": 1,
+      "wdk": 1
+    },
+    {
+      "field": "callback.allocate_adl",
+      "rust": 1,
+      "wdk": 1
+    },
+    {
+      "field": "callback.free_adl",
+      "rust": 1,
+      "wdk": 1
+    },
+    {
+      "field": "callback.close_adapter",
+      "rust": 1,
+      "wdk": 1
+    },
+    {
+      "field": "reject_legacy_adapter_argument",
+      "rust": 0,
+      "wdk": 0
+    },
+    {
+      "field": "flag.require",
+      "rust": 1,
+      "wdk": 1
+    },
+    {
+      "field": "flag.prefer",
+      "rust": 2,
+      "wdk": 2
+    },
+    {
+      "field": "flag.contiguous",
+      "rust": 1,
+      "wdk": 1
+    }
+  ]
+}

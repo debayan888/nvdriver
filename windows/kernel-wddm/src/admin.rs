@@ -1,0 +1,250 @@
+//! `\Device\NvAdminDevice` / `\DosDevices\NvAdminDevice` control device and
+//! `DriverObject->MajorFunction` hook-and-chain IRP dispatcher.
+//!
+//! REA `[A]`: `621.47` `nvlddmkm.sys` (`0x1461f05bd..0x1461f0a15`, `0x141996c70`, `0x141997ed0`):
+//! - Creates `\Device\NvAdminDevice` (`DeviceType = 0x90DE`) and `\DosDevices\NvAdminDevice`.
+//! - Saves `dxgkrnl`'s 28 `MajorFunction` pointers after `DxgkInitialize` and installs a
+//!   multiplexer that inspects `DeviceObject->DeviceType` (`+0x48`):
+//!   - `0x90DE` -> handles `IRP_MJ_CREATE`, `IRP_MJ_CLOSE`, and `IRP_MJ_DEVICE_CONTROL(0x08DE0008)`.
+//!   - All other devices -> chains directly to `dxgkrnl`'s saved `MajorFunction[mj]`.
+
+use crate::nt::{
+    DeviceObject, DriverDispatchFn, DriverObject, ExAllocatePool2, ExFreePoolWithTag,
+    IoCreateDevice, IoCreateSymbolicLink, IoDeleteDevice, IoDeleteSymbolicLink, IofCompleteRequest,
+    Irp, NtStatusRaw, RtlInitUnicodeString, UnicodeString, IO_NO_INCREMENT, IRP_MJ_CLOSE,
+    IRP_MJ_COUNT, IRP_MJ_CREATE, IRP_MJ_DEVICE_CONTROL, NVWIN_POOL_TAG, POOL_FLAG_NON_PAGED,
+};
+use core::mem::size_of;
+use core::sync::atomic::{AtomicPtr, AtomicUsize, Ordering};
+use nv_win_abi::wddm::IOCTL_NV_ADMIN_ESCAPE;
+use nv_win_abi::NtStatus;
+use nv_win_core::rmapi::RmServer;
+
+/// Verified `DeviceType` passed to `IoCreateDeviceSecure` in `nvlddmkm.sys` (`0x141996a55`).
+pub const NV_ADMIN_DEVICE_TYPE: u32 = 0x90DE;
+pub const FILE_DEVICE_SECURE_OPEN: u32 = 0x0000_0100;
+
+static ADMIN_DEVICE_OBJ: AtomicPtr<DeviceObject> = AtomicPtr::new(core::ptr::null_mut());
+static ADMIN_RM_SERVER: AtomicPtr<RmServer> = AtomicPtr::new(core::ptr::null_mut());
+static SAVED_DXGK_MAJOR: [AtomicUsize; IRP_MJ_COUNT] =
+    [const { AtomicUsize::new(0) }; IRP_MJ_COUNT];
+
+// UTF-16LE "\Device\NvAdminDevice"
+const DEV_NAME_UTF16: [u16; 22] = [
+    b'\\' as u16,
+    b'D' as u16,
+    b'e' as u16,
+    b'v' as u16,
+    b'i' as u16,
+    b'c' as u16,
+    b'e' as u16,
+    b'\\' as u16,
+    b'N' as u16,
+    b'v' as u16,
+    b'A' as u16,
+    b'd' as u16,
+    b'm' as u16,
+    b'i' as u16,
+    b'n' as u16,
+    b'D' as u16,
+    b'e' as u16,
+    b'v' as u16,
+    b'i' as u16,
+    b'c' as u16,
+    b'e' as u16,
+    0,
+];
+
+// UTF-16LE "\DosDevices\NvAdminDevice"
+const LINK_NAME_UTF16: [u16; 26] = [
+    b'\\' as u16,
+    b'D' as u16,
+    b'o' as u16,
+    b's' as u16,
+    b'D' as u16,
+    b'e' as u16,
+    b'v' as u16,
+    b'i' as u16,
+    b'c' as u16,
+    b'e' as u16,
+    b's' as u16,
+    b'\\' as u16,
+    b'N' as u16,
+    b'v' as u16,
+    b'A' as u16,
+    b'd' as u16,
+    b'm' as u16,
+    b'i' as u16,
+    b'n' as u16,
+    b'D' as u16,
+    b'e' as u16,
+    b'v' as u16,
+    b'i' as u16,
+    b'c' as u16,
+    b'e' as u16,
+    0,
+];
+
+unsafe fn complete_irp(irp: *mut Irp, status: NtStatus, info: usize) -> NtStatusRaw {
+    unsafe {
+        (*irp).io_status.status = status.raw();
+        (*irp).io_status.information = info;
+        IofCompleteRequest(irp, IO_NO_INCREMENT);
+    }
+    status.raw()
+}
+
+unsafe fn handle_admin_device_control(irp: *mut Irp) -> NtStatusRaw {
+    let stack = unsafe { (*irp).current_stack_location };
+    if stack.is_null() {
+        return unsafe { complete_irp(irp, NtStatus::INVALID_PARAMETER, 0) };
+    }
+    let ioctl = unsafe { (*stack).io_control_code };
+    // Enforce METHOD_BUFFERED (low 2 bits == 0) matching nvlddmkm.sys 0x141997f28.
+    if (ioctl & 0x3) != 0 || ioctl != IOCTL_NV_ADMIN_ESCAPE {
+        return unsafe { complete_irp(irp, NtStatus::INVALID_DEVICE_REQUEST, 0) };
+    }
+
+    let in_len = unsafe { (*stack).input_buffer_length } as usize;
+    let out_len = unsafe { (*stack).output_buffer_length } as usize;
+    let buf_len = in_len.min(out_len);
+    let sys_buf = unsafe { (*irp).system_buffer };
+    if sys_buf.is_null() || buf_len == 0 {
+        return unsafe { complete_irp(irp, NtStatus::INVALID_PARAMETER, 0) };
+    }
+
+    let srv_ptr = ADMIN_RM_SERVER.load(Ordering::Acquire);
+    if srv_ptr.is_null() {
+        return unsafe { complete_irp(irp, NtStatus::NO_SUCH_DEVICE, 0) };
+    }
+
+    let buf = unsafe { core::slice::from_raw_parts_mut(sys_buf.cast::<u8>(), buf_len) };
+    let srv = unsafe { &mut *srv_ptr };
+    match srv.dispatch_admin_ioctl(None, buf) {
+        Ok(written) => unsafe { complete_irp(irp, NtStatus::SUCCESS, written) },
+        Err(nv_err) => unsafe { complete_irp(irp, NtStatus::from_nv_status(nv_err), 0) },
+    }
+}
+
+/// Multiplexer matching `nvlddmkm.sys` `0x141996c70`: intercepts `0x90DE` (`NvAdminDevice`)
+/// IRPs and forwards all WDDM device IRPs directly to `dxgkrnl`'s saved `MajorFunction[mj]`.
+unsafe extern "system" fn nvwin_major_dispatch(
+    device_object: *mut DeviceObject,
+    irp: *mut Irp,
+) -> NtStatusRaw {
+    if device_object.is_null() || irp.is_null() {
+        return NtStatus::INVALID_PARAMETER.raw();
+    }
+    let stack = unsafe { (*irp).current_stack_location };
+    if stack.is_null() {
+        return unsafe { complete_irp(irp, NtStatus::INVALID_PARAMETER, 0) };
+    }
+    let mj = unsafe { (*stack).major_function } as usize;
+    let dev_type = unsafe { (*device_object).device_type };
+
+    if dev_type == NV_ADMIN_DEVICE_TYPE {
+        return match mj as u8 {
+            IRP_MJ_CREATE | IRP_MJ_CLOSE => unsafe { complete_irp(irp, NtStatus::SUCCESS, 0) },
+            IRP_MJ_DEVICE_CONTROL => unsafe { handle_admin_device_control(irp) },
+            _ => unsafe { complete_irp(irp, NtStatus::INVALID_DEVICE_REQUEST, 0) },
+        };
+    }
+
+    if mj < IRP_MJ_COUNT {
+        let saved = SAVED_DXGK_MAJOR[mj].load(Ordering::Acquire);
+        if saved != 0 {
+            let orig: DriverDispatchFn = unsafe { core::mem::transmute(saved) };
+            return unsafe { orig(device_object, irp) };
+        }
+    }
+    unsafe { complete_irp(irp, NtStatus::INVALID_DEVICE_REQUEST, 0) }
+}
+
+/// Creates `\Device\NvAdminDevice`, allocates its NonPagedPool `RmServer`, and hooks
+/// `DriverObject->MajorFunction` after `DxgkInitialize` (matching `0x1461f05bd..0x1461f0a15`).
+/// # Safety
+/// Call at PASSIVE_LEVEL during serialized DriverEntry, after DxgkInitialize.
+/// `driver_object` must be the live, exclusively mutable OS driver object with
+/// valid dispatch entries. Do not initialize twice or race dispatch/teardown.
+pub unsafe fn create_admin_device_and_hook(driver_object: *mut DriverObject) -> NtStatus {
+    if driver_object.is_null() {
+        return NtStatus::INVALID_PARAMETER;
+    }
+
+    let srv_raw =
+        unsafe { ExAllocatePool2(POOL_FLAG_NON_PAGED, size_of::<RmServer>(), NVWIN_POOL_TAG) };
+    if srv_raw.is_null() {
+        return NtStatus::INSUFFICIENT_RESOURCES;
+    }
+    let srv_ptr = srv_raw.cast::<RmServer>();
+    unsafe {
+        core::ptr::write_bytes(srv_ptr, 0, 1);
+        (*srv_ptr).init_zeroed();
+    }
+
+    let mut dev_name = UnicodeString::empty();
+    let mut link_name = UnicodeString::empty();
+    unsafe {
+        RtlInitUnicodeString(&mut dev_name, DEV_NAME_UTF16.as_ptr());
+        RtlInitUnicodeString(&mut link_name, LINK_NAME_UTF16.as_ptr());
+    }
+
+    let mut dev_obj: *mut DeviceObject = core::ptr::null_mut();
+    let st = unsafe {
+        IoCreateDevice(
+            driver_object,
+            0,
+            &dev_name,
+            NV_ADMIN_DEVICE_TYPE,
+            FILE_DEVICE_SECURE_OPEN,
+            0,
+            &mut dev_obj,
+        )
+    };
+    if st < 0 || dev_obj.is_null() {
+        unsafe { ExFreePoolWithTag(srv_raw, NVWIN_POOL_TAG) };
+        return NtStatus(st);
+    }
+
+    let link_st = unsafe { IoCreateSymbolicLink(&link_name, &dev_name) };
+    if link_st < 0 {
+        unsafe {
+            IoDeleteDevice(dev_obj);
+            ExFreePoolWithTag(srv_raw, NVWIN_POOL_TAG);
+        }
+        return NtStatus(link_st);
+    }
+
+    ADMIN_RM_SERVER.store(srv_ptr, Ordering::Release);
+    ADMIN_DEVICE_OBJ.store(dev_obj, Ordering::Release);
+
+    // Save dxgkrnl's MajorFunction pointers and install our DeviceType multiplexer.
+    let major_table = unsafe { &mut (*driver_object).major_function };
+    for (i, slot) in major_table.iter_mut().enumerate() {
+        let orig = slot.map_or(0usize, |f| f as usize);
+        SAVED_DXGK_MAJOR[i].store(orig, Ordering::Release);
+        *slot = Some(nvwin_major_dispatch);
+    }
+
+    NtStatus::SUCCESS
+}
+
+/// Tears down `\DosDevices\NvAdminDevice`, `\Device\NvAdminDevice`, and the global `RmServer`.
+/// # Safety
+/// Call at PASSIVE_LEVEL after preventing new admin IRPs and draining all users
+/// of the global device/server. Serialize against initialization and dispatch.
+pub unsafe fn destroy_admin_device() {
+    let dev_obj = ADMIN_DEVICE_OBJ.swap(core::ptr::null_mut(), Ordering::AcqRel);
+    if !dev_obj.is_null() {
+        let mut link_name = UnicodeString::empty();
+        unsafe {
+            RtlInitUnicodeString(&mut link_name, LINK_NAME_UTF16.as_ptr());
+            IoDeleteSymbolicLink(&link_name);
+            IoDeleteDevice(dev_obj);
+        }
+    }
+    let srv_ptr = ADMIN_RM_SERVER.swap(core::ptr::null_mut(), Ordering::AcqRel);
+    if !srv_ptr.is_null() {
+        unsafe { ExFreePoolWithTag(srv_ptr.cast(), NVWIN_POOL_TAG) };
+    }
+}

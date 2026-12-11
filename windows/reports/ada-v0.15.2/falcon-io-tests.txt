@@ -1,0 +1,32 @@
+     Locking 2 packages to highest Rust 1.100.1 compatible versions
+   Compiling nv-win-abi v0.1.0 (/workspace/nvdriver-windows/src/common/abi)
+   Compiling nv-win-core v0.1.0 (/workspace/nvdriver-windows/src/nvidia)
+   Compiling falcon-io-boundary v0.0.0 (/tmp/nvwin-falcon-io-zjhs_bk6)
+warning: function `extract_all_bars_from_cm_resource_list` is never used
+   --> /workspace/nvdriver-windows/kernel-wddm/src/pci.rs:103:15
+    |
+103 | pub unsafe fn extract_all_bars_from_cm_resource_list(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `extract_bars_from_cm_resource_list` is never used
+   --> /workspace/nvdriver-windows/kernel-wddm/src/pci.rs:170:15
+    |
+170 | pub unsafe fn extract_bars_from_cm_resource_list(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `falcon-io-boundary` (lib test) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.26s
+     Running unittests src/lib.rs (/tmp/nvwin-falcon-io-zjhs_bk6/target/debug/build/falcon-io-boundary/c4a168d07f0de652/out/falcon_io_boundary-c4a168d07f0de652)
+
+running 5 tests
+test allowlist_and_latched_cancellation_exclude_other_engine_and_unsafe_controls ... ok
+test attachment_validates_mapping_budget_cancel_and_frequency_before_access ... ok
+test clock_regression_session_limits_and_one_microsecond_stall_stop_processing ... ok
+test integer_time_scaling_matches_wide_reference_at_extremes_and_random_inputs ... ok
+test poison_read_is_fatal_before_reset_and_checked_mapping_rejects_bad_offsets ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+PASS: restricted native I/O, timing/cancellation and 100030 integer conversions; two negative regressions; host mocks only

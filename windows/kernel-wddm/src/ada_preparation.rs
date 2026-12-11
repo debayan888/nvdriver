@@ -1,0 +1,406 @@
+//! CPU preparation of independent Ada boot buffers through WDDM memory objects.
+//! This never executes firmware, writes MMIO, publishes ready state or proves
+//! signature/OEM compatibility. Native startup does not invoke this stage yet.
+
+use crate::nt::{ExAllocatePool2, ExFreePoolWithTag, NVWIN_POOL_TAG, POOL_FLAG_NON_PAGED};
+use crate::wddm_interface::BoundMemoryCallbacks;
+use crate::wddm_memory::{AllocationKind, CachePolicy, WddmMemory};
+use core::{mem, ptr};
+use nv_win_abi::{NtStatus, NvStatus};
+use nv_win_core::gpu::ada_artifacts::AdaArtifactPlan;
+use nv_win_core::gpu::ada_wpr::{FramebufferInputs, SysmemBuffers};
+use nv_win_core::gpu::falcon_dma::HsDmaPlan;
+use nv_win_core::gpu::falcon_hs::HsLaunchPlan;
+use nv_win_core::gpu::falcon_reset::AdaFalcon;
+use nv_win_core::gpu::fwsec::HsUcode;
+use nv_win_core::gpu::gsp_boot::PageRun;
+use nv_win_core::gpu::gsp_payload::{PayloadBuffer, PayloadSink, CRASH_REPORT_BYTES};
+
+#[derive(Clone, Copy, Debug)]
+#[repr(usize)]
+pub enum PreparedBuffer {
+    Metadata,
+    PageTables,
+    Firmware,
+    Bootloader,
+    Signature,
+    CrashReport,
+    BooterLoad,
+    BooterUnload,
+    Scrubber,
+}
+/// HS roles owned by this preparation. FWSEC requires its separate VBIOS image.
+#[derive(Clone, Copy, Debug)]
+#[repr(usize)]
+pub enum PreparedHs {
+    BooterLoad,
+    BooterUnload,
+    Scrubber,
+}
+const COUNT: usize = 9;
+
+struct State {
+    buffers: [Option<WddmMemory>; COUNT],
+    runs: *mut PageRun,
+    run_capacity: usize,
+    run_count: usize,
+    normal_boot_argument: u64,
+    scratch: [u8; 4096],
+    hs: [HsUcode; 3],
+}
+
+/// Pool-owned preparation state keeps the page scratch/owners off kernel stack.
+/// Successful return means prepared CPU bytes, not authenticated/running firmware.
+pub struct AdaPreparedMemory {
+    state: *mut State,
+}
+/// Retains the owning allocation borrow for a prepared SEC2 launch plan. This
+/// is not an authentication/quiescence certificate; hardware is not accessed.
+pub struct PreparedHsLease<'a> {
+    _owner: &'a AdaPreparedMemory,
+    plan: HsLaunchPlan,
+}
+impl PreparedHsLease<'_> {
+    pub fn plan(&self) -> &HsLaunchPlan {
+        &self.plan
+    }
+}
+impl AdaPreparedMemory {
+    /// # Safety
+    /// PASSIVE_LEVEL for construction/access/Drop. Use a genuine live binding
+    /// and keep its adapter/callback code alive until all buffers are released.
+    /// Sources/platform policy must be validated separately. No GPU may access
+    /// these pages while preparing or releasing them; if addresses are later
+    /// submitted to hardware, the caller must prove DMA quiescence before Drop.
+    /// `max_bytes` limits newly prepared backing plus private state/scratch.
+    #[inline(never)]
+    pub unsafe fn prepare(
+        binding: &BoundMemoryCallbacks,
+        artifacts: &AdaArtifactPlan<'_>,
+        platform: FramebufferInputs,
+        highest_physical: u64,
+        highest_device: u64,
+        max_bytes: usize,
+    ) -> Result<Self, NtStatus> {
+        let sizes = artifacts.payload().sizes();
+        let size = |bytes: u64| usize::try_from(bytes).map_err(|_| NtStatus::INVALID_PARAMETER);
+        let requested = [
+            4096,
+            size(sizes.page_table_bytes)?,
+            size(sizes.firmware_alloc_bytes)?,
+            artifacts.bootloader().allocation_bytes(),
+            size(sizes.signature_alloc_bytes)?,
+            CRASH_REPORT_BYTES,
+            artifacts.booter_load().layout().ucode.image_len as usize,
+            artifacts.booter_unload().layout().ucode.image_len as usize,
+            artifacts.scrubber().layout().ucode.image_len as usize,
+        ];
+        let run_capacity = requested[PreparedBuffer::Firmware as usize] / 4096;
+        let run_bytes = run_capacity
+            .checked_mul(mem::size_of::<PageRun>())
+            .ok_or(NtStatus::INVALID_PARAMETER)?;
+        if run_bytes == 0 || run_bytes > isize::MAX as usize {
+            return Err(NtStatus::INVALID_PARAMETER);
+        }
+        let mut total = mem::size_of::<State>()
+            .checked_add(run_bytes)
+            .ok_or(NtStatus::INVALID_PARAMETER)?;
+        for bytes in requested {
+            let capacity = bytes.checked_add(4095).ok_or(NtStatus::INVALID_PARAMETER)? & !4095;
+            if capacity == 0 || capacity > isize::MAX as usize {
+                return Err(NtStatus::INVALID_PARAMETER);
+            }
+            total = total
+                .checked_add(capacity)
+                .ok_or(NtStatus::INVALID_PARAMETER)?;
+        }
+        if total > max_bytes {
+            return Err(NtStatus::INSUFFICIENT_RESOURCES);
+        }
+        let raw = unsafe {
+            ExAllocatePool2(POOL_FLAG_NON_PAGED, mem::size_of::<State>(), NVWIN_POOL_TAG)
+        };
+        if raw.is_null() {
+            return Err(NtStatus::INSUFFICIENT_RESOURCES);
+        }
+        if !(raw as usize).is_multiple_of(mem::align_of::<State>()) {
+            unsafe { ExFreePoolWithTag(raw, NVWIN_POOL_TAG) };
+            return Err(NtStatus::UNSUCCESSFUL);
+        }
+        // Do not construct a >4 KiB State temporary or assume enum zero layouts.
+        // Initialize private storage and each Option explicitly in its pool slot.
+        for index in 0..mem::size_of::<State>() {
+            unsafe { ptr::write_volatile(raw.cast::<u8>().add(index), 0) };
+        }
+        let state = raw.cast::<State>();
+        for index in 0..COUNT {
+            unsafe {
+                ptr::addr_of_mut!((*state).buffers)
+                    .cast::<Option<WddmMemory>>()
+                    .add(index)
+                    .write(None)
+            };
+        }
+        let owner = Self { state };
+        let state = unsafe { &mut *state };
+        state.run_capacity = run_capacity;
+        state.runs =
+            unsafe { ExAllocatePool2(POOL_FLAG_NON_PAGED, run_bytes, NVWIN_POOL_TAG) }.cast();
+        if state.runs.is_null() {
+            return Err(NtStatus::INSUFFICIENT_RESOURCES);
+        }
+        if !(state.runs as usize).is_multiple_of(mem::align_of::<PageRun>()) {
+            return Err(NtStatus::UNSUCCESSFUL);
+        }
+        // Only integer PageRun storage is zero-valid; writes below replace used entries.
+        for index in 0..run_bytes {
+            unsafe { ptr::write_volatile(state.runs.cast::<u8>().add(index), 0) };
+        }
+        for (index, bytes) in requested.into_iter().enumerate() {
+            let kind = if index == PreparedBuffer::Firmware as usize {
+                AllocationKind::Pages
+            } else {
+                AllocationKind::Contiguous
+            };
+            state.buffers[index] = Some(unsafe {
+                WddmMemory::allocate(
+                    binding.callbacks(),
+                    binding.adapter_handle(),
+                    bytes,
+                    highest_physical,
+                    highest_device,
+                    CachePolicy::Cached,
+                    kind,
+                )
+            }?);
+        }
+        unsafe { Self::populate(state, artifacts, platform) }?;
+        for role in [
+            PreparedHs::BooterLoad,
+            PreparedHs::BooterUnload,
+            PreparedHs::Scrubber,
+        ] {
+            owner.hs_launch_lease(role)?;
+        }
+        Ok(owner)
+    }
+
+    #[inline(never)]
+    unsafe fn geometry(state: &mut State) -> Result<SysmemBuffers, NtStatus> {
+        let runs = unsafe { core::slice::from_raw_parts_mut(state.runs, state.run_capacity) };
+        state.run_count = state.buffers[PreparedBuffer::Firmware as usize]
+            .as_ref()
+            .unwrap()
+            .page_runs(runs)?;
+        let runs = &runs[..state.run_count];
+        let mut extents = [PageRun::new(0, 0); COUNT];
+        for (index, buffer) in state.buffers.iter().enumerate() {
+            if index == PreparedBuffer::Firmware as usize {
+                continue;
+            }
+            let mut one = [PageRun::new(0, 0)];
+            if buffer.as_ref().unwrap().page_runs(&mut one)? != 1 {
+                return Err(NtStatus::UNSUCCESSFUL);
+            }
+            extents[index] = one[0];
+        }
+        let overlaps = |a: PageRun, b: PageRun| -> Result<bool, NtStatus> {
+            if a.bytes == 0 || b.bytes == 0 {
+                return Ok(false);
+            }
+            let a_end = a.dma.checked_add(a.bytes).ok_or(NtStatus::UNSUCCESSFUL)?;
+            let b_end = b.dma.checked_add(b.bytes).ok_or(NtStatus::UNSUCCESSFUL)?;
+            Ok(a.dma < b_end && b.dma < a_end)
+        };
+        for (index, extent) in extents.iter().copied().enumerate() {
+            for other in extents[index + 1..]
+                .iter()
+                .copied()
+                .chain(runs.iter().copied())
+            {
+                if overlaps(extent, other)? {
+                    return Err(NtStatus::UNSUCCESSFUL);
+                }
+            }
+        }
+        Ok(SysmemBuffers {
+            metadata: extents[0].dma,
+            page_tables: extents[1].dma,
+            bootloader: extents[3].dma,
+            signature: extents[4].dma,
+            crash_report: extents[5].dma,
+        })
+    }
+
+    #[inline(never)]
+    unsafe fn populate(
+        state: &mut State,
+        artifacts: &AdaArtifactPlan<'_>,
+        platform: FramebufferInputs,
+    ) -> Result<(), NtStatus> {
+        let addresses = unsafe { Self::geometry(state) }?;
+        let runs = unsafe { core::slice::from_raw_parts(state.runs, state.run_count) };
+        let handoff = artifacts
+            .handoff(platform, addresses)
+            .map_err(|_| NtStatus::INVALID_PARAMETER)?;
+        // Split disjoint fields instead of aliasing the scratch page with the sink.
+        let State {
+            buffers, scratch, ..
+        } = state;
+        let mut sink = Sink { buffers };
+        handoff
+            .write_payload(runs, scratch, &mut sink)
+            .map_err(NtStatus::from_nv_status)?;
+        let mut write = |role: PreparedBuffer,
+                         operation: &mut dyn FnMut(&mut [u8]) -> Result<usize, NtStatus>|
+         -> Result<(), NtStatus> {
+            let buffer = sink.buffers[role as usize].as_mut().unwrap();
+            let length = buffer.len();
+            operation(unsafe { &mut buffer.storage_mut()[..length] })?;
+            Ok(())
+        };
+        write(PreparedBuffer::Metadata, &mut |out| {
+            handoff
+                .write_metadata(out)
+                .map_err(|_| NtStatus::INVALID_PARAMETER)
+        })?;
+        write(PreparedBuffer::Bootloader, &mut |out| {
+            handoff
+                .write_bootloader(out)
+                .map_err(|_| NtStatus::INVALID_PARAMETER)
+        })?;
+        write(PreparedBuffer::BooterLoad, &mut |out| {
+            artifacts
+                .booter_load()
+                .write_image(out)
+                .map_err(|_| NtStatus::INVALID_PARAMETER)
+        })?;
+        write(PreparedBuffer::BooterUnload, &mut |out| {
+            artifacts
+                .booter_unload()
+                .write_image(out)
+                .map_err(|_| NtStatus::INVALID_PARAMETER)
+        })?;
+        write(PreparedBuffer::Scrubber, &mut |out| {
+            artifacts
+                .scrubber()
+                .write_image(out)
+                .map_err(|_| NtStatus::INVALID_PARAMETER)
+        })?;
+        state.hs = [
+            artifacts.booter_load().layout().ucode,
+            artifacts.booter_unload().layout().ucode,
+            artifacts.scrubber().layout().ucode,
+        ];
+        state.normal_boot_argument = handoff.normal_boot_argument();
+        Ok(())
+    }
+    /// Plan from this owner's retained descriptor and actual ADL address. No
+    /// caller-supplied descriptor can be paired with a different prepared image.
+    /// Returned addresses do not extend ownership: preserve this allocation and
+    /// establish publication/coherency/quiescence before any later native DMA.
+    pub fn hs_dma_plan(&self, role: PreparedHs) -> Result<HsDmaPlan, NtStatus> {
+        let (buffer, descriptor) = self.hs_view(role)?;
+        let mut run = [PageRun::new(0, 0)];
+        if buffer.page_runs(&mut run)? != 1 {
+            return Err(NtStatus::UNSUCCESSFUL);
+        }
+        HsDmaPlan::new(descriptor, run[0].dma, buffer.len()).map_err(NtStatus::from_nv_status)
+    }
+    /// Binds the plan to this allocation and its retained descriptor. The three
+    /// supported roles run on SEC2; reject other/ambiguous engine profiles.
+    /// Keep the lease/image alive, publish coherent bytes and establish reset
+    /// before staging. Never free backing after partial DMA/CPU failure until
+    /// hardware quiescence is independently proven. Native execution is disabled.
+    pub fn hs_launch_lease(&self, role: PreparedHs) -> Result<PreparedHsLease<'_>, NtStatus> {
+        let (buffer, descriptor) = self.hs_view(role)?;
+        if descriptor.engine_id != 1 {
+            return Err(NtStatus::NOT_SUPPORTED);
+        }
+        let mut run = [PageRun::new(0, 0)];
+        if buffer.page_runs(&mut run)? != 1 {
+            return Err(NtStatus::UNSUCCESSFUL);
+        }
+        let plan = HsLaunchPlan::new(AdaFalcon::Sec2, descriptor, run[0].dma, buffer.len())
+            .map_err(NtStatus::from_nv_status)?;
+        Ok(PreparedHsLease { _owner: self, plan })
+    }
+    fn hs_view(&self, role: PreparedHs) -> Result<(&WddmMemory, &HsUcode), NtStatus> {
+        if self.state.is_null() {
+            return Err(NtStatus::INVALID_PARAMETER);
+        }
+        let state = unsafe { &*self.state };
+        let index = role as usize;
+        let buffer = state.buffers[PreparedBuffer::BooterLoad as usize + index]
+            .as_ref()
+            .ok_or(NtStatus::UNSUCCESSFUL)?;
+        Ok((buffer, &state.hs[index]))
+    }
+
+    pub fn normal_boot_argument(&self) -> u64 {
+        if self.state.is_null() {
+            0
+        } else {
+            unsafe { (*self.state).normal_boot_argument }
+        }
+    }
+    /// # Safety
+    /// PASSIVE_LEVEL; exclude concurrent GPU/CPU writes for this borrow.
+    pub unsafe fn bytes(&self, role: PreparedBuffer) -> &[u8] {
+        if self.state.is_null() {
+            return &[];
+        }
+        let buffer = unsafe { (*self.state).buffers[role as usize].as_ref().unwrap() };
+        unsafe { &buffer.storage()[..buffer.len()] }
+    }
+    /// # Safety
+    /// PASSIVE_LEVEL; genuine callbacks/adapter live and all GPU DMA quiescent.
+    pub unsafe fn close(&mut self) {
+        let raw = mem::replace(&mut self.state, ptr::null_mut());
+        if raw.is_null() {
+            return;
+        }
+        let runs = unsafe { (*raw).runs };
+        if !runs.is_null() {
+            unsafe { ExFreePoolWithTag(runs.cast(), NVWIN_POOL_TAG) };
+        }
+        unsafe {
+            ptr::drop_in_place(raw);
+            ExFreePoolWithTag(raw.cast(), NVWIN_POOL_TAG)
+        };
+    }
+}
+impl Drop for AdaPreparedMemory {
+    fn drop(&mut self) {
+        unsafe { self.close() };
+    }
+}
+
+struct Sink<'a> {
+    buffers: &'a mut [Option<WddmMemory>; COUNT],
+}
+impl PayloadSink for Sink<'_> {
+    fn write(&mut self, role: PayloadBuffer, offset: u64, bytes: &[u8]) -> Result<(), NvStatus> {
+        let index = match role {
+            PayloadBuffer::PageTables => 1,
+            PayloadBuffer::Firmware => 2,
+            PayloadBuffer::Signature => 4,
+            PayloadBuffer::CrashReport => 5,
+        };
+        let buffer = self.buffers[index]
+            .as_mut()
+            .ok_or(NvStatus::INVALID_ARGUMENT)?;
+        let start = usize::try_from(offset).map_err(|_| NvStatus::INVALID_ARGUMENT)?;
+        let end = start
+            .checked_add(bytes.len())
+            .filter(|end| *end <= buffer.len())
+            .ok_or(NvStatus::INVALID_ARGUMENT)?;
+        for (dest, source) in unsafe { &mut buffer.storage_mut()[start..end] }
+            .iter_mut()
+            .zip(bytes)
+        {
+            *dest = core::hint::black_box(*source);
+        }
+        Ok(())
+    }
+}

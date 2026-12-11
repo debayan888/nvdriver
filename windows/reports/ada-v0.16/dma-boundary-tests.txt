@@ -1,0 +1,15 @@
+     Locking 2 packages to highest Rust 1.100.1 compatible versions
+   Compiling nv-win-abi v0.1.0 (/workspace/nvdriver-windows/src/common/abi)
+   Compiling nv-win-core v0.1.0 (/workspace/nvdriver-windows/src/nvidia)
+   Compiling nvwin-dma-boundary v0.0.0 (/tmp/nvwin-dma-boundary-pom_hgrd)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.28s
+     Running unittests src/lib.rs (/tmp/nvwin-dma-boundary-pom_hgrd/target/debug/build/nvwin-dma-boundary/0c196a2b9f209ffd/out/nvwin_dma_boundary-0c196a2b9f209ffd)
+
+running 3 tests
+test tests::cache_modes_and_drop_keep_original_size_and_cache_policy ... ok
+test tests::invalid_extents_and_os_errors_do_not_leak_and_allow_retry ... ok
+test tests::zeroes_the_allocation_and_clears_public_views_after_idempotent_free ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+PASS: DMA wrapper allocation/error/free paths on host RAM; no Windows/GPU execution

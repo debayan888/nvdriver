@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "trace_cases": 480,
+  "compiled_register_facts": 18,
+  "negative_trace_checks": 2,
+  "exact_public_trace_cases": 440,
+  "strict_core_timeout_cases": 40,
+  "scope": "actual public reset/selector HALs with synthetic register and timeout boundaries; physical-silicon HAL selection supplied by harness; strict core-switch failure is an explicit difference; no Windows/GPU execution",
+  "reference_sha256": {
+    "src/nvidia/src/kernel/gpu/falcon/arch/ampere/kernel_falcon_ga102.c": "880f114da955e33a034781d58a16d5a7f4729e2f22f9a14ccb1d434e1faea175",
+    "src/nvidia/src/kernel/gpu/falcon/arch/turing/kernel_falcon_tu102.c": "a4d4f25fc0fb4a686194ddb292649421ba7732144c6e1e6c820ab1928579c41c",
+    "src/nvidia/src/kernel/gpu/sec2/arch/turing/kernel_sec2_tu102.c": "fe7cb1c0022081c9f95b84e4d40e50ac4065ec699485230801e986cec870ad29",
+    "src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c": "2d1cca42fa2f18894f1b890fc8b4b16ea2f398cfd5bcac0c8c9b47da6f2f465b",
+    "src/nvidia/inc/kernel/gpu/falcon/falcon_common.h": "afb1b1b88477bf85c8334b08e4a8bd088ca7cf7986234e6701d483e0df788278",
+    "src/common/inc/swref/published/ampere/ga102/dev_falcon_v4.h": "42cfc2cfae62b2c2652b3c9d630ef5085e03016dd8ed7dcd30179964aca224ce",
+    "src/common/inc/swref/published/ampere/ga102/dev_falcon_v4_addendum.h": "f4d1df149a8d186cbef852e0c129f04dc62f4345657fea939c8321bdd206e55d",
+    "src/common/inc/swref/published/ampere/ga102/dev_riscv_pri.h": "8c3d5a46bfb9d44b3ebfe9e086e146b6340543927f5fe1acdc168c8bbe8741ee",
+    "src/common/inc/swref/published/ampere/ga102/dev_sec_pri.h": "7d422c8cdcef8ad0d8b7c3fb7b00498a37dc3bf7d7dee35204570eeb3baef97d",
+    "src/common/inc/swref/published/ampere/ga102/dev_gsp.h": "c919344deae0025cd08ff2a5f84c015be2bcbc900ee6fb3536700e864f14a5f7",
+    "src/common/inc/swref/published/ampere/ga102/dev_falcon_second_pri.h": "d3185ea98cbd2dac407d275d1c40bc46ad8e755b4d0d562e56b3a6ca4a5321f5",
+    "src/common/sdk/nvidia/inc/nvmisc.h": "1b46353081c7fb65584edb0c9af8b54864107096d93b3ab1e9f0b5eac813f850",
+    "src/common/sdk/nvidia/inc/nvtypes.h": "7da84bb46a862e98bcbf517d0d16a477f11286d74202bb2b3f14c17fba71027e"
+  },
+  "source_sha256": {
+    "src/nvidia/src/gpu/falcon_reset.rs": "dea4b4798d679d1dadbc88ec62be1406ccfd3ed411a94997944676f2d6caf0c0",
+    "src/nvidia/tests/falcon_reset.rs": "4d6a5aaf9aaeab8eb3c8d598aaa629dbc7e0a9b77e7b158ac53463e7e849267f",
+    "tools/check_falcon_reset.py": "32443e1a1464899a8bada8b9a57f68500860a9a92fd6cc72271fd062d2a6d661",
+    "tools/falcon_reset_reference.rs": "5e5b3c7b53c843805a0298332646da5cdda3a10307e509fc23bcdbbfc5626077"
+  }
+}

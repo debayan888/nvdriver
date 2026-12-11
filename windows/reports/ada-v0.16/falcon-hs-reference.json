@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "complete_hs_trace_cases": 432,
+  "timeout_cases": 304,
+  "compiled_constants": 21,
+  "negative_trace_checks": 2,
+  "scope": "actual complete public HS helper, DMA/PKC/start/halt callees and ucode variants with mocked RM/device/time boundaries; untagged DMEM only; no firmware/Windows/GPU execution",
+  "reference_sha256": {
+    "src/nvidia/src/kernel/gpu/gsp/arch/ampere/kernel_gsp_falcon_ga102.c": "438475900aa56285884b0c4c8dba5aa4a44343d14e0e0541ad63052fc36e3e41",
+    "src/nvidia/src/kernel/gpu/falcon/arch/turing/kernel_falcon_tu102.c": "a4d4f25fc0fb4a686194ddb292649421ba7732144c6e1e6c820ab1928579c41c",
+    "src/nvidia/generated/g_kernel_gsp_nvoc.h": "73b4dfa7092a9b261f913478b6c74c681af88de3b2672c991a293bbe17f2688d",
+    "src/nvidia/generated/g_mem_desc_nvoc.h": "4aafb217f3091e8d22abfd1a33abedb6e8ad004e7363c93136f79ec6d93a55f4",
+    "src/nvidia/inc/kernel/gpu/falcon/falcon_common.h": "afb1b1b88477bf85c8334b08e4a8bd088ca7cf7986234e6701d483e0df788278",
+    "src/common/inc/swref/published/ampere/ga102/dev_falcon_v4.h": "42cfc2cfae62b2c2652b3c9d630ef5085e03016dd8ed7dcd30179964aca224ce",
+    "src/common/inc/swref/published/ampere/ga102/dev_falcon_second_pri.h": "d3185ea98cbd2dac407d275d1c40bc46ad8e755b4d0d562e56b3a6ca4a5321f5",
+    "src/common/inc/swref/published/ampere/ga102/dev_fbif_v4.h": "11edbad0f931b9d2e7f815884dc0f92b2d73b3e2b3893a3edab8f684a5a13467",
+    "src/common/inc/swref/published/ampere/ga102/dev_gsp.h": "c919344deae0025cd08ff2a5f84c015be2bcbc900ee6fb3536700e864f14a5f7",
+    "src/common/inc/swref/published/ampere/ga102/dev_sec_pri.h": "7d422c8cdcef8ad0d8b7c3fb7b00498a37dc3bf7d7dee35204570eeb3baef97d",
+    "src/common/inc/swref/published/ampere/ga102/dev_gsp_addendum.h": "36bc914559999e9b6317d3ce0ce79bc26e1b804d7110ead4ccdad523a7841dc7",
+    "src/common/inc/swref/published/ampere/ga102/dev_sec_addendum.h": "76c5c66fb38efe7bf593d265239afcf8fb3a017e6eb9581800142a166697680b",
+    "src/common/sdk/nvidia/inc/nvstatus.h": "e8267172a1f7a56420d612c6734b3554b9ff6a3d33fdda21b1371ff4ce4b8675",
+    "src/common/sdk/nvidia/inc/nvstatuscodes.h": "1909dc11c30763563fdc34b8a7cb00166a9665f18947f7ce43e983b96397bb54",
+    "src/common/sdk/nvidia/inc/nvmisc.h": "1b46353081c7fb65584edb0c9af8b54864107096d93b3ab1e9f0b5eac813f850",
+    "src/common/sdk/nvidia/inc/nvtypes.h": "7da84bb46a862e98bcbf517d0d16a477f11286d74202bb2b3f14c17fba71027e"
+  },
+  "source_sha256": {
+    "src/nvidia/src/gpu/falcon_hs.rs": "7cec7c3014bb98f4f743f5ba07fa4cd292e3240d1d98d52f1487b1ff664749bd",
+    "src/nvidia/src/gpu/falcon_dma.rs": "4cc619c5994b047c3841ea41e20b1880425a5036a50a5ea5484cad57c6dd266a",
+    "src/nvidia/src/gpu/fwsec.rs": "e769868b8f31aabd1f893affc14020072de87fa8557fdc0e08f729ede3ab1cac",
+    "src/nvidia/tests/falcon_hs.rs": "b6dce3501c62de937764ed44cb7c023082243da3a6c4417f262fb040a1a40c90",
+    "tools/falcon_hs_reference.rs": "fa9384251ed36cab806b9a01143c6a672a4883efa039a07af7a8c4f9faa4a973",
+    "tools/check_falcon_hs.py": "123e4466b8dfd44838ae3b9a87d168696de1c2c0d7c2cffeebffdcab7f52b0bc",
+    "tools/check_falcon_reset.py": "32443e1a1464899a8bada8b9a57f68500860a9a92fd6cc72271fd062d2a6d661"
+  }
+}

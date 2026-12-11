@@ -1,0 +1,20 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+     Locking 2 packages to highest Rust 1.100.1 compatible versions
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling nv-win-abi v0.1.0 (/workspace/nvdriver-windows/src/common/abi)
+   Compiling nv-win-core v0.1.0 (/workspace/nvdriver-windows/src/nvidia)
+   Compiling nvwin-pci-boundary v0.0.0 (/tmp/nvwin-pci-boundary-o1qtk4oh)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.71s
+     Running unittests src/lib.rs (/tmp/nvwin-pci-boundary-o1qtk4oh/target/debug/build/nvwin-pci-boundary/916699269cfd4176/out/nvwin_pci_boundary-916699269cfd4176)
+
+running 3 tests
+test tests::mapped_register_access_preserves_canaries_and_rejects_unaligned_offsets ... ok
+test tests::mapping_validates_geometry_and_os_failures_and_caps_the_aperture ... ok
+test tests::translated_resources_decode_actual_packed_stride_and_large_memory_lengths ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+PASS: restored missing mapping-alignment guard is rejected by the geometry test
+PASS: actual PCI boundary on host RAM and NT mocks only; no GPU or Windows execution

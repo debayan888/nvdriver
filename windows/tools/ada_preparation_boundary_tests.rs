@@ -1,0 +1,494 @@
+// Multi-object Dxgkrnl and private NonPagedPool mocks. No device/driver is opened.
+mod nt {
+    include!("nt_aliases.rs");
+    pub unsafe extern "system" fn ExAllocatePool2(flags: u64, bytes: usize, tag: u32) -> Pvoid {
+        assert_eq!((flags, tag), (POOL_FLAG_NON_PAGED, NVWIN_POOL_TAG));
+        super::with(|s| {
+            s.pool_calls += 1;
+            if s.pool_failure == Some(s.pool_calls) {
+                return core::ptr::null_mut();
+            }
+            assert!(bytes > 0 && bytes < 0x10000);
+            let layout = std::alloc::Layout::from_size_align(bytes + 16, 16).unwrap();
+            let p = unsafe { std::alloc::alloc(layout) };
+            assert!(!p.is_null());
+            unsafe { core::ptr::write_bytes(p, 0xa5, bytes + 16) };
+            s.pool.insert(p as usize, (layout, bytes));
+            p.cast()
+        })
+    }
+    pub unsafe extern "system" fn ExFreePoolWithTag(p: Pvoid, tag: u32) {
+        assert_eq!(tag, NVWIN_POOL_TAG);
+        super::with(|s| {
+            let (layout, bytes) = s
+                .pool
+                .remove(&(p as usize))
+                .expect("unknown private pool free");
+            for i in bytes..bytes + 16 {
+                assert_eq!(unsafe { *p.cast::<u8>().add(i) }, 0xa5);
+            }
+            unsafe { std::alloc::dealloc(p.cast(), layout) };
+            s.pool_frees += 1;
+        });
+    }
+}
+use nv_win_abi::NtStatus;
+use nv_win_core::gpu::ada_artifacts::AdaArtifactPlan;
+use nv_win_core::gpu::ada_wpr::FramebufferInputs;
+use preparation::{AdaPreparedMemory, PreparedBuffer, PreparedHs};
+use std::alloc::{alloc, dealloc, Layout};
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+use wddm_interface::{BoundMemoryCallbacks, MemoryInterfacePrefix, NativeInterfaceHeader};
+use wddm_memory::*;
+#[path = "support/ada_artifacts.rs"]
+mod fixture;
+
+struct Object {
+    id: usize,
+    role: usize,
+    base: usize,
+    bytes: usize,
+    mapped: bool,
+    adl: usize,
+    pages: Vec<usize>,
+}
+#[derive(Default)]
+struct State {
+    pool: BTreeMap<usize, (Layout, usize)>,
+    pool_calls: usize,
+    pool_frees: usize,
+    pool_failure: Option<usize>,
+    objects: BTreeMap<usize, Object>,
+    creates: usize,
+    destroys: usize,
+    fail_object: Option<usize>,
+    fail_stage: u8,
+    alias: bool,
+    overflow: bool,
+}
+static STATE: Mutex<Option<State>> = Mutex::new(None);
+fn with<T>(f: impl FnOnce(&mut State) -> T) -> T {
+    f(STATE.lock().unwrap().as_mut().unwrap())
+}
+fn reset() {
+    let mut s = STATE.lock().unwrap();
+    if let Some(old) = s.as_ref() {
+        assert!(old.pool.is_empty() && old.objects.is_empty());
+    }
+    *s = Some(State::default());
+}
+fn clean() {
+    with(|s| assert!(s.pool.is_empty() && s.objects.is_empty()));
+}
+const ADAPTER: usize = 0xd1;
+const HIGH_PHYSICAL: u64 = 0xff_ffff_ffff;
+const HIGH_DEVICE: u64 = 0x7fff_ffff_ffff;
+fn physical(id: usize) -> usize {
+    0x1000 + id * 16
+}
+fn adapter(id: usize) -> usize {
+    0x2000 + id * 16
+}
+fn logical(id: usize) -> u64 {
+    (id as u64) << 32
+}
+
+unsafe extern "system" fn create(a: *mut CreateMemoryArgs) -> i32 {
+    let a = unsafe { &mut *a };
+    with(|s| {
+        s.creates += 1;
+        let id = s.creates;
+        let role = s.objects.len() + 1;
+        assert_eq!(
+            (a.adapter as usize, a.cache_type, a.context),
+            (ADAPTER, 1, 0)
+        );
+        assert_eq!(a.properties[..3], [0, HIGH_PHYSICAL, 0]);
+        assert_eq!(
+            a.memory_type,
+            if role == 3 {
+                PHYSICAL_MEMORY_MDL
+            } else {
+                PHYSICAL_MEMORY_CONTIGUOUS
+            }
+        );
+        assert_eq!(a.properties[3], if role == 3 { 4 } else { 0 });
+        if s.fail_object == Some(id) && s.fail_stage == 1 {
+            return NtStatus::NO_SUCH_DEVICE.raw();
+        }
+        assert!(a.size > 0 && a.size <= 0x10000);
+        let base = unsafe { alloc(Layout::from_size_align(a.size + 48, 4096).unwrap()) };
+        assert!(!base.is_null());
+        unsafe { core::ptr::write_bytes(base, 0xa5, a.size + 48) };
+        s.objects.insert(
+            physical(id),
+            Object {
+                id,
+                role,
+                base: base as usize,
+                bytes: a.size,
+                mapped: false,
+                adl: 0,
+                pages: Vec::new(),
+            },
+        );
+        a.physical_object = physical(id) as nt::Handle;
+        a.adapter_object = adapter(id) as nt::Handle;
+        0
+    })
+}
+unsafe extern "system" fn map(a: *mut MapMemoryArgs) -> i32 {
+    let a = unsafe { &mut *a };
+    with(|s| {
+        let o = s.objects.get_mut(&(a.physical_object as usize)).unwrap();
+        assert_eq!(
+            (a.offset, a.size, a.access_mode),
+            (0, o.bytes, ACCESS_KERNEL_MODE)
+        );
+        if s.fail_object == Some(o.id) && s.fail_stage == 2 {
+            return NtStatus::NO_SUCH_DEVICE.raw();
+        }
+        o.mapped = true;
+        a.offset = 16;
+        a.size = o.bytes + 32;
+        a.mapped_address = o.base as nt::Pvoid;
+        0
+    })
+}
+unsafe extern "system" fn adl(a: *mut AllocateAdlArgs) -> i32 {
+    let a = unsafe { &mut *a };
+    with(|s| {
+        let id = (a.adapter_object as usize - 0x2000) / 16;
+        let o = s.objects.get_mut(&physical(id)).unwrap();
+        assert!(o.mapped);
+        let role = o.role;
+        assert_eq!((a.offset, a.size), (0, o.bytes));
+        assert_eq!(
+            a.flags,
+            if role == 3 {
+                ADL_PREFER_CONTIGUOUS
+            } else {
+                ADL_REQUIRE_CONTIGUOUS
+            }
+        );
+        if s.fail_object == Some(id) && s.fail_stage == 3 {
+            return NtStatus::NO_SUCH_DEVICE.raw();
+        }
+        let base = if s.alias && role == 2 {
+            logical(id - 1)
+        } else {
+            logical(id)
+        };
+        o.pages = (0..o.bytes / 4096)
+            .map(|page| ((base + page as u64 * 0x20_0000) / 4096) as usize)
+            .collect();
+        let data = if s.overflow && role == 1 {
+            usize::MAX / 4096
+        } else if role == 3 {
+            o.pages.as_ptr() as usize
+        } else {
+            base as usize / 4096
+        };
+        let value = AddressDescriptorList {
+            page_count: (o.bytes / 4096) as u32,
+            flags: if role == 3 { 0 } else { ADL_CONTIGUOUS },
+            page_data: data,
+        };
+        o.adl = Box::into_raw(Box::new(value)) as usize;
+        a.adl = o.adl as *mut AddressDescriptorList;
+        0
+    })
+}
+unsafe extern "system" fn free_adl(a: *const FreeAdlArgs) {
+    let a = unsafe { &*a };
+    with(|s| {
+        let id = (a.adapter_object as usize - 0x2000) / 16;
+        let o = s.objects.get_mut(&physical(id)).unwrap();
+        assert!(o.mapped);
+        assert_eq!(a.adl as usize, o.adl);
+        unsafe { drop(Box::from_raw(o.adl as *mut AddressDescriptorList)) };
+        o.adl = 0;
+    });
+}
+unsafe extern "system" fn unmap(a: *const UnmapMemoryArgs) {
+    let a = unsafe { &*a };
+    with(|s| {
+        let o = s.objects.get_mut(&(a.physical_object as usize)).unwrap();
+        assert!(o.mapped && o.adl == 0);
+        assert_eq!((a.base_address as usize, a.size), (o.base, o.bytes + 32));
+        o.mapped = false;
+    });
+}
+unsafe extern "system" fn destroy(a: *const DestroyMemoryArgs) {
+    let a = unsafe { &*a };
+    with(|s| {
+        let o = s.objects.remove(&(a.physical_object as usize)).unwrap();
+        assert!(!o.mapped && o.adl == 0);
+        assert_eq!(a.adapter_object as usize, adapter(o.id));
+        for index in (0..16).chain(o.bytes + 16..o.bytes + 48) {
+            assert_eq!(unsafe { *(o.base as *const u8).add(index) }, 0xa5);
+        }
+        unsafe {
+            dealloc(
+                o.base as *mut u8,
+                Layout::from_size_align(o.bytes + 48, 4096).unwrap(),
+            )
+        };
+        s.destroys += 1;
+    });
+}
+unsafe extern "system" fn close_adapter(_: *const CloseAdapterArgs) {
+    panic!("normal valid creation must destroy paired handles once");
+}
+fn binding() -> BoundMemoryCallbacks {
+    let native = MemoryInterfacePrefix {
+        header: NativeInterfaceHeader {
+            size: core::mem::size_of::<MemoryInterfacePrefix>() as u32,
+            version: nv_win_abi::wddm::DXGKDDI_INTERFACE_VERSION_WDDM3_2,
+            device_handle: ADAPTER as nt::Handle,
+        },
+        before_memory: [core::ptr::null_mut(); 60],
+        create: create as *const () as nt::Pvoid,
+        destroy: destroy as *const () as nt::Pvoid,
+        map: map as *const () as nt::Pvoid,
+        unmap: unmap as *const () as nt::Pvoid,
+        allocate_adl: adl as *const () as nt::Pvoid,
+        free_adl: free_adl as *const () as nt::Pvoid,
+        open_adapter: core::ptr::null_mut(),
+        close_adapter: close_adapter as *const () as nt::Pvoid,
+    };
+    unsafe {
+        BoundMemoryCallbacks::capture(
+            (&native as *const MemoryInterfacePrefix).cast(),
+            core::mem::size_of_val(&native),
+        )
+    }
+    .unwrap()
+}
+fn platform() -> FramebufferInputs {
+    FramebufferInputs {
+        fb_size: 6 << 30,
+        vga_workspace_offset: None,
+        mmu_lock_start: None,
+        top_reserved_size: 0,
+        frts_size: 1 << 20,
+        non_wpr_heap_size: 1 << 20,
+        wpr_heap_size: 88 << 20,
+        vf_partition_count: 0,
+        boost_clocks: false,
+        paging_config: 0,
+    }
+}
+unsafe fn prepare(plan: &AdaArtifactPlan<'_>) -> Result<AdaPreparedMemory, NtStatus> {
+    unsafe {
+        AdaPreparedMemory::prepare(
+            &binding(),
+            plan,
+            platform(),
+            HIGH_PHYSICAL,
+            HIGH_DEVICE,
+            1 << 20,
+        )
+    }
+}
+fn r64(b: &[u8], offset: usize) -> u64 {
+    u64::from_le_bytes(b[offset..offset + 8].try_into().unwrap())
+}
+
+#[test]
+fn all_nine_buffers_contain_exact_prepared_bytes_and_logical_addresses() {
+    reset();
+    let sources = fixture::Bundle::new();
+    let original = sources.gsp.clone();
+    let plan = AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false).unwrap();
+    let mut owner = unsafe { prepare(&plan) }.unwrap();
+    assert_eq!(owner.normal_boot_argument(), logical(1));
+    let meta = unsafe { owner.bytes(PreparedBuffer::Metadata) };
+    assert_eq!(r64(meta, 16), logical(2));
+    assert_eq!(r64(meta, 32), logical(4));
+    assert_eq!(r64(meta, 72), logical(5));
+    assert_eq!(r64(meta, 80), 512);
+    assert_eq!(r64(meta, 248), 0);
+    assert!(meta[256..].iter().all(|v| *v == 0));
+    let table = unsafe { owner.bytes(PreparedBuffer::PageTables) };
+    assert_eq!(r64(table, 0), logical(2) + 4096);
+    assert_eq!(r64(table, 4096), logical(2) + 8192);
+    assert_eq!(r64(table, 8192), logical(3));
+    assert_eq!(r64(table, 8200), logical(3) + 0x20_0000);
+    let image = unsafe { owner.bytes(PreparedBuffer::Firmware) };
+    assert_eq!(&image[..4097], &[0x51; 4097]);
+    assert!(image[4097..].iter().all(|v| *v == 0));
+    let signature = unsafe { owner.bytes(PreparedBuffer::Signature) };
+    assert_eq!(signature.len(), 512);
+    assert_eq!(&signature[..257], &[0x62; 257]);
+    assert!(signature[257..].iter().all(|v| *v == 0));
+    let boot = unsafe { owner.bytes(PreparedBuffer::Bootloader) };
+    assert_eq!(&boot[..1103], &[0x73; 1103]);
+    assert!(boot[1103..].iter().all(|v| *v == 0));
+    assert!(unsafe { owner.bytes(PreparedBuffer::CrashReport) }
+        .iter()
+        .all(|v| *v == 0));
+    for (role, value) in [
+        (PreparedBuffer::BooterLoad, 0x32),
+        (PreparedBuffer::BooterUnload, 0x41),
+        (PreparedBuffer::Scrubber, 0x82),
+    ] {
+        assert_eq!(&unsafe { owner.bytes(role) }[896..1280], &[value; 384]);
+    }
+    for (role, id) in [
+        (PreparedHs::BooterLoad, 7),
+        (PreparedHs::BooterUnload, 8),
+        (PreparedHs::Scrubber, 9),
+    ] {
+        let plan = owner.hs_dma_plan(role).unwrap();
+        let lease = owner.hs_launch_lease(role).unwrap();
+        assert_eq!(
+            lease.plan().engine(),
+            nv_win_core::gpu::falcon_reset::AdaFalcon::Sec2
+        );
+        assert_eq!(lease.plan().dma(), &plan);
+        assert_eq!(
+            plan.imem().source_base() + u64::from(plan.imem().source_offset()),
+            logical(id) + 256
+        );
+        assert_eq!(plan.dmem().source_offset(), 0);
+    }
+    assert_eq!(sources.gsp, original);
+    with(|s| assert_eq!((s.creates, s.destroys, s.pool.len()), (9, 0, 2)));
+    unsafe {
+        owner.close();
+        owner.close();
+    }
+    assert!(unsafe { owner.bytes(PreparedBuffer::Metadata) }.is_empty());
+    assert_eq!(
+        owner.hs_launch_lease(PreparedHs::BooterLoad).err(),
+        Some(NtStatus::INVALID_PARAMETER)
+    );
+    assert_eq!(
+        owner.hs_dma_plan(PreparedHs::BooterLoad).err(),
+        Some(NtStatus::INVALID_PARAMETER)
+    );
+    drop(owner);
+    clean();
+    with(|s| assert_eq!((s.destroys, s.pool_frees), (9, 2)));
+}
+#[test]
+fn every_object_acquisition_failure_unwinds_all_prefix_owners() {
+    let sources = fixture::Bundle::new();
+    let plan = AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false).unwrap();
+    for object in 1..=9 {
+        for stage in 1..=3 {
+            reset();
+            with(|s| {
+                s.fail_object = Some(object);
+                s.fail_stage = stage;
+            });
+            assert_eq!(
+                unsafe { prepare(&plan) }.err(),
+                Some(NtStatus::NO_SUCH_DEVICE)
+            );
+            clean();
+            with(|s| {
+                assert_eq!(
+                    (s.creates, s.destroys, s.pool_calls, s.pool_frees),
+                    (object, object - usize::from(stage == 1), 2, 2)
+                )
+            });
+            with(|s| {
+                s.fail_object = None;
+                s.fail_stage = 0;
+            });
+            drop(unsafe { prepare(&plan) }.unwrap());
+            clean();
+        }
+    }
+}
+#[test]
+fn private_state_run_storage_and_budget_fail_without_leaks() {
+    let sources = fixture::Bundle::new();
+    let plan = AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false).unwrap();
+    for fail in 1..=2 {
+        reset();
+        with(|s| s.pool_failure = Some(fail));
+        assert_eq!(
+            unsafe { prepare(&plan) }.err(),
+            Some(NtStatus::INSUFFICIENT_RESOURCES)
+        );
+        clean();
+        with(|s| assert_eq!((s.creates, s.pool_frees), (0, fail - 1)));
+    }
+    reset();
+    assert_eq!(
+        unsafe {
+            AdaPreparedMemory::prepare(&binding(), &plan, platform(), HIGH_PHYSICAL, HIGH_DEVICE, 1)
+        }
+        .err(),
+        Some(NtStatus::INSUFFICIENT_RESOURCES)
+    );
+    with(|s| assert_eq!((s.creates, s.pool_calls), (0, 0)));
+    clean();
+}
+#[test]
+fn overlapping_logical_allocations_bad_geometry_and_end_overflow_roll_back() {
+    let sources = fixture::Bundle::new();
+    let plan = AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false).unwrap();
+    for case in 0..3 {
+        reset();
+        with(|s| {
+            s.alias = case == 0;
+            s.overflow = case == 2;
+        });
+        let mut p = platform();
+        if case == 1 {
+            p.fb_size = 0;
+        }
+        let result = unsafe {
+            AdaPreparedMemory::prepare(
+                &binding(),
+                &plan,
+                p,
+                HIGH_PHYSICAL,
+                if case == 2 { u64::MAX } else { HIGH_DEVICE },
+                1 << 20,
+            )
+        };
+        assert_eq!(
+            result.err(),
+            Some(if case == 1 {
+                NtStatus::INVALID_PARAMETER
+            } else {
+                NtStatus::UNSUCCESSFUL
+            })
+        );
+        clean();
+        with(|s| assert_eq!((s.creates, s.destroys), (9, 9)));
+    }
+}
+
+#[test]
+fn mismatched_hs_engine_and_unloaded_signature_fail_preflight_and_release_all_owners() {
+    for case in 0..2 {
+        reset();
+        let mut sources = fixture::Bundle::new();
+        let blob = &mut sources.booter_load;
+        let field = if case == 0 {
+            u32::from_le_bytes(blob[40..44].try_into().unwrap()) as usize + 4
+        } else {
+            u32::from_le_bytes(blob[52..56].try_into().unwrap()) as usize + 12
+        };
+        blob[field..field + 4]
+            .copy_from_slice(&(if case == 0 { 0x400u32 } else { 256u32 }).to_le_bytes());
+        let plan = AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false).unwrap();
+        assert_eq!(
+            unsafe { prepare(&plan) }.err(),
+            Some(if case == 0 {
+                NtStatus::NOT_SUPPORTED
+            } else {
+                NtStatus::INVALID_PARAMETER
+            })
+        );
+        clean();
+        with(|s| assert_eq!((s.creates, s.destroys, s.pool_frees), (9, 9, 2)));
+    }
+}

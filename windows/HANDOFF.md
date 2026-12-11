@@ -1,0 +1,206 @@
+# Engineering Handoff Log (`nvdriver-windows`)
+
+Running engineering log for `nvdriver-windows` (latest status at the top). Update this file before any live VFIO Windows VM or bare-metal hardware bring-up run so exact commit SHAs, test environments, and artifact digests are persisted on disk before any potential bugcheck.
+
+---
+
+## Current RTX 4050 Laptop development checkpoint — 0.16
+
+This supersedes readiness claims in the historical wave entries below. Both
+RTX 4050 Laptop PCI IDs are admitted, but Ada live firmware initialization,
+display/colors and CUDA are **not working**. No installable candidate exists.
+No driver/kernel/GPU execution, laptop thermal/power measurement, performance
+comparison or installation/rollback test has run. Keep the stock driver installed.
+
+Current Linux-hosted evidence: **120 workspace tests**, **44 actual-module native
+boundary host tests**, both Clippy passes with warnings as errors, formatting,
+six offline gates and seven PE self-tests. Native boundary counts are PCI 3,
+legacy DMA 3, session 5, firmware/lifecycle 13, modern memory 10, preparation 5
+and restricted I/O 5. Selected WDK compiler facts and public-source comparisons
+are separate static/offline evidence, not hardware results.
+
+The 0.16 implementation adds safe-core HS FBIF/coherent DMA/PKC/BOOTVEC/mailbox/
+CPU alias start/halt sequencing. Ten core tests cover 42 boundary fault cutpoints.
+All 432 compiled public-helper traces match, including 304 timeouts; 21 constant
+checks and two negative regressions pass. Prepared-image leases retain the owner
+borrow and validate SEC2 engine/signature placement. Four compiler checks reject
+premature owner close/drop, repeated start and competing mutable I/O; the valid
+counterparts compile. Three external production HS records pass geometry/profile
+checks. No firmware bytes were copied into the repo or executed. See
+[the HS audit](analysis/falcon-hs.md).
+
+The resident unsigned AMD64 cross-build remains 76,288 bytes: 30 NT imports,
+maximum detected frame 920 bytes, no forbidden instructions. The compile-only
+method probe now retains 21 exports, including complete HS/lease sequencing:
+24,064 bytes, two NT/two HAL imports, maximum detected frame 616 bytes. The probe
+is deleted without execution. Source hashes and PE metrics are in
+`reports/ada-v0.16/`; hashes establish source identity, not runtime safety.
+
+The restricted native I/O allowlist is unchanged and excludes CPU-start, FBIF,
+PKC, mailbox, voltage/power and clock-control paths. No new sequence is called
+from StartDevice; Ada still returns unsupported. Reset completion, exclusive
+engine ownership, coherent publication and DMA quiescence before freeing backing
+remain caller obligations pending verified native orchestration. Halt is not
+proof of authentication, role success, GSP readiness or driver functionality.
+
+Previous foundation: selected native WDDM contract corrections; checked firmware
+lookup/exact reads and five-artifact budget ownership; boot payload/WPR serializers;
+modern memory objects/original OS-interface capture; nine-buffer preparation;
+bounded Falcon DMA/reset; monotonic QPC, checked MMIO and cancellation. Audits in
+analysis/ state the public-reference boundaries, stricter error policies and
+remaining gaps. Historical checkpoint reports remain retained with their scope.
+
+[Windows-host CI](https://github.com/debayan888/nvdriver/actions/runs/48730895406) passed at implementation
+commit `a37e6c68`: native Windows-host six-step offline gate and all seven host-mock
+suites, including the 120 workspace tests and new preparation lifetime checks.
+Both push and PR runs succeeded. CI publishes logs/JSON only, not a driver binary.
+Windows-host compilation and host mocks do not constitute Windows kernel/GPU
+execution. No raw Windows PE metrics are asserted from inaccessible artifacts.
+
+Continue verified FWSEC/VBIOS/fuse/platform acquisition, release/artifact matching,
+scrubber/role results, GSP bootstrap, native lifecycle/quiescence/power and WDDM
+allocation/paging/scheduling/display/compute implementation. Existing handlers
+include incomplete model behavior. Signing, actual stock baseline captures and
+isolated WinDbg-attached GPU validation are required before a candidate handoff.
+See [RTX 4050 gaps](docs/RTX4050_LAPTOP.md), [developer checks](docs/DEVELOPMENT.md)
+and [boot/color/thermal/recovery acceptance](docs/BOOT_AND_RECOVERY.md). Never
+promise instantaneous rollback, perfect colors, zero damage risk or a speedup
+without the relevant device evidence. Physical bandwidth/fuse limits cannot be
+assumed unlockable; preserve electrical and thermal protections.
+
+Base commits: Windows `859a5fbadcbfa6f08ed01ec3811b67622f43e165`, Linux
+`5879d3b33b13a10df22b403927027ca7c19111af`; public OGKM
+`f6913565e860631c94879f463d0f3e0a7e7da9e2`. Active worktree:
+`/workspace/nvdriver-publish/windows`, branch `codex/ada-windows-bringup-v0.15`,
+[draft PR #1](https://github.com/debayan888/nvdriver/pull/1). No merge was performed;
+automated review approval is required by AGENTS.md before merging.
+
+## 0. Latest Status (2026-12-03 — REA Waves 8–13 Offline Parity Push COMPLETE; Ready for Live VFIO Waves 14–15)
+
+- **REA Wave 13 (Pre-GSP Native Engine Port Maxwell -> Pascal -> Volta & Pre-VFIO Bring-Up Readiness) complete and passing 6/6 `tools/validate_all.ps1` (`target/wddm/nvdriver_wddm.sys`: `72,704` bytes, SHA-256 `18db1dc52b8bd17a61e32d928940c57e09d4a5d966af23015400b062508b92e0`, `ntoskrnl.exe` only (29 imports), `largest_stack: 760`, `simd_instructions: 0`, `41/41` Rust tests + `7/7` PE gate self-tests):**
+  - **Pure `#![forbid(unsafe_code)]` Pre-GSP engine pipeline (`src/nvidia/src/gpu/pre_gsp/{mod.rs,vbios_devinit.rs,mc.rs,falcon.rs,acr.rs,pmu.rs,gr.rs}`):** Ported VBIOS PCI expansion ROM + BIT Falcon Data cold-POST check (`0x2240c`), `OBJMC` engine reset/bus-master quiesce (`0x200`/`0x140`/`0x88004`), Falcon aperture helpers (`SEC2`/`PMU`/`FECS`/`GPCCS`), `OBJACR` WPR1 (`0x1fa820`/`0x1fa824`) + HS bootstrap (PMU on Maxwell, SEC2 on Pascal/Volta), LS PMU DMEM INIT queue receiver (`0x0f`), and GR FECS/GPCCS start + context-size discovery (`0x10`/`0x16`/`0x25`/`0x1a`), verified offline for `GM200`, `GP102`, `GV100` and across the full Maxwell–Rubin multi-gen matrix (`[V]`).
+  - **Multi-gen INF & VFIO bring-up tooling (`packaging/inf/nvdriver_wddm.inf`, `tools/{package_driver,capture_stock_baseline,replay_parity_suite}.ps1`):** Expanded clean-room INF across Maxwell–Blackwell/RTX 5090 with standard WDDM UMD registry slots; added clean-room packaging (`inf2cat`/`signtool`) and Wave 14–15 VFIO baseline capture / parity diff helpers.
+  - **Final offline parity report & updated status matrix (`reports/rea-waves-8-13-offline-parity.md`, `docs/PARITY_AND_UNLOCKS.md`):** Summarizes Waves 8–13 offline parity (`[A]`/`[V]`), PE hygiene metrics, **56** wired WDDM 3.3 DDIs, and exact live VFIO RTX 5090 Wave 14–15 prerequisites.
+
+### Previous Milestone (2026-12-03 — REA Wave 12, `4ffe5a0`)
+
+- **REA Wave 12 (Direct3D 11/12, Vulkan/OpenGL & NVENC/NVDEC UMD Parity) complete and passing 6/6 `tools/validate_all.ps1` (`target/wddm/nvdriver_wddm.sys`: `72,704` bytes, SHA-256 `c7ab1e9f9fc1c85f98e63ff9cedc47f9320a1aa62f0904baaf9f373f92ac2f12`, `ntoskrnl.exe` only (29 imports), `largest_stack: 760`, `simd_instructions: 0`, `39/39` Rust tests + `7/7` PE gate self-tests):**
+  - **REA UMD `UMDRIVERPRIVATE` & `QueryAdapterInfo` contracts (`analysis/closed-driver-621/umd-d3d-vk-contracts.md`, `[A]`):** Verified `NVDA`/`NV**` + `0xCDF8` builders across `621.47` `nvwgf2umx.dll` (6), `nvoglv64.dll` (12), `nvd3dumx.dll` (6), and `nvcuda64.dll` (3), plus extended `DXGK_QUERYADAPTERINFOTYPE` (`QuerySegment*`, `GpuMmuCaps`, `PageTableLevelDesc`, `PhysicalAdapterCaps`, `DriverCapsExt`, `Wddm27/30/32Caps`, `NodeMetadata`) and `DxgkDdiRender` (`+0x1a8`) / `DxgkDdiPresent` (`+0x1b0`) / `DxgkDdiPresentToHwQueue` (`+0x3a0`) — bringing total compile-time `offset_of!`-proven WDDM 3.3 DDIs to **56**.
+  - **Dual-branch R620/R580 UMD handshake & video engines (`src/common/abi/src/wddm.rs`, `src/nvidia/src/rmapi/mod.rs`, `src/nvidia/src/gpu/{video_falcon.rs,ofa_nvjpg.rs}`, `kernel-wddm/src/dxgk.rs`):** Supports `0xCDF8` (R620 `621.47`), `0xC115` (R580 `582.78`), and `0x040D` compact `UMDRIVERPRIVATE`; added `QueryGpuMmuCaps`, `UmdPrivateAllocData`, `UmdClientKind`, `VideoFalcon` (`NVDEC`/`NVENC0..2`/`SEC2` + unlimited concurrent NVENC sessions beyond the GeForce cap), and `OfaNvjpgEngine` (`OFA`/`NVJPG`), verified offline across D3D12/Vulkan/CUDA/NVENC (`[V]`).
+
+### Previous Milestone (2026-12-03 — REA Wave 11, `1a23699`)
+
+- **REA Wave 11 (WDDM VidPn Display Engine, MPO3, DCB/EDID, DP-AUX, VRR/G-SYNC & HDCP) complete and passing 6/6 `tools/validate_all.ps1` (`target/wddm/nvdriver_wddm.sys`: `72,704` bytes, SHA-256 `0ed3e2175daf48ec23aa3832364e52213dd2f910a387dabc536a81b7778c0dad`, `ntoskrnl.exe` only (29 imports), `largest_stack: 760`, `simd_instructions: 0`, `36/36` Rust tests + `7/7` PE gate self-tests):**
+  - **REA VidPn/Display/MPO3/VSync DDI table (`analysis/closed-driver-621/wddm-vidpn-display.md`, `[A]`):** Verified and wired **13** additional `DRIVER_INITIALIZATION_DATA` callbacks (`QueryDeviceDescriptor` `+0x050`, `RecommendFunctionalVidPn` `+0x120`, `IsSupportedVidPn` `+0x128`, `RecommendMonitorModes` `+0x130`, `EnumVidPnCofuncModality` `+0x138`, `SetVidPnSourceAddress` `+0x140` `_KTEXT`, `SetVidPnSourceVisibility` `+0x148`, `CommitVidPn` `+0x150`, `UpdateActiveVidPnPresentPath` `+0x158`, `GetScanLine` `+0x170`, `ControlInterrupt2` `+0x2a8`, `SetVidPnSourceAddressWithMultiPlaneOverlay3` `+0x348` `_KTEXT`, `ControlInterrupt3` `+0x4c8`) — bringing total compile-time `offset_of!`-proven WDDM 3.3 DDIs to **53**.
+  - **Pure `#![forbid(unsafe_code)]` display subsystem (`src/nvidia/src/gpu/display/{mod.rs,dcb.rs,dp_aux.rs,vrr_gsync.rs,hdcp.rs}`):** Ported VBIOS DCB 4.x parser, checksummed 4K EDID 1.4 generator/validator, DisplayPort AUX 16B DPCD read/write + CR/EQ link training, per-head VRR/G-SYNC `headVrrRelease`, HDCP 1.x/2.2 controller, and 4-head `DisplayEngine` with offline multi-monitor 4K 240Hz VRR + MPO3 flip test (`[V]`).
+
+### Previous Milestone (2026-12-03 — REA Wave 10, `60124eb`)
+
+- **REA Wave 10 (Complete `0x0100_xxxx` KMD & `0x0200_xxxx` Common Escapes + Full CUDA/NVML/NVAPI RM Controls) complete and passing 6/6 `tools/validate_all.ps1` (`target/wddm/nvdriver_wddm.sys`: `69,632` bytes, SHA-256 `b135713804067200cdfbb9c02217463b7baca36eb2b1dbfc1b12c0043215f0ba`, `ntoskrnl.exe` only (29 imports), `largest_stack: 760`, `simd_instructions: 0`, `35/35` Rust tests + `7/7` PE gate self-tests):**
+  - **REA KMD & Common escape catalog (`analysis/closed-driver-621/kmd-escapes-0100.md`, `[A]`):** Disassembled and verified `20` `nvcuda64.dll` escapes, `4` `nvml.dll` escapes, and `49` `nvapi64_impl.dll` escapes (`0x01000012` `0x54` B, `0x01000077` `0x3c` B, `0x0100013e..0x0100016d`, `0x01000176/177/17b`, `0x0200001e`, `0x02000026` `0xdc` B).
+  - **Exact `Wire` codecs & handlers (`src/common/abi/src/wddm.rs`, `src/nvidia/src/rmapi/mod.rs`):** Added `KmdDriverVersion`, `KmdCudaSyncObj`, `KmdCudaP2pCaps`, `KmdNvmlTelemetry`, `KmdNvmlUtilization`, and `CommonProcessAdapterInfo` with `size_of`/`offset_of`/roundtrip tests, wired across `DxgkDdiEscape` and `\\.\NvAdminDevice`.
+  - **Full CUDA/NVML/NVAPI RM controls & hardware telemetry (`src/nvidia/src/rmapi/controls.rs`, `src/nvidia/src/gpu/{fan_cooler.rs,rtd3_pm.rs,nvlink.rs,ada_tensor_unlock.rs}`):** Added clocks, PMGR power, Fan 2.0/3.0, P-state/utilization, NVLink 1.0–5.0 (`0x20803001`, 48B), PCIe GPU atomics, ECC, UUID/GID, MIG partitions, events, `NV90F1` GMMU format, `NVA0BC` NVENC session update, RTD3/S3 VRAM preservation, and Ada/Ampere/Turing SM speed-select probe/unlock, verified with full `nvidia-smi -q` / NVML and CUDA kernel lifecycle replay tests (`[V]`).
+
+### Previous Milestone (2026-12-03 — REA Wave 9, `9f58112`)
+
+- **REA Wave 9 (Real WDDM VidMm, GMMU V1/V2/V3, VidSch, HwQueue, GPFIFO Submission & `DXGKRNL_INTERFACE` Interrupts) complete and passing 6/6 `tools/validate_all.ps1` (`target/wddm/nvdriver_wddm.sys`: `66,560` bytes, SHA-256 `c387b8701b6fc0424dbd498fa86a9fb577b04973839955c3626cba8e99697093`, `ntoskrnl.exe` only (29 imports), `largest_stack: 760`, `simd_instructions: 0`, `31/31` Rust tests + `7/7` PE gate self-tests):**
+  - **REA VidMm/VidSch/HwQueue DDI table (`analysis/closed-driver-621/wddm-vidmm-vidsch.md`, `[A]`):** Verified 11 additional `DRIVER_INITIALIZATION_DATA` offsets directly in `621.47` `nvlddmkm.sys` (`OpenAllocation` `+0x198`, `SetRootPageTable` `+0x2d8`, `GetRootPageTableSize` `+0x2e0`, `MapCpuHostAperture` `+0x2e8`, `UnmapCpuHostAperture` `+0x2f0`, `CreateProcess` `+0x300`, `DestroyProcess` `+0x308`, `CreateHwQueue` `+0x380`, `DestroyHwQueue` `+0x388`, `SubmitCommandToHwQueue` `+0x390` `_KTEXT`, `SignalMonitoredFence` `+0x430` `_KTEXT`) bringing wired compile-time `offset_of!`-proven DDI slots to **40**.
+  - **Real `DXGKRNL_INTERFACE` & Interrupt/DPC delivery (`kernel-wddm/src/dxgk.rs`):** Fixed `DxgkDdiStartDevice` arg 3 to exact `PDXGKRNL_INTERFACE`, retrieving `TranslatedResourceList` via `DxgkCbGetDeviceInformation` (`+0x18`), and wired `DxgkCbNotifyInterrupt` (`+0x60`) + `DxgkCbQueueDpc` (`+0x30`) in `DxgkDdiInterruptRoutine` and `DxgkCbNotifyDpc` (`+0x68`) in `DxgkDdiDpcRoutine`.
+  - **Ported `#![forbid(unsafe_code)]` GMMU, GPFIFO, FIFO, SyncTimeline & RC/TDR (`src/nvidia/src/{mmu.rs,channels.rs,fifo.rs,gpu/sync_timeline.rs,gpu/rc_watchdog.rs,wddm_state.rs}`):** Full GMMU Ver1/Ver2/Ver3 5-level Blackwell PTE/PDE/VASpace/TLB invalidation, GPFIFO `GpEntry` + BAR0 doorbell submission, `SyncTimeline` monitored fences, and `RcWatchdog` TDR reset/restart verified end-to-end offline (`[V]`).
+
+### Previous Milestone (2026-12-03 — REA Wave 8, `297b552`)
+
+- **REA Wave 8 (Live `GB202` GSP-RM Boot, CPU Sequencer, Live RPC Forwarding & NT Spinlock IRQL Guards) complete and passing 6/6 `tools/validate_all.ps1` (`target/wddm/nvdriver_wddm.sys`: `55,808` bytes, SHA-256 `eb7e1ce798905012b8facdb7dbb15336f630e4cc70fa82520bf9641a1fe54685`, `ntoskrnl.exe` only (29 imports), `largest_stack: 760`, `simd_instructions: 0`, `25/25` Rust tests + `7/7` PE gate self-tests):**
+  - **Ported `nvdriver` GSP-RM live/sequencer/pointer-control modules (`src/nvidia/src/gpu/{gsp_live.rs,gsp_sequencer.rs,gsp_pointer_controls.rs,gsp_split_turing.rs,ga10x_gsp.rs}`):** `#![no_std]` + `#![forbid(unsafe_code)]` implementations of `GspLiveQueue`, `LibosLogCursor`, `ConfidentialComputeState`, `execute_rpc_sequencer` (`GSP_RUN_CPU_SEQUENCER` `0x1002`, wired into `boot_gb202_fsp_and_gsp_rm`), `NVP64_CONTROLS_620`/`580` pointer-control filter, Turing runlist/engine exposure filter, and LibOS3 init-args builder.
+  - **Live `DxgkDdiStartDevice` GSP-RM boot & teardown (`kernel-wddm/src/{gsp_session.rs,dxgk.rs,pci.rs,firmware.rs}`):** Extracts BAR0/BAR1/BAR2, verifies PCI admission via `NV_PCFG` (`0x88000`) -> `hardware::admit_pci_device`, loads DriverStore `gsp_ga10x.bin`/`gsp_tu10x.bin`, allocates coherent DMA surfaces (`cmdq`/`msgq`/Radix3/WPR2/LibOS3/FMC/log/crashcat) in NonPagedPool `GspRuntimeSession`, runs `boot_gb202_fsp_and_gsp_rm` + CPU sequencer, and cleanly frees every DMA surface in `StopDevice`/`RemoveDevice`.
+  - **Live GSP-RM RPC forwarding (`src/nvidia/src/rmapi/mod.rs`):** Added `GspRpcForwarder` + `GspRingForwarder` (`CONTINUATION_RECORD` `0x47` fragmented TX/RX) forwarding flat `RM_ALLOC`, `RM_CONTROL`, `RM_FREE`, `MAP_MEMORY_DMA`, and `UNMAP_MEMORY_DMA` over the GSP ring while keeping pointer controls and local unlocks strictly CPU-RM local, verified offline (`[V]`).
+  - **NT Spinlock IRQL guards (`kernel-wddm/src/{sync.rs,nt.rs}`, `defs/ntoskrnl.def`):** Added `SpinLock` RAII wrappers over `KeInitializeSpinLock`, `KeAcquireSpinLockRaiseToDpc`, `KeReleaseSpinLock`, `KeAcquireSpinLockAtDpcLevel`, `KeReleaseSpinLockFromDpcLevel`, and `KeGetCurrentIrql` (all verified in `621.47` `nvlddmkm.sys` imports `[A]`).
+
+### Previous Milestone (2026-12-03 — REA Wave 7, `2a390a5`)
+
+- **REA Wave 7 (WDDM 3.3 Device, Allocation, Context, Paging, Submission & Interrupt DDI Wiring + INF Audit + Wave 4–7 Report) complete and passing 6/6 `tools/validate_all.ps1` (`target/wddm/nvdriver_wddm.sys`: `26,624` bytes, SHA-256 `790fe2f66e502f445e3168aec6aa4f0e5069954f1f917480f09fdf44fa208334`, `ntoskrnl.exe` only (17 imports), `largest_stack: 144`, `simd_instructions: 0`, `19/19` Rust tests + `7/7` PE gate self-tests):**
+  - **16 additional REA-verified WDDM 3.3 DDI slots wired (`kernel-wddm/src/dxgk.rs`, `[A][V]`):** Verified exact `DRIVER_INITIALIZATION_DATA` byte offsets directly in `621.47` `nvlddmkm.sys` (`0x1461f2e10` / `0x1461f3f70` backing table `0x1413e11c8`) with compile-time `offset_of!` proofs for all **29** wired callbacks including `QueryChildRelations` (`+0x040`), `QueryChildStatus` (`+0x048`), `SetPowerState` (`+0x058`), `CreateDevice` (`+0x090`), `CreateAllocation` (`+0x098`), `DestroyAllocation` (`+0x0a0`), `DescribeAllocation` (`+0x0a8`), `GetStandardAllocationDriverData` (`+0x0b0`), `SubmitCommand` (`+0x0d0` NP), `PreemptCommand` (`+0x0d8` NP), `BuildPagingBuffer` (`+0x0e0`), `ControlInterrupt` (`+0x180`), `DestroyDevice` (`+0x190`), `CreateContext` (`+0x1d0`), `DestroyContext` (`+0x1d8`), and `SubmitCommandVirtual` (`+0x2d0` NP, `0x140e087e0`).
+  - **Clean-room `#![forbid(unsafe_code)]` WDDM resource state machine (`src/nvidia/src/wddm_state.rs`):** Tracks WDDM devices, allocations, contexts/channels, paging ops, standard + virtual command submissions, preemptions, interrupt enable masks, and D0–D3 power states in-place inside NonPagedPool `WddmAdapterContext` (zero stack bloat).
+  - **Clean-room INF audit (`packaging/inf/nvdriver_wddm.inf`) & Milestone Report (`reports/rea-waves-4-7.md`):** Aligned INF OS floor (`NTamd64.10.0...17763`), `FeatureScore = CF`, MSI properties, and RTX 5090/5090 D/V100 hardware IDs against `621.47` `nv_dispi.inf`.
+
+### Previous Milestone (2026-12-03 — REA Wave 6, `6a0ce89`)
+
+- **REA Wave 6 (Core CUDA/NVML RM Controls, Full Maxwell–Rubin PCI Admission & R580 vs R620 Cross-Branch Audit) complete and passing 6/6 `tools/validate_all.ps1` (`target/wddm/nvdriver_wddm.sys`: `23,552` bytes, SHA-256 `69c6eb1612c606b1880eb51a8864cb2ac5be9220fa76fe8b780000f8798b8153`, `largest_stack: 144`, `simd_instructions: 0`, `18/18` Rust tests + `7/7` PE gate self-tests):**
+  - **Core RM controls with `nvdriver` unlocks (`src/nvidia/src/rmapi/controls.rs`, `src/nvidia/src/rmapi/mod.rs`):** Ported `NV0000_CTRL_SYSTEM_*` / `NV0000_CTRL_GPU_*`, `NV0080_CTRL_*`, `NV2080_CTRL_GPU_*`, `NV2080_CTRL_FB_*`, `NV2080_CTRL_MC_*`, `NV2080_CTRL_BUS_*`, `NV2080_CTRL_FIFO_*`, `NV2080_CTRL_GR_*`, `NV2080_CTRL_THERMAL_*`, and `NV2080_CTRL_GSP_*`, wired into `0x0500002b` (`RM_CONTROL_INLINE`). Preserves Resizable BAR, unlocked PCIe/BAR1 P2P, unlimited NVENC sessions (`0xFFFF`), unprivileged profiling, and bare-metal virtualization reporting; unit-tested for both `GB202` (RTX 5090) and `GV100` (Tesla V100).
+  - **Multi-gen PCI admission (`src/nvidia/src/hardware.rs`):** Expanded static PCI table across Maxwell 1/2, Pascal, Volta, Turing, Ampere, Ada, Hopper, Blackwell 1/2, Rubin, and unlocked CMP mining cards (`CMP 100-100/210`, `CMP 170HX`, `CMP 90HX/70HX/50HX/40HX/30HX`, `P102-100`).
+  - **R580 vs R620 cross-branch REA audit (`analysis/closed-driver-582/r580-vs-r620-diff.md`, `[A]`):** Diffed `582.78`/`582.99` vs `621.14`/`621.47` (`nvlddmkm.sys` + `nvcuda64.dll`), confirming byte-identical WDDM 3.3 `0x11007`/`0x608` `DriverEntry`, `displib!DxgkInitialize`, `NvlEscapeHeader`, and `NvAdminDevice` `0x08DE0008`, while documenting the `UMDRIVERPRIVATE` size jump (`0x24a`/`0xC115` in R580 -> `0x24a`/`0xCDF8` in R620).
+
+### Previous Milestone (2026-12-03 — REA Wave 5, `e9151af`)
+
+- **REA Wave 5 (Complete `621.47` RM `0x0500_xxxx` & KMD `0x01000001` Escape Surface) complete and passing 6/6 `tools/validate_all.ps1` (`target/wddm/nvdriver_wddm.sys`: `16,384` bytes, SHA-256 `cf378301f988639499d33d7ce9603d4a1d9fcdc424480fee1c72c59b3cd63add`, `largest_stack: 144`, `simd_instructions: 0`, `17/17` Rust tests + `7/7` PE gate self-tests):**
+  - **Complete REA documentation (`analysis/closed-driver-621/rm-escapes-0500.md`, `[A]`):** Verified exact buffer sizes, payload offsets, and transports for all 18 RM `0x0500_xxxx` escapes plus `0x01000001` (`KMD_ADAPTER_INFO`, `0xc0` B) directly in `621.47` `nvcuda64.dll` (`0x180285755..0x1802862f3`, `0x1804125a0..0x180414b80`). Discovered the critical `NvlEscapeHeader+0x2c` (`escape_result >= 1`) completion contract checked by `nvcuda64.dll` after `D3DKMTEscape`.
+  - **Exact `Wire` codecs & layout tests (`src/common/abi/src/wddm.rs`):** Added `KmdAdapterInfo`, `RmConfigGet`, `RmVidHeapControl`, `RmI2cAccess`, `RmMapMemory`, `RmMapMemoryDma`, `RmUnmapMemoryDma`, `RmAllocContextDma2`, `RmBindContextDma`, `RmAllocMemory64`, `RmAllocInlineHeader` (`0x0500002a`), and `RmControlInlineHeader` (`0x0500002b`).
+  - **Stateful `RmServer` escape handlers (`src/nvidia/src/rmapi.rs`):** Wired all 18 RM escapes + `KMD_ADAPTER_INFO` across both `DxgkDdiEscape` and `\\.\NvAdminDevice` `DeviceIoControl(0x08DE0008)` using `#[inline(never)]` helpers to keep kernel stack frames `<= 144` bytes, with stateful VRAM bump allocator and GPU VA DMA mapping table.
+
+### Previous Milestone (2026-12-03 — REA Wave 4, `26bdb1f`)
+
+- **REA Wave 4 (Windows Coherent DMA, R620 GSP-RM Transport & `GB202` End-to-End Boot Pipeline) complete and passing 6/6 `tools/validate_all.ps1` (`target/wddm/nvdriver_wddm.sys`: `12,800` bytes, SHA-256 `4432f1938ea540e4b5cd4b66a0f245901f6e5bef2b433ebcce38d7c6b38b47de`, `largest_stack: 120`, `simd_instructions: 0`, `15/15` Rust tests + `7/7` PE gate self-tests):**
+  - **Windows coherent DMA allocator (`kernel-wddm/src/dma.rs`, `kernel-wddm/src/nt.rs`, `kernel-wddm/defs/ntoskrnl.def`):** Added `DmaAllocation` RAII wrapper over `MmAllocateContiguousMemorySpecifyCache`, `MmGetPhysicalAddress`, and `MmFreeContiguousMemorySpecifyCache` (all verified present in `621.47` `nvlddmkm.sys` static imports), with `PageRun` interop and volatile zero-fill (zero SIMD/CRT emissions).
+  - **R620 GSP-RM transport & Radix3 builder (`src/nvidia/src/gpu/gsp_transport.rs`, `gsp_rpc.rs`, `gsp_boot.rs`):** Ported `QueueRing`, `RingIndices`, `ContinuationSplitter`/`ContinuationAssembler` (`0x47`), `GspSystemInfo` (`0x3a8` B), `GspStaticConfigInfo`, `GspUnlockRegistryConfig`/`pack_unlock_registry`, `GspRadix3Layout`/`PageRun`/`LibosMemoryRegionInitArgument`, and `boot_gb202_fsp_and_gsp_rm`.
+  - **Offline end-to-end `GB202` fake-GSP boot test (`[V]`):** Proves 32 GiB RTX 5090 (`0x1b2`) executes `ELF64 parse + Radix3 + WPR2 -> FSP CoT -> GSP release -> GSP_SET_SYSTEM_INFO -> SET_REGISTRY (unlocks) -> GSP_INIT_DONE -> GET_GSP_STATIC_INFO -> GSP_INIT_POST_OBJGPU -> BootPhase::Ready` on synthetic ELF and real external `621.47` `gsp_ga10x.bin`.
+
+### Previous Milestone (2026-12-03 — REA Wave 3 + Repo Governance Merged, `e4c2cce`)
+
+- **Integrated `origin/main` governance, templates, GPU Support Matrix README, and Windows docs (`18977ef`, `576a066`, `89606a7`) with local Bootstrap + REA Waves 1–3 (`c58343f`..`2d7d800`).**
+- **REA Wave 3 (`2d7d800` — `\Device\NvAdminDevice` `MajorFunction` hook-and-chain IRP dispatch, `DriverCaps`/`QuerySegment4`, `gsp_image` ELF64 parser verified against real `621.47` `gsp_ga10x.bin`, and `GB202` FSP Chain-of-Trust booter) complete and passing 6/6 `tools/validate_all.ps1` (`target/wddm/nvdriver_wddm.sys`: `12,800` bytes, SHA-256 `0dca6a106c71c54ba537d75056b76a97cbb74817e3b2f0818267b267e87d1218`, `ntoskrnl.exe` only (17 imports), `largest_stack: 120`, `simd_instructions: 0`, `13/13` Rust tests + `7/7` PE gate self-tests):**
+  - **Exact `DriverObject->MajorFunction` hook-and-chain (`kernel-wddm/src/admin.rs`, `kernel-wddm/src/nt.rs`):** Verified x64 NT struct offsets directly against `621.47` `nvlddmkm.sys` (`0x141996c70`, `0x141997ed0`, `0x1461f05bd`) with compile-time `offset_of!` proofs (`DriverObject+0x70`, `DeviceObject+0x48`, `Irp+0x18/+0x30/+0xb8`, `IoStackLocation+0x00/+0x08/+0x10/+0x18`). `nvwin_major_dispatch` intercepts `DeviceType == 0x90DE` (`IRP_MJ_CREATE`/`CLOSE`/`DEVICE_CONTROL(0x08DE0008)` -> `RmServer::dispatch_admin_ioctl`) and chains all other IRPs directly to `dxgkrnl`'s saved `MajorFunction[mj]`.
+  - **`DxgkDdiQueryAdapterInfo` (`Type = 1` `DriverCaps` & `Type = 24` `QuerySegment4`, `kernel-wddm/src/dxgk.rs`, `src/nvidia/src/rmapi.rs`):** Added WDDM 3.x `DriverCaps` (64-bit DMA ceiling, `VirtualAddressingSupported | GpuMmuSupported` bits 10..11 at `+0x44` verified from `nvlddmkm.sys` `0x14195f491`) and `QuerySegment4` header (`NbSegment = 2`, paging buffer segment 1).
+  - **Ported `gsp_image.rs` & verified against real `621.47` `gsp_ga10x.bin` (`src/nvidia/src/gpu/gsp_image.rs`):** Zero-allocation `#![no_std]` `#![forbid(unsafe_code)]` ELF64 parser verified live against external `C:\Users\Eric\nvdriver-ref\621.47\Display.Driver\gsp_ga10x.bin` (`.fwversion = "620.85.01"`, `.fwsignature_gb20x` `0x1000` B, `.fwsignature_gr10x` `0x1000` B, `.fwimage` `> 16 MiB`).
+  - **Ported `GB202` FSP Chain-of-Trust booter (`src/nvidia/src/gpu/fsp.rs`):** Exact `parse_fmc`, 868-byte `write_cot_packet`, 88-byte `write_fmc_args`, `program_sysmem_flush`, FSP EMEM queue `send`/`take_reply`, `boot_complete`, and `gsp_released` over `MmioAccess`.
+
+### Previous Milestone (2026-12-03 — REA Wave 2, `39d37d2`)
+
+- **REA Wave 2 (`0x0500_xxxx` RM escapes, `KMTQAITYPE_UMDRIVERPRIVATE`, `\Device\NvAdminDevice`, and `GB202` WPR2 metadata) complete and passing 6/6 `tools/validate_all.ps1` (`target/wddm/nvdriver_wddm.sys`: `11,264` bytes, SHA-256 `37f5db0b7f06910a1de66ec7f892921ab8842aef5f7af46750b0eceaec26ea62`, `largest_stack: 120`, `simd_instructions: 0`, `10/10` Rust unit/layout tests + `7/7` PE gate self-tests):**
+  - **Decoded core RM `0x0500_xxxx` escapes (`src/common/abi/src/wddm.rs`, `src/nvidia/src/rmapi.rs`):** Verified `0x05000003` (`NVOS21` `RmAlloc21`), `0x0500000c` (`NVOS00` `RmFree`), `0x05000021` (`NVOS64` `RmAllocWithRights`), `0x05000024` (`NVOS54` `RmControl`), `0x05000026` (`NVOS55` `RmDupObject`), and `0x0500002c` (`NVOS57` `RmShare`) in `621.47` `nvcuda64.dll`, and implemented stateful `RmServer` + `dispatch_admin_ioctl` (`0x08DE0008`).
+  - **Verified & wired `DxgkDdiQueryAdapterInfo` (`kernel-wddm/src/dxgk.rs`, `src/nvidia/src/rmapi.rs`):** Added `Type = 0` (`KMTQAITYPE_UMDRIVERPRIVATE`, `0xCDF8` bytes, `+0x1c`/`+0x3df8`/`+0x3e04` verified from `nvcuda64.dll` `0x180494d81`) and `Type = 29` (`DdiVersion` `0x3300`).
+  - **Added `\Device\NvAdminDevice` lifecycle (`kernel-wddm/src/admin.rs`):** Creates/deletes `\Device\NvAdminDevice` (`DeviceType = 0x90DE`) and `\DosDevices\NvAdminDevice` symlink cleanly on unload.
+  - **Ported `GB202` WPR2 metadata & heap sizing (`src/nvidia/src/gpu/gsp_boot.rs`):** Exact 256-byte `GspFwWprMeta`, `init_wpr_meta_gh100` (`_nv041391rm`), and `calculate_wpr_heap_size` (`_nv041332rm`, verified 99 MiB for 32 GiB RTX 5090).
+
+### Previous Milestone (2026-12-03 — REA Wave 1, `27669c4`)
+
+- **REA Wave 1 (`621.47` `nvlddmkm.sys` + `nvcuda64.dll` deep KMD/UMD contract recovery) + R620 GSP-RM (`GB202`) framing port complete and passing 6/6 `tools/validate_all.ps1` (`target/wddm/nvdriver_wddm.sys`: `7,168` bytes, SHA-256 `4470eef1a4b548a1dc8003ae10b61116332868c63d148ed4a9ee5d6bbc37fa9a`, `largest_stack: 120`, `simd_instructions: 0`, `10/10` Rust unit/layout tests + `7/7` PE gate self-tests):**
+  - **Exact `displib!DxgkInitialize` & WDDM 3.3 `DRIVER_INITIALIZATION_DATA` (`kernel-wddm/src/dxgk.rs`, `src/common/abi/src/wddm.rs`):**
+    - Verified from `nvlddmkm.sys` (`DriverEntry` `0x1461f00b0`, `0x1461f2e10`, `displib!DxgkInitialize` `0x1400e2b1c`): `DRIVER_INITIALIZATION_DATA` is `0x608` (1,544) bytes with `Version = 0x11007` (WDDM 3.3; WDDM 3.2 is `0x10004`) and compile-time `offset_of!` proofs for `+0x08..+0x110` (`AddDevice`, `StartDevice`, `StopDevice`, `RemoveDevice`, `DispatchIoRequest`, `InterruptRoutine`, `DpcRoutine`, `ResetDevice`, `Unload`, `QueryAdapterInfo`, `ResetFromTimeout`, `RestartFromTimeout`, `Escape`).
+    - Replaced placeholder IOCTL call with the exact `displib!DxgkInitialize` sequence: validate version whitelist (`STATUS_REVISION_MISMATCH`), open `\Device\DxgKrnl`, send internal IOCTL `0x00230047` (fallback `0x0023003F` on `STATUS_INVALID_DEVICE_REQUEST`) with 0B input / 8B output to retrieve `pfnDxgkInitialize`, and invoke it directly. Allocated `DriverInitializationData` in NonPagedPool so max kernel stack frame dropped to **120 bytes**.
+  - **Exact `NvlEscapeHeader` (`0x30` B) & `\\.\NvAdminDevice` (`0x08DE0008`) Contract (`src/common/abi/src/wddm.rs`, `src/nvidia/src/rmapi.rs`):**
+    - Verified shared 48-byte `NvlEscapeHeader` (`+0x00 = 0x4E564441` `"NVDA"`, `+0x04 = 0x00010002`, `+0x08 = size`, `+0x0c = 0x4E562A2A` `"NV**"`, `+0x10 = escape_id`, `+0x20 = context_id`) used by both WDDM `D3DKMTEscape` and `\\.\NvAdminDevice` (`DeviceIoControl(0x08DE0008)` with 12-byte `NvAdminIoctlHeader` prefix).
+    - Cataloged `57` distinct `escape_id` opcodes in `621.47` `nvcuda64.dll` (`37` KMD `0x0100_xxxx`, `2` Common `0x0200_xxxx`, `18` RM `0x0500_xxxx`).
+  - **R620 GSP-RM Framing Ported from `nvdriver` (`src/nvidia/src/gpu/gsp_rpc.rs`):**
+    - Ported `#![no_std]` `#![forbid(unsafe_code)]` R620 MCTP + NVDM + GMCAPI framing (`MCTP_MAGIC`, `NVDM_TYPE_RM_RPC = 0x25`, `NVDM_TYPE_GMCAPI = 0x26`, `RpcHeader`, `GmcApiHeader`, `BootPhase`, BAR0 doorbells `0x110c00`/`0x110c80`, `pack_message_620`/`unpack_message_620`).
+
+### Previous Milestone (2026-12-03 — Bootstrap Milestone 0, `c58343f`)
+
+- **Repository layout, REA baseline, pure-Rust `#![no_std]` WDDM miniport skeleton (`nvdriver_wddm.sys`), and full offline validation gate bootstrapped and passing.**
+- **Repo organization aligned 1:1 with [`nvdriver`](https://github.com/nvdriver/nvdriver):**
+  - `src/common/abi/` (`nv-win-abi`): `#![no_std]` `#![forbid(unsafe_code)]` wire codecs (`Wire`, `NvStatus`, `NtStatus`, `DxgkEscapeHeader`, `D3dKmtEscapeEnvelope`, `RmControl`, `RmAlloc`, `RmFree`, `PciResourceBar`) with exact `size_of` / `offset_of` layout tests.
+  - `src/nvidia/` (`nv-win-core`): `#![no_std]` `#![forbid(unsafe_code)]` OS-agnostic GPU core (`hardware`, `gpu`, `gpu::chip_arch`, `gpu::gsp_boot`, `rmapi`) aligned directly with `nvdriver`'s `BootId::decode`, `ArchFamily` (`Maxwell1..Rubin`), `MmuFormat::Ver3`, and R620/R580 GSP-RM profiles, with RTX 5090 (`0x2b85`, `GB202`, `Blackwell2`) as primary test target.
+  - `kernel-wddm/` (`nvdriver_wddm.sys`): **100% pure `#![no_std]` Rust** WDDM kernel-mode miniport skeleton implementing `DriverEntry`, `DxgkInitialize` over `\Device\DxgKrnl`, `DRIVER_INITIALIZATION_DATA` callback table, PCIe BAR0/BAR1 MMIO helpers (`PMC_BOOT_0` / `PMC_BOOT_42`), and runtime DriverStore GSP firmware loading (`ZwCreateFile`).
+  - `tools/build_sys.ps1`, `tools/check_kernel_module.py`, `tests/kernel-module-gate/test_pe_gate_cases.py`, `tools/validate_all.ps1`: Full build + PE32+ kernel ABI/hygiene gate.
+- **REA Reference Matrix Extracted (outside git at `C:\Users\Eric\nvdriver-ref\`):**
+  - `621.47` GeForce Game Ready (R620 WDDM — primary RTX 5090 `GB202` target)
+  - `621.14` Data Center / Tesla (R620 TCC — Hopper/Blackwell DC/Rubin)
+  - `582.78` GeForce Legacy (R580 WDDM — Maxwell/Pascal/Volta consumer)
+  - `582.99` Data Center / Tesla (R580 TCC — Volta V100/Pascal/Turing–Blackwell)
+- **Host / Test Environment Observed:**
+  - Windows 11 Pro Build `26300`, KVM/QEMU VM (`Red Hat VirtIO GPU DOD controller` active display).
+  - Previously attached RTX 5090 PnP record: `PCI\VEN_10DE&DEV_2B85&SUBSYS_176119DA&REV_A1`.
+  - Toolchain: `rustc 1.100.1`, LLVM (`clang`, `lld-link`, `llvm-dlltool`, `llvm-objdump`, `llvm-readobj`), MSVC BuildTools `link.exe`/`lib.exe`, Windows SDK `10.0.26100.0` (`signtool.exe`), Python 3.14.
+  - Note: WDK `km` headers/libs (`10.0.26100.0\km\`) are not yet installed; `kernel-wddm/build.rs` auto-detects WDK when present and generates clean `.lib` import stubs from `kernel-wddm/defs/*.def` via `llvm-dlltool` in the meantime.
+
+---
+
+## 1. Next Engineering Steps (Waves 14–15: Live VFIO RTX 5090 Bring-Up)
+
+1. **Prerequisites (Disposable VFIO Windows 11 VM Only):**
+   - Attach NVIDIA GeForce RTX 5090 (`PCI\VEN_10DE&DEV_2B85`) via VFIO alongside a fallback VirtIO/RDP display.
+   - Install WDK `10.0.26100.0` (`inf2cat.exe`) and attach KDNET WinDbg kernel debugging.
+   - Enable `bcdedit /set testsigning on` **strictly inside the disposable test VM** (never on the host OS).
+2. **Wave 14 — Live Stock `621.47` Baseline Capture:**
+   - Run `tools/capture_stock_baseline.ps1` under stock `621.47` inside the disposable VM to record PnP display state, `nvidia-smi -q`, telemetry CSV, and `vulkaninfo --summary`.
+3. **Wave 15 — Test-Signed `nvdriver_wddm.sys` Live Bring-Up & Side-by-Side Parity Diff:**
+   - Run `tools/package_driver.ps1 -Sign` to generate the test-signed `.cat` + `.sys` package, install inside the disposable VM, verify `DriverEntry -> DxgkInitialize -> DxgkDdiStartDevice -> FSP CoT -> GSP-RM Ready -> DWM Desktop` over KDNET, and execute `tools/replay_parity_suite.ps1 -StockBaselineDir <wave14_dir>`.

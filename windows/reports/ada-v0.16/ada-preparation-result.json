@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "host_preparation_tests": 5,
+  "object_acquisition_failure_paths": 27,
+  "private_allocation_failure_paths": 2,
+  "compile_fail_lifetime_checks": 4,
+  "scope": "actual native preparation, binding and WDDM allocation modules; mocked NT pool/Dxgkrnl and generated records only; no Windows/GPU execution",
+  "source_sha256": {
+    "kernel-wddm/src/ada_preparation.rs": "289d1e4b4034203aa830d71d6d6f7442cc454467b791984ff7ba98bf75527807",
+    "kernel-wddm/src/wddm_memory.rs": "811bed3553dbf525a4b46fb193a01d0f1e4f88ec5bca07ed9cd285221bd86a00",
+    "kernel-wddm/src/wddm_interface.rs": "4f849e18f01d85901b9408ad32ca551ca637367ff1a416b36f86f85e9cb91427",
+    "kernel-wddm/src/lib.rs": "5abb41b9db522b1c293c0ac29279af21df3ec064024828d0c0978ad9294f7fca",
+    "kernel-wddm/src/nt.rs": "992282fff78886085b2eea0d21b57014eecf12256a02b778f3b03f15d8e4f09b",
+    "src/nvidia/src/gpu/falcon_hs.rs": "7cec7c3014bb98f4f743f5ba07fa4cd292e3240d1d98d52f1487b1ff664749bd",
+    "src/nvidia/src/gpu/falcon_dma.rs": "4cc619c5994b047c3841ea41e20b1880425a5036a50a5ea5484cad57c6dd266a",
+    "src/nvidia/src/gpu/ada_artifacts.rs": "6c02ab9cfdbe551ca225476f2b035c25c1f45f3c8acd713718cdca2b1934789c",
+    "src/nvidia/src/gpu/ada_wpr.rs": "ab1be9349a53a78463ea79d3b90954edcb77e9d8760d1f566d670fe5a05f98a4",
+    "src/nvidia/src/gpu/boot_artifacts.rs": "69707de7dd714efc149441e771c7b8f65119b0d000e94897294fd5bab72d7321",
+    "src/nvidia/src/gpu/fwsec.rs": "e769868b8f31aabd1f893affc14020072de87fa8557fdc0e08f729ede3ab1cac",
+    "src/nvidia/src/gpu/gsp_boot.rs": "0a0dab2498c8c5f373348848997faaaaf0f06b2bf19c39719d700f68eb481e60",
+    "src/nvidia/src/gpu/gsp_payload.rs": "f2009a3bd2e61ce586987a96640a4069024f6ebe4361e7fcfb5d86e59b5008a6",
+    "src/nvidia/src/gpu/gsp_image.rs": "a522ed9deeb7bcb1adf71ed26269c1dc417cacd36b902b78032ccddffc6e97de",
+    "src/nvidia/tests/support/ada_artifacts.rs": "52dafe9fa40699d03a7321845bdadf3a79f0d449efbe4e50a829e83f6e43e3a1",
+    "src/nvidia/tests/support/boot_artifacts.rs": "2fa83434cb34fdc84c25eb4cb8d14baccf1773d3ed5c130df38ed94d5c065618",
+    "src/nvidia/tests/support/gsp_elf.rs": "9a3617b53ed78237c227e56c8d52c317d54553f1b305653636a2323f33285502",
+    "tools/ada_preparation_boundary_tests.rs": "f7e2187e4c91c8d578da7462949fc8602cb17e67be66885f9d6904efa98632c9",
+    "tools/check_ada_preparation.py": "71c65cad4d15da9cf6eb0bbc3409b87958c5ab5068f9a6d1af1d619500e05d5c"
+  }
+}

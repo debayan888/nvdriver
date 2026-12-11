@@ -1,0 +1,6 @@
+Exception: /workspace/nvdriver-windows/tools/validate_all.ps1:42
+Line |
+  42 |  … sCompile) { throw "Linux requires explicit -CrossCompile. Windows hos …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Linux requires explicit -CrossCompile. Windows host validation remains
+     | separate.

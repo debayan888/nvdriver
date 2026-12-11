@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "trace_cases": 768,
+  "negative_trace_checks": 2,
+  "timed_out_cases": 272,
+  "scope": "actual public s_dmaPollCondFunc/s_dmaPoll_GA102/s_dmaTransfer_GA102 with mocked register/time boundary; geometry mapped explicitly by host harness; no reset/CPU launch/Windows/GPU execution",
+  "reference_sha256": {
+    "src/nvidia/src/kernel/gpu/gsp/arch/ampere/kernel_gsp_falcon_ga102.c": "438475900aa56285884b0c4c8dba5aa4a44343d14e0e0541ad63052fc36e3e41",
+    "src/common/inc/swref/published/ampere/ga102/dev_falcon_v4.h": "42cfc2cfae62b2c2652b3c9d630ef5085e03016dd8ed7dcd30179964aca224ce",
+    "src/common/sdk/nvidia/inc/nvmisc.h": "1b46353081c7fb65584edb0c9af8b54864107096d93b3ab1e9f0b5eac813f850",
+    "src/common/sdk/nvidia/inc/nvtypes.h": "7da84bb46a862e98bcbf517d0d16a477f11286d74202bb2b3f14c17fba71027e"
+  },
+  "source_sha256": {
+    "src/nvidia/src/gpu/falcon_dma.rs": "4cc619c5994b047c3841ea41e20b1880425a5036a50a5ea5484cad57c6dd266a",
+    "src/nvidia/src/gpu/fwsec.rs": "e769868b8f31aabd1f893affc14020072de87fa8557fdc0e08f729ede3ab1cac",
+    "src/nvidia/tests/falcon_dma.rs": "e731ad2d7c42dc486916e0203cc51ed3676af368ce2f2800a77974093a16832f",
+    "tools/falcon_dma_reference.rs": "baaa57f7ef34e68a91b778c681e5d5a22c687cac66b66478d3695fc82c700e91",
+    "tools/check_falcon_dma.py": "03594814a20bb681829f2da90f854b185ba963aa88b66365bcad70afdf220d20"
+  }
+}
