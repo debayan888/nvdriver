@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "host_session_tests": 5,
+  "dma_allocation_failure_positions": 11,
+  "negative_regression_checks": 1,
+  "scope": "actual kernel GSP session and DMA wrapper; mocked NT allocation, firmware and MMIO; no Windows/GPU execution or live teardown proof",
+  "source_sha256": {
+    "kernel-wddm/src/gsp_session.rs": "68da7c579a1a6c8ecc5ae1abbb9065a7d43260fa42ed6d0cf7ed6626d446dd51",
+    "kernel-wddm/src/dma.rs": "637e8a507b69107673c3f9c36c4c53fab24bacd3a2e63bcdc0f7386b3657f710",
+    "kernel-wddm/src/nt.rs": "992282fff78886085b2eea0d21b57014eecf12256a02b778f3b03f15d8e4f09b",
+    "src/nvidia/src/gpu/gsp_live.rs": "6d4fdce9ddbbe067ee56d036e38e970c14b6a74ff1123a8b2a1e7af2a6d6c367",
+    "src/nvidia/src/gpu/ga10x_gsp.rs": "c1e5199eabb5dba5113597f6619f32fb200ce1d9d5b181c878b534a4156fb6ec",
+    "src/nvidia/src/gpu/gsp_transport.rs": "8f42a522474c56010cf6812fc8084e6b678278ca5023f6014ba8219f4665da83",
+    "tools/gsp_session_boundary_tests.rs": "94d4aa92c36ec62b95e359b80edc7f7e9227f04cec8c7d9596909800e001e892",
+    "src/nvidia/tests/support/gsp_elf.rs": "9a3617b53ed78237c227e56c8d52c317d54553f1b305653636a2323f33285502"
+  }
+}

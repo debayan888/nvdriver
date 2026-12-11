@@ -1,0 +1,7 @@
+[GATE] 3/6 workspace and Windows-target kernel Clippy
+    Checking nv-win-core v0.1.0 (/workspace/nvdriver-publish/windows/src/nvidia)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.79s
+    Checking nv-win-abi v0.1.0 (/workspace/nvdriver-publish/windows/src/common/abi)
+   Compiling nvdriver-wddm v0.1.0 (/workspace/nvdriver-publish/windows/kernel-wddm)
+    Checking nv-win-core v0.1.0 (/workspace/nvdriver-publish/windows/src/nvidia)
+    Finished `release` profile [optimized] target(s) in 1.29s

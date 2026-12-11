@@ -10,6 +10,8 @@ use nv_win_abi::{NtStatus, NvStatus};
 use nv_win_core::gpu::ada_artifacts::AdaArtifactPlan;
 use nv_win_core::gpu::ada_wpr::{FramebufferInputs, SysmemBuffers};
 use nv_win_core::gpu::falcon_dma::HsDmaPlan;
+use nv_win_core::gpu::falcon_hs::HsLaunchPlan;
+use nv_win_core::gpu::falcon_reset::AdaFalcon;
 use nv_win_core::gpu::fwsec::HsUcode;
 use nv_win_core::gpu::gsp_boot::PageRun;
 use nv_win_core::gpu::gsp_payload::{PayloadBuffer, PayloadSink, CRASH_REPORT_BYTES};
@@ -51,6 +53,17 @@ struct State {
 /// Successful return means prepared CPU bytes, not authenticated/running firmware.
 pub struct AdaPreparedMemory {
     state: *mut State,
+}
+/// Retains the owning allocation borrow for a prepared SEC2 launch plan. This
+/// is not an authentication/quiescence certificate; hardware is not accessed.
+pub struct PreparedHsLease<'a> {
+    _owner: &'a AdaPreparedMemory,
+    plan: HsLaunchPlan,
+}
+impl PreparedHsLease<'_> {
+    pub fn plan(&self) -> &HsLaunchPlan {
+        &self.plan
+    }
 }
 impl AdaPreparedMemory {
     /// # Safety
@@ -167,7 +180,7 @@ impl AdaPreparedMemory {
             PreparedHs::BooterUnload,
             PreparedHs::Scrubber,
         ] {
-            owner.hs_dma_plan(role)?;
+            owner.hs_launch_lease(role)?;
         }
         Ok(owner)
     }
@@ -287,6 +300,32 @@ impl AdaPreparedMemory {
     /// Returned addresses do not extend ownership: preserve this allocation and
     /// establish publication/coherency/quiescence before any later native DMA.
     pub fn hs_dma_plan(&self, role: PreparedHs) -> Result<HsDmaPlan, NtStatus> {
+        let (buffer, descriptor) = self.hs_view(role)?;
+        let mut run = [PageRun::new(0, 0)];
+        if buffer.page_runs(&mut run)? != 1 {
+            return Err(NtStatus::UNSUCCESSFUL);
+        }
+        HsDmaPlan::new(descriptor, run[0].dma, buffer.len()).map_err(NtStatus::from_nv_status)
+    }
+    /// Binds the plan to this allocation and its retained descriptor. The three
+    /// supported roles run on SEC2; reject other/ambiguous engine profiles.
+    /// Keep the lease/image alive, publish coherent bytes and establish reset
+    /// before staging. Never free backing after partial DMA/CPU failure until
+    /// hardware quiescence is independently proven. Native execution is disabled.
+    pub fn hs_launch_lease(&self, role: PreparedHs) -> Result<PreparedHsLease<'_>, NtStatus> {
+        let (buffer, descriptor) = self.hs_view(role)?;
+        if descriptor.engine_id != 1 {
+            return Err(NtStatus::NOT_SUPPORTED);
+        }
+        let mut run = [PageRun::new(0, 0)];
+        if buffer.page_runs(&mut run)? != 1 {
+            return Err(NtStatus::UNSUCCESSFUL);
+        }
+        let plan = HsLaunchPlan::new(AdaFalcon::Sec2, descriptor, run[0].dma, buffer.len())
+            .map_err(NtStatus::from_nv_status)?;
+        Ok(PreparedHsLease { _owner: self, plan })
+    }
+    fn hs_view(&self, role: PreparedHs) -> Result<(&WddmMemory, &HsUcode), NtStatus> {
         if self.state.is_null() {
             return Err(NtStatus::INVALID_PARAMETER);
         }
@@ -295,11 +334,7 @@ impl AdaPreparedMemory {
         let buffer = state.buffers[PreparedBuffer::BooterLoad as usize + index]
             .as_ref()
             .ok_or(NtStatus::UNSUCCESSFUL)?;
-        let mut run = [PageRun::new(0, 0)];
-        if buffer.page_runs(&mut run)? != 1 {
-            return Err(NtStatus::UNSUCCESSFUL);
-        }
-        HsDmaPlan::new(&state.hs[index], run[0].dma, buffer.len()).map_err(NtStatus::from_nv_status)
+        Ok((buffer, &state.hs[index]))
     }
 
     pub fn normal_boot_argument(&self) -> u64 {

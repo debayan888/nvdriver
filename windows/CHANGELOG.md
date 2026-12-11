@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.16 development checkpoint — 2026-12-11
+
+Adds offline HS launch implementation; it is not a bootable driver release.
+
+- Implemented checked FBIF/coherent-transfer, PKC, BOOTVEC/mailbox and CPU alias
+  start/halt ordering in the safe core. Successful staging returns a single-use
+  token; transport/clock failures stop immediately with phase/status diagnostics.
+- Bound prepared-image launch plans to owner borrows and actual ADLs; reject
+  unsupported SEC2 profiles and signatures outside loaded DMEM before GPU I/O.
+- Passed ten new core tests, 432 compiled public-helper traces (304 timeouts),
+  21 constant checks, two negative regressions, four lifetime compile-fail checks
+  and engine/signature failure cleanup tests. Three external production HS
+  records pass geometry/profile checks without firmware execution.
+- Passed the six-step Linux cross-build gate: 120 workspace tests, both Clippy
+  passes and PE hygiene. The retained-method probe covers 21 exports with a
+  616-byte maximum detected frame. Total native-boundary host tests: 44.
+- Native startup and its restricted MMIO allowlist remain unchanged. No kernel/
+  GPU boot, color, CUDA, thermal, recovery or performance result is claimed.
+
 ## 0.15.2 development checkpoint — 2026-12-11
 
 This is offline-verified development source for the Windows companion. It is not
@@ -16,8 +35,8 @@ display/colors, CUDA, thermal behavior and performance comparisons remain unrun.
 - Added five native host tests, 100,030 exact integer conversions, two negative
   regression checks, selected timer ABI/layout and register-order compiler checks.
 - Made the six-step PowerShell offline gate explicitly support Linux cross-builds;
-  added kernel Clippy, source-hashed results and audit-before-staging. Native
-  Windows-host and Windows-kernel execution remain separate, unrun evidence.
+  added kernel Clippy, source-hashed results and audit-before-staging. Windows-host
+  compilation remains separate from unrun Windows-kernel execution.
 - Windows-host CI passed the offline build and all seven host-mock suites at
   commit `0a65693a`; [run evidence](https://github.com/debayan888/nvdriver/actions/runs/48725827700). No driver/GPU was loaded.
 - Added boot acceptance/recovery planning and developer/provenance documentation.

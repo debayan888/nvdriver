@@ -1,0 +1,74 @@
+{
+  "passed": true,
+  "synthetic_booter_parse_comparisons": 29312,
+  "synthetic_signature_selections": 1296,
+  "synthetic_prepared_image_comparisons": 837,
+  "synthetic_riscv_image_comparisons": 36,
+  "external_production_artifacts": 4,
+  "external_hs_geometry_profiles": 3,
+  "public_c_layout_facts": 50,
+  "rust_prefix_constants": 4,
+  "reference_header_sha256": {
+    "/workspace/nvdriver-reference/ogkm/src/nvidia/arch/nvalloc/common/inc/rmRiscvUcode.h": "8961731a927c6cea66b4753e45a0a78e39974bc51d999ef9ddabe670cec95457",
+    "/workspace/nvdriver-reference/nouveau/fw.h": "29524e3b1586a674924d5019a2f694b5eb47737032e75c91b4ba2c443cf5e27a",
+    "/workspace/nvdriver-reference/nouveau/hs.h": "d9d2e5d09de9af6f943a9a7a997a571585c63285a2cc7e43c77c8c41b2449580"
+  },
+  "external_artifact_metadata": [
+    {
+      "role": "BooterLoadUcode",
+      "family": "AD102",
+      "wrapper_bytes": 58488,
+      "wrapper_sha256": "ec5bcd117e18166c1f5e0336b62239457d9048e68b7e8d8a93ea628394724bc5",
+      "image_bytes": 57600,
+      "production_signature_bytes": 768
+    },
+    {
+      "role": "BooterUnloadUcode",
+      "family": "AD102",
+      "wrapper_bytes": 42872,
+      "wrapper_sha256": "0745087776b7548ee44c213e1266a6dd8fe4166151eb9f2ddfee14f4f4e8ecf0",
+      "image_bytes": 41984,
+      "production_signature_bytes": 768
+    },
+    {
+      "role": "BINDATA_LABEL_UCODE_IMAGE_PROD",
+      "family": "AD102",
+      "bytes": 36864,
+      "sha256": "45d6335a8185d6ff13e8d1484cea73f68d3d13aa1c19dc080ed1c3482dd5bac0"
+    },
+    {
+      "role": "BINDATA_LABEL_UCODE_DESC_PROD",
+      "family": "AD102",
+      "bytes": 84,
+      "sha256": "83f8f3f1f5f9496e0ea8fc7103c2beb64d0b6de2f5ffe725f13514de5a95fa42"
+    },
+    {
+      "role": "SecurescrubUcode",
+      "family": "AD10X",
+      "wrapper_bytes": 8312,
+      "wrapper_sha256": "c397358e5c4258dab070966589c7b172eb00771fd15d0bb74b8e22f327c1909b",
+      "image_bytes": 7424,
+      "production_signature_bytes": 768
+    }
+  ],
+  "external_generated_source_sha256": {
+    "src/nvidia/generated/g_bindata_kgspGetBinArchiveBooterLoadUcode_AD102.c": "af281e75205e0fcf06000baa0c347c1560a681e44f19950b37b9d43477d8bdaa",
+    "src/nvidia/generated/g_bindata_kgspGetBinArchiveBooterUnloadUcode_AD102.c": "2a6177e9c688368732803b42005837324c1931c141534527822343981eba0153",
+    "src/nvidia/generated/g_bindata_kgspGetBinArchiveGspRmBoot_AD102.c": "0145ac39c23ec9ab35d5a7eb84dae79aadfe35e817412ec697e967f0a4fd9531",
+    "src/nvidia/generated/g_bindata_ksec2GetBinArchiveSecurescrubUcode_AD10X.c": "14e971bd02f4041c9784a3d12f87d1638cccb815d27182570508b5ea0416820b"
+  },
+  "linux_head": "5879d3b33b13a10df22b403927027ca7c19111af",
+  "linux_source_sha256": "c1aed05dd3c83b2d337dd952b18b72ec370fe4d109ccf418adbbe4c8561e9996",
+  "source_sha256": {
+    "src/nvidia/src/gpu.rs": "99b9b992342a6ad9cae5af3dba55bc684e286171718f840031bf899faff4e7c2",
+    "src/nvidia/src/gpu/boot_artifacts.rs": "69707de7dd714efc149441e771c7b8f65119b0d000e94897294fd5bab72d7321",
+    "src/nvidia/src/gpu/fwsec.rs": "e769868b8f31aabd1f893affc14020072de87fa8557fdc0e08f729ede3ab1cac",
+    "src/nvidia/src/gpu/falcon_hs.rs": "7cec7c3014bb98f4f743f5ba07fa4cd292e3240d1d98d52f1487b1ff664749bd",
+    "src/nvidia/src/gpu/falcon_dma.rs": "4cc619c5994b047c3841ea41e20b1880425a5036a50a5ea5484cad57c6dd266a",
+    "src/nvidia/tests/boot_artifact_preparation.rs": "c795821e09edb0eef9e5d7fbefd3a4f378678159fcf74d8ee767a84ee9efd33d",
+    "src/nvidia/tests/support/boot_artifacts.rs": "2fa83434cb34fdc84c25eb4cb8d14baccf1773d3ed5c130df38ed94d5c065618",
+    "tools/boot_artifacts_linux_parity.rs": "7d9e079c7bae1ba17f6edfaad750337104f38eb6592e6a02c56eabc26e36c7d5",
+    "tools/check_boot_artifacts.py": "5d41ac4a7876d1c9c703f5167c2e2275c70aa272fc852535202db65c7ed2f4b8"
+  },
+  "firmware_execution": "unrun; formats/prepared bytes only"
+}

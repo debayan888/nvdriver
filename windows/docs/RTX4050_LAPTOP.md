@@ -35,7 +35,7 @@ These entries establish identification, not functioning hardware support.
 signature selection and an offline V3 command-image preparation API. It performs
 no MMIO or firmware execution. See [the evidence report](../analysis/fwsec-port.md).
 
-Current-instance validation: 110 Rust tests passed (44 unit tests and 66
+Current-instance validation: 120 Rust tests passed (44 unit tests and 76
 integration tests), 7 PE-gate self-tests passed, workspace/kernel formatting and
 workspace and separate Windows-target kernel Clippy passed with warnings as errors. The unsigned image is 76,288 bytes; its PE audit reports
 30 `ntoskrnl.exe` imports, a largest stack frame of 920 bytes and zero forbidden
@@ -94,7 +94,7 @@ Provisioning, compatibility and native boot remain incomplete; see
 [the artifact-loading audit](../analysis/ada-artifact-loading.md).
 The modern WDDM boundary now captures callbacks from the original negotiated OS
 interface: ten host tests, three negative checks and 89 selected compiler facts
-pass. The nine-buffer Ada CPU preparation owner has four additional tests,
+pass. The nine-buffer Ada CPU preparation owner has five tests,
 including 27 acquisition failures with retry, two private allocation failures,
 exact byte checks and invalid-geometry rollback. A compile-only PE retaining these
 methods passes hygiene with a largest detected frame of 616 bytes. No firmware
@@ -110,7 +110,7 @@ The subsequent Ada reset path has ten host core tests, 34 I/O/time failure
 cutpoints, 18 compiled register facts and 480 public-HAL traces. Forty traces
 verify the deliberate stricter core-switch timeout result. Stalled clocks and
 blocked BCR reads cannot become successful reset results. The retained-method
-probe now covers 16 exports; no native reset or launch was enabled. See
+probe at that checkpoint covers 16 exports; no native reset or launch was enabled. See
 [the reset audit](../analysis/falcon-reset.md).
 The restricted native adapter now has five additional host tests, 100,030 exact
 integer timing conversions and two negative checks. Actual WDK x64 compilation
@@ -173,6 +173,14 @@ firmware sequencing or WDDM handlers. The available Windows notes primarily
 describe GB202; no AD107 reference binaries, REA service, Windows VM or physical
 RTX 4050 are attached here. Register sequences must not be invented to fill this
 gap. The Linux driver cannot be mechanically relinked into a Windows miniport.
+
+The 0.16 safe-core HS sequence now passes ten additional core tests, 432 compiled
+public-helper traces (304 timeouts), 21 constant checks and two negative probes.
+Native prepared-image leases check SEC2 profiles/loaded-signature placement;
+four compile-fail checks enforce normal Rust ownership and single-use staging.
+The compile-only retained-method PE now covers 21 exports. No startup call or
+native CPU-start permission was enabled. A halt does not prove authentication or
+GSP readiness; see [the HS audit](../analysis/falcon-hs.md).
 
 ## Next evidence and release gates
 

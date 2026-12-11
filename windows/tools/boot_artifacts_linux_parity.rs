@@ -37,6 +37,21 @@ fn prepared(blob: &[u8], fuse: u32) -> bool {
     }
 }
 
+fn hs_geometry(blob: &[u8]) {
+    let layout = port::parse_booter(blob).unwrap();
+    assert_eq!(
+        layout.ucode.engine_id, 1,
+        "current public Booter/scrubber SEC2 profile"
+    );
+    assert!(windows_port::gpu::falcon_hs::HsLaunchPlan::new(
+        windows_port::gpu::falcon_reset::AdaFalcon::Sec2,
+        &layout.ucode,
+        0x12_3400_0000,
+        layout.ucode.image_len as usize
+    )
+    .is_ok());
+}
+
 fn riscv(blob: &[u8]) {
     let (expected, code, data, manifest) = reference::parse_riscv_bootloader(blob).unwrap();
     let plan = port::RiscvBootImage::from_wrapper(blob).unwrap();
@@ -102,10 +117,13 @@ fn main() {
     let arguments = std::env::args().skip(1).collect::<Vec<_>>();
     assert!(arguments.is_empty() || arguments.len() == 4 || arguments.len() == 5);
     let mut external = 0;
+    let mut hs_plans = 0;
     if arguments.len() >= 4 {
         for path in &arguments[..2] {
             let blob = std::fs::read(path).unwrap();
             compare(&blob);
+            hs_geometry(&blob);
+            hs_plans += 1;
             for fuse in [0, 1] {
                 assert!(prepared(&blob, fuse));
             }
@@ -126,6 +144,8 @@ fn main() {
         if arguments.len() == 5 {
             let scrubber = std::fs::read(&arguments[4]).unwrap();
             compare(&scrubber);
+            hs_geometry(&scrubber);
+            hs_plans += 1;
             assert!(prepared(&scrubber, 0));
             for fuse in [1, 2, u32::MAX] {
                 prepared(&scrubber, fuse);
@@ -133,5 +153,5 @@ fn main() {
             external += 1;
         }
     }
-    println!("{{\"passed\":true,\"synthetic_booter_parse_comparisons\":{parses},\"synthetic_signature_selections\":{selections},\"synthetic_prepared_image_comparisons\":{copies},\"synthetic_riscv_image_comparisons\":{riscv_cases},\"external_production_artifacts\":{external}}}");
+    println!("{{\"passed\":true,\"synthetic_booter_parse_comparisons\":{parses},\"synthetic_signature_selections\":{selections},\"synthetic_prepared_image_comparisons\":{copies},\"synthetic_riscv_image_comparisons\":{riscv_cases},\"external_production_artifacts\":{external},\"external_hs_geometry_profiles\":{hs_plans}}}");
 }

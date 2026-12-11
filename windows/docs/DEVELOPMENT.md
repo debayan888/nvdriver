@@ -42,6 +42,8 @@ python3 tools/check_wddm_memory.py
 python3 tools/check_ada_preparation.py
 python3 tools/check_falcon_io.py
 python3 tools/check_wddm_memory_codegen.py
+# Requires the pinned external public source; never executes firmware.
+python3 tools/check_falcon_hs.py --open-gpu-root /path/to/ogkm
 ```
 
 These execute actual modules with host RAM/NT mocks or compile-only PE shims;
@@ -51,8 +53,10 @@ are command-line inputs, not files to copy into the repository. No check may be
 marked passed when skipped, stale, or blocked. Source bundle packaging rejects
 stale source-hashed reports and excludes driver/reference binaries.
 
-Before native integration, implement and verify the full lifecycle/time/IRQL,
-FBIF/coherency/BROM/CPU-start/halt, VBIOS/FWSEC, GSP and WDDM paths. Follow
+The safe HS helper is covered by compiled public-source traces and native image
+leases; see [its audit](../analysis/falcon-hs.md). Before native integration,
+implement and verify the full lifecycle/time/IRQL, coherent publication,
+role-specific authentication, quiescence/recovery, VBIOS/FWSEC, GSP and WDDM paths. Follow
 BOOT_AND_RECOVERY.md for actual candidate acceptance. Test-signing/debug setup
 belongs in isolated Windows test environments; changes to a laptop's security or
 power state require specific user authorization. No live test was run here.

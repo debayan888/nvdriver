@@ -1,0 +1,57 @@
+     Locking 2 packages to highest Rust 1.100.1 compatible versions
+   Compiling nv-win-abi v0.1.0 (/workspace/nvdriver-windows/src/common/abi)
+   Compiling nv-win-core v0.1.0 (/workspace/nvdriver-windows/src/nvidia)
+   Compiling nvwin-session-boundary v0.0.0 (/tmp/nvwin-session-boundary-qotvjgvh)
+warning: multiple associated items are never used
+   --> /workspace/nvdriver-windows/kernel-wddm/src/dma.rs:40:19
+    |
+ 27 | impl DmaAllocation {
+    | ------------------ associated items in this implementation
+...
+ 40 |     pub unsafe fn alloc_uncached(size: usize, max_phys: u64) -> Option<Self> {
+    |                   ^^^^^^^^^^^^^^
+...
+ 48 |     pub unsafe fn alloc_write_combined(size: usize, max_phys: u64) -> Option<Self> {
+    |                   ^^^^^^^^^^^^^^^^^^^^
+...
+ 89 |     pub const fn size(&self) -> usize {
+    |                  ^^^^
+...
+ 94 |     pub const fn as_ptr(&self) -> *const u8 {
+    |                  ^^^^^^
+...
+ 99 |     pub const fn as_mut_ptr(&mut self) -> *mut u8 {
+    |                  ^^^^^^^^^^
+...
+105 |     pub const fn as_page_run(&self) -> PageRun {
+    |                  ^^^^^^^^^^^
+...
+114 |     pub unsafe fn as_bytes(&self) -> &[u8] {
+    |                   ^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `dispatch_escape` is never used
+   --> /workspace/nvdriver-windows/kernel-wddm/src/gsp_session.rs:321:19
+    |
+ 74 | impl GspRuntimeSession {
+    | ---------------------- method in this implementation
+...
+321 |     pub unsafe fn dispatch_escape(
+    |                   ^^^^^^^^^^^^^^^
+
+warning: `nvwin-session-boundary` (lib test) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.73s
+     Running unittests src/lib.rs (/tmp/nvwin-session-boundary-qotvjgvh/target/debug/build/nvwin-session-boundary/804e5193007cf824/out/nvwin_session_boundary-804e5193007cf824)
+
+running 5 tests
+test tests::ada_and_other_unsupported_inputs_do_not_touch_firmware_dma_or_mmio ... ok
+test tests::every_dma_allocation_failure_unwinds_the_acquired_prefix_and_allows_retry ... ok
+test tests::missing_and_incompatible_containers_fail_before_dma_and_allow_retry ... ok
+test tests::mmio_probe_failure_is_propagated_before_firmware_or_dma_acquisition ... ok
+test tests::session_pool_failure_and_null_destroy_do_not_acquire_resources ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+PASS: restoring the discarded MMIO error is detected by the actual session test
+PASS: actual session error/cleanup paths, all eleven DMA failure positions; host mocks only

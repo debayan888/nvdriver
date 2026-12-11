@@ -8,6 +8,7 @@ pub mod boot_artifacts;
 pub mod chip_arch;
 pub mod display;
 pub mod falcon_dma;
+pub mod falcon_hs;
 pub mod falcon_reset;
 pub mod fan_cooler;
 pub mod fsp;

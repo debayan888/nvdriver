@@ -4,6 +4,11 @@ The v0.13 follow-up additionally retains HS descriptors and derives checked DMA
 plans from actual owned buffers; see [the DMA audit](falcon-dma.md). The numbers
 below describe the v0.12.1 checkpoint.
 
+The v0.16 follow-up adds allocation-borrowing HS launch leases and rejects
+unsupported SEC2 engine profiles or signatures outside loaded DMEM. Five native
+host tests and four lifetime compile-fail checks pass; see [the HS audit](falcon-hs.md).
+Native execution remains disabled.
+
 The v0.12.1 checkpoint connects the previously separate WDDM memory boundary and
 Ada artifact/handoff serializers. It prepares CPU bytes only. It does not execute
 firmware, program GPU registers, establish readiness, expose graphics/CUDA or

@@ -31,11 +31,14 @@ NVIDIA bases. Historical upstream wave reports are not current release evidence.
   buffers, retained HS descriptors and checked transfer geometry.
 - Bounded Ada Falcon DMA/reset/core selection, including explicit stricter error
   handling, compiled public-source comparisons and negative regression probes.
+- Checked HS staging/start/halt in the safe core, with a single-use staged token,
+  prepared-image ownership leases and engine/signature preflight. Native execution
+  remains disabled; halt alone does not establish authentication or readiness.
 - Restricted native I/O/clock adapter with cancellation and session budgets. Its
   allowlist excludes voltage, power, clock-control and CPU-start registers. It is
   not connected to startup and does not prove hardware presence or safe execution.
 
-See the [native I/O audit](analysis/native-falcon-io.md),
+See the [HS launch audit](analysis/falcon-hs.md), [native I/O audit](analysis/native-falcon-io.md),
 [reset audit](analysis/falcon-reset.md), [DMA audit](analysis/falcon-dma.md) and
 [WDK audit](analysis/wdk-abi-audit.md) for evidence and limits.
 
@@ -64,7 +67,7 @@ It writes source-hashed results and refuses implicit native mode on Linux.
 and external-reference checks. Compile-only retained-method probes cover code the
 unfinished resident link would omit; none is executed as a driver.
 
-Current Linux-hosted evidence: **110 workspace tests**, **43 native-boundary host
+Current Linux-hosted evidence: **120 workspace tests**, **44 native-boundary host
 tests**, selected WDK ABI checks, **100,030 timing conversions**, source-reference
 traces, six offline gates and retained-method PE checks pass. These are offline
 results. Native Windows/kernel/GPU execution, display/color, voltage/power/thermal

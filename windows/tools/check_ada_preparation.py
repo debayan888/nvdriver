@@ -31,16 +31,44 @@ def main()->int:
             module+=f'#[path={json.dumps(str(ROOT/"kernel-wddm/src"/file))}] mod {name};\n'
         harness=(ROOT/'tools/ada_preparation_boundary_tests.rs').read_text();(temp/'src/lib.rs').write_text(module+harness)
         subprocess.run(['cargo','+1.100.1','test','--offline','--manifest-path',str(temp/'Cargo.toml'),'--lib','--','--test-threads=1'],cwd=ROOT,check=True)
+        # Type-check the actual APIs: lifetimes must prohibit premature release,
+        # duplicate CPU start and competing mutable I/O while a token is live.
+        snippets = [
+            ('owner_close', 'E0502',
+             'fn lifetime_probe(owner:&mut AdaPreparedMemory){let lease=owner.hs_launch_lease(PreparedHs::BooterLoad).unwrap();unsafe{owner.close()};std::hint::black_box(lease.plan());}',
+             'fn lifetime_probe(owner:&mut AdaPreparedMemory){let lease=owner.hs_launch_lease(PreparedHs::BooterLoad).unwrap();std::hint::black_box(lease.plan());unsafe{owner.close()};}'),
+            ('owner_drop', 'E0505',
+             'fn lifetime_probe(owner:AdaPreparedMemory){let lease=owner.hs_launch_lease(PreparedHs::BooterLoad).unwrap();drop(owner);std::hint::black_box(lease.plan());}',
+             'fn lifetime_probe(owner:AdaPreparedMemory){let lease=owner.hs_launch_lease(PreparedHs::BooterLoad).unwrap();std::hint::black_box(lease.plan());drop(owner);}'),
+            ('single_start', 'E0382',
+             "fn lifetime_probe<H:nv_win_core::gpu::falcon_reset::FalconResetIo>(token:nv_win_core::gpu::falcon_hs::StagedHs<'_ ,H>){let _=token.start_and_wait();let _=token.start_and_wait();}",
+             "fn lifetime_probe<H:nv_win_core::gpu::falcon_reset::FalconResetIo>(token:nv_win_core::gpu::falcon_hs::StagedHs<'_ ,H>){let _=token.start_and_wait();}"),
+            ('exclusive_io', 'E0499',
+             'fn lifetime_probe<H:nv_win_core::gpu::falcon_reset::FalconResetIo>(plan:&nv_win_core::gpu::falcon_hs::HsLaunchPlan,io:&mut H,limits:nv_win_core::gpu::falcon_hs::HsLimits){let token=plan.stage(io,Default::default(),limits).unwrap();let _=io.now_us();let _=token.start_and_wait();}',
+             'fn lifetime_probe<H:nv_win_core::gpu::falcon_reset::FalconResetIo>(plan:&nv_win_core::gpu::falcon_hs::HsLaunchPlan,io:&mut H,limits:nv_win_core::gpu::falcon_hs::HsLimits){let token=plan.stage(io,Default::default(),limits).unwrap();let _=token.start_and_wait();let _=io.now_us();}'),
+        ]
+        for name, expected, rejected, accepted in snippets:
+            for bad, snippet in ((False, accepted), (True, rejected)):
+                (temp/'src/lib.rs').write_text(module+harness+'\n'+snippet)
+                result=subprocess.run(['cargo','+1.100.1','check','--offline','--manifest-path',str(temp/'Cargo.toml'),'--lib','--message-format=json'],cwd=ROOT,capture_output=True,text=True)
+                errors=[]
+                for line in result.stdout.splitlines():
+                    message=json.loads(line)
+                    if message.get('reason')=='compiler-message' and message['message']['level']=='error':
+                        errors.append((message['message'].get('code') or {}).get('code'))
+                if (not bad and result.returncode) or (bad and (result.returncode==0 or errors!=[expected])):
+                    raise RuntimeError(f'{name} lifetime check failed: expected {expected if bad else "success"}, got {errors}\n{result.stderr}')
+
     names=['kernel-wddm/src/ada_preparation.rs','kernel-wddm/src/wddm_memory.rs','kernel-wddm/src/wddm_interface.rs','kernel-wddm/src/lib.rs','kernel-wddm/src/nt.rs',
-        'src/nvidia/src/gpu/falcon_dma.rs','src/nvidia/src/gpu/ada_artifacts.rs','src/nvidia/src/gpu/ada_wpr.rs','src/nvidia/src/gpu/boot_artifacts.rs','src/nvidia/src/gpu/fwsec.rs',
+        'src/nvidia/src/gpu/falcon_hs.rs','src/nvidia/src/gpu/falcon_dma.rs','src/nvidia/src/gpu/ada_artifacts.rs','src/nvidia/src/gpu/ada_wpr.rs','src/nvidia/src/gpu/boot_artifacts.rs','src/nvidia/src/gpu/fwsec.rs',
         'src/nvidia/src/gpu/gsp_boot.rs','src/nvidia/src/gpu/gsp_payload.rs','src/nvidia/src/gpu/gsp_image.rs',
         'src/nvidia/tests/support/ada_artifacts.rs','src/nvidia/tests/support/boot_artifacts.rs','src/nvidia/tests/support/gsp_elf.rs',
         'tools/ada_preparation_boundary_tests.rs','tools/check_ada_preparation.py']
-    report={'passed':True,'host_preparation_tests':4,'object_acquisition_failure_paths':27,'private_allocation_failure_paths':2,
+    report={'passed':True,'host_preparation_tests':5,'object_acquisition_failure_paths':27,'private_allocation_failure_paths':2,'compile_fail_lifetime_checks':4,
         'scope':'actual native preparation, binding and WDDM allocation modules; mocked NT pool/Dxgkrnl and generated records only; no Windows/GPU execution',
         'source_sha256':{name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in names}}
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(report,indent=2)+'\n')
-    print('PASS: exact nine-buffer bytes/addresses; 27 object and 2 private-allocation failures; budget, aliases and overflow rollback; host mocks only')
+    print('PASS: exact nine-buffer bytes/addresses; 27 object and 2 private-allocation failures; budget, aliases, engine/signature preflight and overflow rollback; host mocks only')
     return 0
 
 

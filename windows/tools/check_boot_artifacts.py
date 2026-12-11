@@ -203,7 +203,7 @@ def main() -> int:
     report["external_generated_source_sha256"] = {str(path.relative_to(ogkm)): digest(path) for path in sources}
     report["linux_head"] = subprocess.check_output(["git", "-C", str(linux), "rev-parse", "HEAD"], text=True).strip()
     report["linux_source_sha256"] = digest(linux / "src/nvidia/src/gpu/ga10x_gsp.rs")
-    report["source_sha256"] = {name: digest(ROOT / name) for name in ("src/nvidia/src/gpu.rs", "src/nvidia/src/gpu/boot_artifacts.rs", "src/nvidia/src/gpu/fwsec.rs", "src/nvidia/tests/boot_artifact_preparation.rs", "src/nvidia/tests/support/boot_artifacts.rs", "tools/boot_artifacts_linux_parity.rs", "tools/check_boot_artifacts.py")}
+    report["source_sha256"] = {name: digest(ROOT / name) for name in ("src/nvidia/src/gpu.rs", "src/nvidia/src/gpu/boot_artifacts.rs", "src/nvidia/src/gpu/fwsec.rs", "src/nvidia/src/gpu/falcon_hs.rs", "src/nvidia/src/gpu/falcon_dma.rs", "src/nvidia/tests/boot_artifact_preparation.rs", "src/nvidia/tests/support/boot_artifacts.rs", "tools/boot_artifacts_linux_parity.rs", "tools/check_boot_artifacts.py")}
     report["firmware_execution"] = "unrun; formats/prepared bytes only"
     print(json.dumps(report, indent=2))
     return 0

@@ -4,103 +4,75 @@ Running engineering log for `nvdriver-windows` (latest status at the top). Updat
 
 ---
 
-## Current RTX 4050 Laptop development checkpoint
+## Current RTX 4050 Laptop development checkpoint — 0.16
 
-This checkpoint supersedes conflicting readiness claims in the historical wave
-entries below. Both RTX 4050 Laptop PCI IDs are admitted, but Ada live firmware
-initialization, display and CUDA are **not working**. Do not install the current
-unsigned kernel image on a laptop. No Windows/GPU execution was performed here.
+This supersedes readiness claims in the historical wave entries below. Both
+RTX 4050 Laptop PCI IDs are admitted, but Ada live firmware initialization,
+display/colors and CUDA are **not working**. No installable candidate exists.
+No driver/kernel/GPU execution, laptop thermal/power measurement, performance
+comparison or installation/rollback test has run. Keep the stock driver installed.
 
-The Linux-hosted pass corrected native WDDM startup failure propagation,
-callback slots, interrupt envelopes, argument layouts/calling convention,
-query IDs, MMIO alignment guards, DMA post-free views and complete ELF table
-bounds. The streaming boot-payload producer passes 240 Linux scenarios and 960
-buffer comparisons; it is not connected to native startup. See
-[the payload/DMA integration audit](analysis/gsp-payload-and-dma.md).
-Current evidence: 110 Rust workspace tests,
-forty-three actual PCI/DMA/session/firmware/modern-memory/preparation/native-I/O host tests, with targeted negative checks,
-366 selected native-header facts (including 62 NT layout facts), 60
-callback machine ABI shapes, four negative signature checks, seven PE self-tests
-and the inventory mock pass. The 76,288-byte AMD64 image links official WDK
-libraries and passes PE hygiene; SHA-256
-recorded in `target/wdk-validation/build-manifest.json`.
-Firmware lookup uses DriverDirectoryImage acquired during DriverEntry, with
-failure/unload cleanup and exact-read validation; see [the loader audit](analysis/firmware-loading.md).
-Booter signature/image and RISC-V descriptor/image preparation now pass five
-integration tests, 29,312 parse comparisons, 1,296 signature selections, 873
-prepared-image comparisons, 50 compiled public-header facts and external Ada
-production-artifact checks. No firmware was embedded or executed. The new
-helpers remain outside native startup; see [the Ada audit](analysis/ada-boot-artifacts.md).
-The subsequent WPR handoff plan binds artifact sizes and five independent sysmem
-allocations to explicit platform layout inputs. Six tests, 384 compiled public
-geometry comparisons, 256 Linux comparisons (explicit paging), 40 metadata
-layout facts and a full serializer pattern pass. It returns the normal Booter
-Load metadata-page address without executing it. The public source additionally
-records an Ada scrubber requirement; see [the handoff audit](analysis/ada-wpr-handoff.md).
-The native CPU bundle owner now loads five caller-selected leaf names under a
-shared budget, preserves role/status failures, derives signature-register offsets
-and composes parsed artifacts with handoff preparation. Five new core tests,
-thirteen total firmware/lifecycle host tests and two negative checks pass. The
-public production Ada scrubber also matches Linux preparation. No live boot was
-enabled; see [the bundle audit](analysis/ada-artifact-loading.md).
-The earlier DMA pass retains FWSEC V3 IMEMVirtBase and adds checked Falcon
-DMA plans/queue ordering. Seven new DMA tests and one virtual-base regression
-bring workspace coverage to 100. All 768 public-helper trace cases match, including
-272 timeouts; two negative changes are detected. Native preparation binds HS
-plans to retained descriptors and actual ADL addresses. The compile-only probe
-now retains 15 exports (16,896 bytes, largest frame 616); live startup still does
-not execute these stages. See [the DMA audit](analysis/falcon-dma.md).
-The reset pass adds bounded Ada GSP/SEC2 reset/core selection and phase/status
-failures. Ten tests cover both engines, 34 boundary failures, timing guards and
-blocked BCR reads. Of 480 compiled public-HAL traces, 440 match exactly and 40
-verify the intentional strict core-switch timeout policy. Eighteen compiled
-register facts and two negative changes pass. The compile-only probe retains
-16 exports (18,432 bytes, largest frame 616); native startup remains disconnected.
-See [the reset audit](analysis/falcon-reset.md). Workspace tests now total 110.
-The native adapter now restricts one mapped engine to reviewed reset/DMA
-registers, excluding voltage/power/clock/CPU-start controls, and checks latched
-cancellation, session/operation limits and monotonic integer QPC time. Five tests,
-100,030 conversions and two negative checks pass; timer ABI/layout and mapped-
-register barriers match complete WDK x64 compilation. The 18-export retained-
-method probe is 19,456 bytes (616-byte maximum frame, two NT/two HAL imports).
-Six PowerShell offline gates now pass in explicit Linux cross-build mode, with
-source-hashed scope/results. Windows-host CI now passes at commit `0a65693a` ([run](https://github.com/debayan888/nvdriver/actions/runs/48725827700));
-Windows kernel/GPU execution remains unrun.
-See [the native boundary audit](analysis/native-falcon-io.md) and
-[boot/recovery acceptance](docs/BOOT_AND_RECOVERY.md). No installable build exists.
-The modern memory boundary and original-interface capture now pass ten host tests,
-three negative regressions and 89 selected compiler facts (seven typed callbacks).
-Startup captures callbacks from the original OS buffer, separately from the cached
-160-byte prefix, but Ada still rejects unsupported live initialization. The new
-CPU preparation owner builds nine independent WDDM-backed buffers with an explicit
-budget, ADL logical addresses and cleanup/retry. Four tests cover exact bytes,
-27 object failures with same-state retry, two pool failures and geometry failures.
-A compile-only PE retains allocation, binding and preparation methods through
-18 exports: 19,456 bytes, two NT/two HAL imports, largest detected frame 616 bytes,
-no forbidden instructions. It is deleted without execution. See
-[the preparation audit](analysis/ada-preparation.md) and
-[the memory audit](analysis/wddm-memory-objects.md). Legacy allocation remains;
-this does not establish whole-driver IOMMU compatibility.
-The additional Windows-target kernel Clippy pass now passes with warnings
-as errors. Explicit callback conversion types and unsafe API contracts replace
-implicit/undocumented boundaries; these are caller obligations, not runtime proof.
-Current development source/evidence bundle: `target/rtx4050-development-source-v0.15.2.zip`.
-Preparation now propagates MMIO-probe failure, validates FMC before allocation
-and stops/unwinds at the first allocation failure. Five tests cover the actual
-session and all eleven allocation cutpoints; see [the session audit](analysis/gsp-session-boundary.md).
-See [the WDK audit](analysis/wdk-abi-audit.md) and
-[RTX 4050 release gaps](docs/RTX4050_LAPTOP.md). Evidence is in
-`target/wdk-validation/`. The management-only preflight archive can collect
-metadata while the stock driver remains installed.
+Current Linux-hosted evidence: **120 workspace tests**, **44 actual-module native
+boundary host tests**, both Clippy passes with warnings as errors, formatting,
+six offline gates and seven PE self-tests. Native boundary counts are PCI 3,
+legacy DMA 3, session 5, firmware/lifecycle 13, modern memory 10, preparation 5
+and restricted I/O 5. Selected WDK compiler facts and public-source comparisons
+are separate static/offline evidence, not hardware results.
+
+The 0.16 implementation adds safe-core HS FBIF/coherent DMA/PKC/BOOTVEC/mailbox/
+CPU alias start/halt sequencing. Ten core tests cover 42 boundary fault cutpoints.
+All 432 compiled public-helper traces match, including 304 timeouts; 21 constant
+checks and two negative regressions pass. Prepared-image leases retain the owner
+borrow and validate SEC2 engine/signature placement. Four compiler checks reject
+premature owner close/drop, repeated start and competing mutable I/O; the valid
+counterparts compile. Three external production HS records pass geometry/profile
+checks. No firmware bytes were copied into the repo or executed. See
+[the HS audit](analysis/falcon-hs.md).
+
+The resident unsigned AMD64 cross-build remains 76,288 bytes: 30 NT imports,
+maximum detected frame 920 bytes, no forbidden instructions. The compile-only
+method probe now retains 21 exports, including complete HS/lease sequencing:
+24,064 bytes, two NT/two HAL imports, maximum detected frame 616 bytes. The probe
+is deleted without execution. Source hashes and PE metrics are in
+`reports/ada-v0.16/`; hashes establish source identity, not runtime safety.
+
+The restricted native I/O allowlist is unchanged and excludes CPU-start, FBIF,
+PKC, mailbox, voltage/power and clock-control paths. No new sequence is called
+from StartDevice; Ada still returns unsupported. Reset completion, exclusive
+engine ownership, coherent publication and DMA quiescence before freeing backing
+remain caller obligations pending verified native orchestration. Halt is not
+proof of authentication, role success, GSP readiness or driver functionality.
+
+Previous foundation: selected native WDDM contract corrections; checked firmware
+lookup/exact reads and five-artifact budget ownership; boot payload/WPR serializers;
+modern memory objects/original OS-interface capture; nine-buffer preparation;
+bounded Falcon DMA/reset; monotonic QPC, checked MMIO and cancellation. Audits in
+analysis/ state the public-reference boundaries, stricter error policies and
+remaining gaps. Historical checkpoint reports remain retained with their scope.
+
+At the preceding `a031e023` head, [Windows-host CI](https://github.com/debayan888/nvdriver/actions/runs/48726706889)
+passed the native Windows-host six-step offline gate and seven host-mock suites.
+The 0.16 latest-head result must be recorded separately after publication. CI
+publishes logs/JSON only, not a driver binary. Windows-host compilation and host
+mocks do not constitute Windows kernel/GPU execution.
+
+Continue verified FWSEC/VBIOS/fuse/platform acquisition, release/artifact matching,
+scrubber/role results, GSP bootstrap, native lifecycle/quiescence/power and WDDM
+allocation/paging/scheduling/display/compute implementation. Existing handlers
+include incomplete model behavior. Signing, actual stock baseline captures and
+isolated WinDbg-attached GPU validation are required before a candidate handoff.
+See [RTX 4050 gaps](docs/RTX4050_LAPTOP.md), [developer checks](docs/DEVELOPMENT.md)
+and [boot/color/thermal/recovery acceptance](docs/BOOT_AND_RECOVERY.md). Never
+promise instantaneous rollback, perfect colors, zero damage risk or a speedup
+without the relevant device evidence. Physical bandwidth/fuse limits cannot be
+assumed unlockable; preserve electrical and thermal protections.
 
 Base commits: Windows `859a5fbadcbfa6f08ed01ec3811b67622f43e165`, Linux
-`5879d3b33b13a10df22b403927027ca7c19111af`. The companion is published on review branch
-`codex/ada-windows-bringup-v0.15`, [draft PR #1](https://github.com/debayan888/nvdriver/pull/1).
-Windows-host `tools/validate_all.ps1` and host-mock suites pass CI at `0a65693a`.
-Signing and isolated Windows kernel/GPU validation remain required before any
-driver-load handoff. The active publication worktree is
-`/workspace/nvdriver-publish/windows`; no merge was performed. Existing paging,
-allocation, scheduling and display handlers include incomplete model behavior.
+`5879d3b33b13a10df22b403927027ca7c19111af`; public OGKM
+`f6913565e860631c94879f463d0f3e0a7e7da9e2`. Active worktree:
+`/workspace/nvdriver-publish/windows`, branch `codex/ada-windows-bringup-v0.15`,
+[draft PR #1](https://github.com/debayan888/nvdriver/pull/1). No merge was performed;
+automated review approval is required by AGENTS.md before merging.
 
 ## 0. Latest Status (2026-12-03 — REA Waves 8–13 Offline Parity Push COMPLETE; Ready for Live VFIO Waves 14–15)
 

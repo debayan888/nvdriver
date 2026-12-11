@@ -342,6 +342,12 @@ fn all_nine_buffers_contain_exact_prepared_bytes_and_logical_addresses() {
         (PreparedHs::Scrubber, 9),
     ] {
         let plan = owner.hs_dma_plan(role).unwrap();
+        let lease = owner.hs_launch_lease(role).unwrap();
+        assert_eq!(
+            lease.plan().engine(),
+            nv_win_core::gpu::falcon_reset::AdaFalcon::Sec2
+        );
+        assert_eq!(lease.plan().dma(), &plan);
         assert_eq!(
             plan.imem().source_base() + u64::from(plan.imem().source_offset()),
             logical(id) + 256
@@ -355,6 +361,10 @@ fn all_nine_buffers_contain_exact_prepared_bytes_and_logical_addresses() {
         owner.close();
     }
     assert!(unsafe { owner.bytes(PreparedBuffer::Metadata) }.is_empty());
+    assert_eq!(
+        owner.hs_launch_lease(PreparedHs::BooterLoad).err(),
+        Some(NtStatus::INVALID_PARAMETER)
+    );
     assert_eq!(
         owner.hs_dma_plan(PreparedHs::BooterLoad).err(),
         Some(NtStatus::INVALID_PARAMETER)
@@ -453,5 +463,32 @@ fn overlapping_logical_allocations_bad_geometry_and_end_overflow_roll_back() {
         );
         clean();
         with(|s| assert_eq!((s.creates, s.destroys), (9, 9)));
+    }
+}
+
+#[test]
+fn mismatched_hs_engine_and_unloaded_signature_fail_preflight_and_release_all_owners() {
+    for case in 0..2 {
+        reset();
+        let mut sources = fixture::Bundle::new();
+        let blob = &mut sources.booter_load;
+        let field = if case == 0 {
+            u32::from_le_bytes(blob[40..44].try_into().unwrap()) as usize + 4
+        } else {
+            u32::from_le_bytes(blob[52..56].try_into().unwrap()) as usize + 12
+        };
+        blob[field..field + 4]
+            .copy_from_slice(&(if case == 0 { 0x400u32 } else { 256u32 }).to_le_bytes());
+        let plan = AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false).unwrap();
+        assert_eq!(
+            unsafe { prepare(&plan) }.err(),
+            Some(if case == 0 {
+                NtStatus::NOT_SUPPORTED
+            } else {
+                NtStatus::INVALID_PARAMETER
+            })
+        );
+        clean();
+        with(|s| assert_eq!((s.creates, s.destroys, s.pool_frees), (9, 9, 2)));
     }
 }
