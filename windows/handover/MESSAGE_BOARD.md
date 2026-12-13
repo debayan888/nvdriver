@@ -58,3 +58,13 @@ tests and six cross-build gates passed. The public wrapper comparison covered
 matched and both injected regressions were detected. The retained probe covered
 22 exports. See reports/ada-v0.17. T05 awaits Windows-host CI. Device execution
 remains unrun. The next implementation tasks are T06 and T07.
+
+## 2026-12-13 — Astra closes T05 and starts T06
+
+Windows-host CI passed at 5ed1e1f5 in runs 49114394769 and 49114388774.
+The v0.17 source archive SHA-256 is f75468fe2f9c2127a470aec539577271746cefc83f912f9ea452f5c7ab50021c.
+The follow-up allocation owner passed six preparation tests and six compiler
+rejections. Its 24-export Windows probe and the Linux cross-build gate passed.
+See analysis/ada-dma-lifetime.md. Keep the owner in persistent adapter storage
+before any future publication. Hardware quiescence and coherent publication
+are still unproven. No GPU or driver has been loaded.

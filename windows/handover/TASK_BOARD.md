@@ -27,8 +27,8 @@ external process. DONE never implies hardware success unless explicitly stated.
 | T02 | P0 DONE | Review `ada_hs_role.rs` and 12 tests; independently verify scrubber/Load/Unload semantics | T01 | Full public-helper/callee audit; no guessed fields/statuses; review public adapter SEC2 invariant and stale caller-state risks |
 | T03 | P0 DONE | Build compiled public-C role oracle outside repo | T02 | Skip/missing-image/reset/error/mailbox/GC6/address/WPR branches; compiled constants; negative probes; explicit strict-reset/poison/provider differences |
 | T04 | P0 DONE | Retain new role/adapter methods in Windows compile-only PE and run full gate | T03 | Required exports survive; imports/instructions/frame limits pass; workspace/kernel fmt+Clippy+tests; source-hashed reports. Published gate does not cover local WIP |
-| T05 | P0 WIP | Promote role checkpoint only after validation, docs and Windows-host CI | T04 | Coherent changelog/README/evidence/source bundle; CI on exact code head; no false readiness claims |
-| T06 | P0 TODO | Design and verify coherent DMA publication, exclusive ownership and quiescent error teardown | T02 | Platform/WDK contracts, every partial-DMA/CPU failure, remove/reset cancellation and backing lifetime proved/tested; no freeing active backing |
+| T05 | P0 DONE | Promote role checkpoint only after validation, docs and Windows-host CI | T04 | Coherent changelog/README/evidence/source bundle; CI on exact code head; no false readiness claims |
+| T06 | P0 WIP | Design and verify coherent DMA publication, exclusive ownership and quiescent error teardown | T02 | Platform/WDK contracts, every partial-DMA/CPU failure, remove/reset cancellation and backing lifetime proved/tested; no freeing active backing |
 | T07 | P0 TODO | Implement authenticated artifact/release selection and OEM VBIOS/fuse/platform acquisition | T01 | Real inputs and signed artifact compatibility, bounds/provenance, no embedded firmware/guessed filenames/fuses |
 | T08 | P0 TODO | Implement verified FWSEC/FRTS and ordered scrubber/Booter orchestration | T05 T06 T07 | Exact surrounding call graph and role-specific outcomes; native permissions remain constrained until justified |
 | T09 | P0 TODO | Complete GSP RISC-V bootstrap, status queues/RPC and actual ready/error protocol | T08 | No synthetic ready flags; firmware version/protocol checks, bounded waits and failure cleanup |
@@ -55,8 +55,8 @@ certification and supported-device acceptance process.
 ## Current queue
 
 Astra completed T01–T04. [The role audit](../analysis/ada-hs-roles.md)
-records results and intentional differences. T05 awaits Windows-host CI.
-Next are T06 lifecycle and T07 platform acquisition. The original transfer
+records results and intentional differences. T05 passed Windows-host CI at 5ed1e1f5.
+T06 has an allocation owner. Device synchronization, DMA visibility and quiescence remain open alongside T07 platform acquisition. The original transfer
 patch is already incorporated. Do not reapply it.
 
 ## Board update convention

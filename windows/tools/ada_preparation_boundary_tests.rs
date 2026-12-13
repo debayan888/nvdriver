@@ -492,3 +492,33 @@ fn mismatched_hs_engine_and_unloaded_signature_fail_preflight_and_release_all_ow
         with(|s| assert_eq!((s.creates, s.destroys, s.pool_frees), (9, 9, 2)));
     }
 }
+
+#[test]
+fn retained_backing_survives_failed_submission_until_explicit_teardown() {
+    use preparation::AdaDmaBacking;
+    reset();
+    let sources = fixture::Bundle::new();
+    let plan = AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false).unwrap();
+    let mut backing = AdaDmaBacking::retain(unsafe { prepare(&plan) }.unwrap()).unwrap();
+    assert_eq!(backing.normal_boot_argument(), logical(1));
+    fn submit(owner: &mut AdaDmaBacking) -> Result<(), NtStatus> {
+        let lease = owner.lease(PreparedHs::BooterLoad)?;
+        assert_eq!(
+            lease.plan().dma().imem().source_base()
+                + u64::from(lease.plan().dma().imem().source_offset()),
+            logical(7) + 256
+        );
+        Err(NtStatus::UNSUCCESSFUL)
+    }
+    assert_eq!(submit(&mut backing), Err(NtStatus::UNSUCCESSFUL));
+    with(|s| assert_eq!((s.objects.len(), s.destroys, s.pool_frees), (9, 0, 0)));
+    // This fixture never submits to a device. All access has stopped.
+    let mut released = unsafe { backing.into_quiescent() };
+    unsafe { released.close() };
+    clean();
+    with(|s| assert_eq!((s.destroys, s.pool_frees), (9, 2)));
+    assert!(matches!(
+        AdaDmaBacking::retain(released),
+        Err(NtStatus::INVALID_PARAMETER)
+    ));
+}

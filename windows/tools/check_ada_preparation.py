@@ -34,6 +34,12 @@ def main()->int:
         # Type-check the actual APIs: lifetimes must prohibit premature release,
         # duplicate CPU start and competing mutable I/O while a token is live.
         snippets = [
+            ('active_dma_lease','E0505',
+             'fn lifetime_probe(mut b:preparation::AdaDmaBacking){let l=b.lease(PreparedHs::Scrubber).unwrap();let _o=unsafe{b.into_quiescent()};std::hint::black_box(l.plan());}',
+             'fn lifetime_probe(mut b:preparation::AdaDmaBacking){let l=b.lease(PreparedHs::Scrubber).unwrap();std::hint::black_box(l.plan());let _o=unsafe{b.into_quiescent()};}'),
+            ('unsafe_reclaim','E0133',
+             'fn lifetime_probe(b:preparation::AdaDmaBacking){drop(b.into_quiescent());}',
+             'fn lifetime_probe(b:preparation::AdaDmaBacking){drop(unsafe{b.into_quiescent()});}'),
             ('owner_close', 'E0502',
              'fn lifetime_probe(owner:&mut AdaPreparedMemory){let lease=owner.hs_launch_lease(PreparedHs::BooterLoad).unwrap();unsafe{owner.close()};std::hint::black_box(lease.plan());}',
              'fn lifetime_probe(owner:&mut AdaPreparedMemory){let lease=owner.hs_launch_lease(PreparedHs::BooterLoad).unwrap();std::hint::black_box(lease.plan());unsafe{owner.close()};}'),
@@ -64,7 +70,7 @@ def main()->int:
         'src/nvidia/src/gpu/gsp_boot.rs','src/nvidia/src/gpu/gsp_payload.rs','src/nvidia/src/gpu/gsp_image.rs',
         'src/nvidia/tests/support/ada_artifacts.rs','src/nvidia/tests/support/boot_artifacts.rs','src/nvidia/tests/support/gsp_elf.rs',
         'tools/ada_preparation_boundary_tests.rs','tools/check_ada_preparation.py']
-    report={'passed':True,'host_preparation_tests':5,'object_acquisition_failure_paths':27,'private_allocation_failure_paths':2,'compile_fail_lifetime_checks':4,
+    report={'passed':True,'host_preparation_tests':6,'object_acquisition_failure_paths':27,'private_allocation_failure_paths':2,'compile_fail_lifetime_checks':6,
         'scope':'actual native preparation, binding and WDDM allocation modules; mocked NT pool/Dxgkrnl and generated records only; no Windows/GPU execution',
         'source_sha256':{name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in names}}
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(report,indent=2)+'\n')

@@ -2,7 +2,7 @@
 
 Development resumed after the [Astra handover](handover/README.md).
 See the [task board](handover/TASK_BOARD.md), [message board](handover/MESSAGE_BOARD.md)
-and [v0.17 role audit](analysis/ada-hs-roles.md).
+[role audit](analysis/ada-hs-roles.md) and [DMA lifetime audit](analysis/ada-dma-lifetime.md).
 
 Development source for a clean-room Rust Windows 11 x64 NVIDIA driver, focused
 first on the **RTX 4050 Laptop**, then other Ada RTX 40-series GPUs.
@@ -71,12 +71,12 @@ It writes source-hashed results and refuses implicit native mode on Linux.
 and external-reference checks. Compile-only retained-method probes cover code the
 unfinished resident link would omit; none is executed as a driver.
 
-Current Linux-hosted evidence: **133 workspace tests**, **44 native-boundary host
+Current Linux-hosted evidence: **133 workspace tests**, **45 native-boundary host
 tests**, selected WDK ABI checks, **100,030 timing conversions**, source-reference
 traces, six offline gates and retained-method PE checks pass. These are offline
 results. Native Windows/kernel/GPU execution, display/color, voltage/power/thermal
-behavior and performance comparisons remain unrun. The [Windows-host CI job](https://github.com/debayan888/nvdriver/actions/runs/48730895406) passed the six-step build/offline gate and
-seven host-mock suites at commit `a37e6c68`. It publishes logs/audit JSON only,
+behavior and performance comparisons remain unrun. The [Windows-host CI job](https://github.com/debayan888/nvdriver/actions/runs/49114394769) passed the six-step build/offline gate and
+seven host-mock suites at commit `5ed1e1f5`. It publishes logs/audit JSON only,
 never an installable driver binary. This is not a Windows kernel/GPU boot test.
 
 ## First candidate and recovery

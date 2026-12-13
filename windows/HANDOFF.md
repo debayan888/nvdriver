@@ -1,5 +1,15 @@
 # Engineering Handoff Log (`nvdriver-windows`)
 
+## 0.17.1 development checkpoint — 2026-12-13
+
+Windows-host [CI passed for 0.17](https://github.com/debayan888/nvdriver/actions/runs/49114394769).
+The follow-up adds explicit ownership of potentially device-visible memory.
+A failed submission can return without dropping the nine allocations. The
+adapter must retain the owner and establish quiescence independently before
+reclamation. Losing the owner would leak memory. Native integration is pending.
+See [the lifetime audit](analysis/ada-dma-lifetime.md).
+
+
 ## 0.17 development checkpoint — 2026-12-13
 
 Astra resumed work from the three verified handover files. SEC2 role checks

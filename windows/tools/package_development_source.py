@@ -11,7 +11,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN = {".sys", ".dll", ".exe", ".cat", ".lib", ".obj", ".bin", ".fw", ".pfx", ".pvk"}
-HANDOFF = """RTX 4050 Laptop development source v0.17
+HANDOFF = """RTX 4050 Laptop development source v0.17.1
 
 This is source code and Linux-hosted offline validation evidence. It is not an
 installable or working RTX 4050 Windows driver. Ada live firmware initialization,
@@ -138,7 +138,7 @@ def package(output: Path) -> dict:
     base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT))
     manifest = {
-        "version": "0.17", "scope": "development source and offline evidence",
+        "version": "0.17.1", "scope": "development source and offline evidence",
         "base_commit": base, "local_changes": dirty, "kernel_binary_included": False,
         "windows_gpu_execution": "unrun", "rtx4050_live_firmware": "not implemented",
         "files": [{"path": name, "sha256": hashlib.sha256(data).hexdigest()}
@@ -163,5 +163,5 @@ def package(output: Path) -> dict:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "target/rtx4050-development-source-v0.17.zip")
+    parser.add_argument("--output", type=Path, default=ROOT / "target/rtx4050-development-source-v0.17.1.zip")
     print(json.dumps(package(parser.parse_args().output.resolve()), indent=2))

@@ -157,22 +157,33 @@ pub unsafe extern "system" fn NvwinAdaHsLeaseSequenceProbe(owner:*const AdaPrepa
     run_hs(lease.plan(),&mut ResetProbeIo{dma:FalconProbeIo{read,write},clock,step},flags,first,second,limits,out)
 }
 #[unsafe(no_mangle)]
-pub unsafe extern "system" fn NvwinAdaRoleProbe(owner:*const AdaPreparedMemory,role:u32,
+pub unsafe extern "system" fn NvwinRetainProbe(owner:*mut AdaPreparedMemory,out:*mut preparation::AdaDmaBacking)->i32 {
+    if owner.is_null() || out.is_null(){return -1;}
+    match preparation::AdaDmaBacking::retain(unsafe{owner.read()}) {
+        Ok(b)=>{unsafe{out.write(b)};0},Err(e)=>e.raw()
+    }
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn NvwinQuiescentProbe(owner:*mut preparation::AdaDmaBacking){
+    if !owner.is_null(){drop(unsafe{owner.read().into_quiescent()});}
+}
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn NvwinAdaRoleProbe(owner:*mut preparation::AdaDmaBacking,role:u32,
     read:unsafe extern "system" fn(u32,*mut u32)->u32,write:unsafe extern "system" fn(u32,u32)->u32,
     clock:unsafe extern "system" fn(*mut u64)->u32,step:unsafe extern "system" fn()->u32,
     chip:u32,flags:u32,address:u64,timeout:u64,reads:u32,out:*mut u64)->u32 {
     use nv_win_core::gpu::ada_hs_role::*;
     if owner.is_null(){return 0x1f;}
-    let owner=unsafe{&*owner};
+    let owner=unsafe{&mut *owner};let normal=owner.normal_boot_argument();
     let role=match role{0=>PreparedHs::BooterLoad,1=>PreparedHs::BooterUnload,2=>PreparedHs::Scrubber,_=>return 0x1f};
-    let lease=match owner.hs_launch_lease(role){Ok(v)=>v,Err(e)=>return e.raw() as u32};
+    let lease=match owner.lease(role){Ok(v)=>v,Err(e)=>return e.raw() as u32};
     let budget=match ResetBudget::new(timeout,reads){Ok(v)=>v,Err(e)=>return e.0};
     let limits=match HsLimits::new(reads,timeout,reads){Ok(v)=>v,Err(e)=>return e.0};
     let mut transport=ResetProbeIo{dma:FalconProbeIo{read,write},clock,step};
     let mut io=CoreRoleIo::new(&mut transport,chip,budget,limits);
     let plan=Some(lease.plan());
     let result=match role{
-        PreparedHs::BooterLoad=>booter_load(&mut io,plan,owner.normal_boot_argument()),
+        PreparedHs::BooterLoad=>booter_load(&mut io,plan,normal),
         PreparedHs::BooterUnload=>booter_unload_if_needed(&mut io,plan,address,UnloadState{entering_gc6:flags&1!=0,full_chip_reset:flags&2!=0}),
         PreparedHs::Scrubber=>scrubber_if_needed(&mut io,plan)
     };
@@ -284,7 +295,7 @@ pub unsafe extern "system" fn NvwinMemoryDropProbe(owner:*mut WddmMemory) {
             audit=json.loads(checked.stdout)
             audit['sha256']=hashlib.sha256(binary.read_bytes()).hexdigest()
             export_dump=subprocess.check_output(['llvm-objdump','-p',str(binary)],text=True)
-            exports=['NvwinAdaRoleProbe','NvwinHsPlanProbe','NvwinHsSequenceProbe','NvwinAdaHsLeaseSequenceProbe','NvwinNativeFalconAttachProbe','NvwinNativeFalconOperationProbe','NvwinFalconResetProbe','NvwinFalconTransferProbe','NvwinFalconPlanProbe','NvwinAdaHsPlanProbe','NvwinAdaPrepareProbe','NvwinAdaAccessProbe','NvwinAdaCloseProbe','NvwinAdaDropProbe','CodegenProbe','NvwinMemoryCaptureProbe','NvwinBoundAllocateProbe','NvwinMemoryAllocateProbe','NvwinMemoryRunsProbe','NvwinMemoryAccessProbe','NvwinMemoryCloseProbe','NvwinMemoryDropProbe']
+            exports=['NvwinRetainProbe','NvwinQuiescentProbe','NvwinAdaRoleProbe','NvwinHsPlanProbe','NvwinHsSequenceProbe','NvwinAdaHsLeaseSequenceProbe','NvwinNativeFalconAttachProbe','NvwinNativeFalconOperationProbe','NvwinFalconResetProbe','NvwinFalconTransferProbe','NvwinFalconPlanProbe','NvwinAdaHsPlanProbe','NvwinAdaPrepareProbe','NvwinAdaAccessProbe','NvwinAdaCloseProbe','NvwinAdaDropProbe','CodegenProbe','NvwinMemoryCaptureProbe','NvwinBoundAllocateProbe','NvwinMemoryAllocateProbe','NvwinMemoryRunsProbe','NvwinMemoryAccessProbe','NvwinMemoryCloseProbe','NvwinMemoryDropProbe']
             if not all(name in export_dump for name in exports): raise SystemExit('Compile-only memory probe lost a method-retaining export')
         finally:
             binary.unlink(missing_ok=True)

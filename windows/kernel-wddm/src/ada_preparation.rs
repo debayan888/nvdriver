@@ -54,6 +54,49 @@ struct State {
 pub struct AdaPreparedMemory {
     state: *mut State,
 }
+/// Persistent ownership once a device may have learned any boot address.
+/// Install in adapter storage *before* publication. Dropping this object strands
+/// allocations deliberately: there is no safe implicit release after a timeout.
+/// The adapter must retain it across failure and recover it during teardown.
+#[must_use = "retain in the adapter until all GPU accesses have stopped"]
+pub struct AdaDmaBacking {
+    memory: mem::ManuallyDrop<AdaPreparedMemory>,
+}
+
+impl AdaDmaBacking {
+    /// Only a live, prepared owner can enter the device-visible lifetime.
+    /// No cache publication, hardware submission or synchronization happens here.
+    pub fn retain(memory: AdaPreparedMemory) -> Result<Self, NtStatus> {
+        if memory.state.is_null() {
+            return Err(NtStatus::INVALID_PARAMETER);
+        }
+        Ok(Self {
+            memory: mem::ManuallyDrop::new(memory),
+        })
+    }
+
+    /// The mutable borrow prevents concurrent submission through this owner.
+    /// It does not order other engines or accesses outside this API.
+    pub fn lease(&mut self, role: PreparedHs) -> Result<PreparedHsLease<'_>, NtStatus> {
+        self.memory.hs_launch_lease(role)
+    }
+
+    pub fn normal_boot_argument(&self) -> u64 {
+        self.memory.normal_boot_argument()
+    }
+
+    /// Recover ordinary Drop only after the hardware lifetime ends.
+    ///
+    /// # Safety
+    /// PASSIVE_LEVEL with adapter and callbacks live. Exclude all new submissions,
+    /// prove every engine and firmware consumer has ceased accessing these pages,
+    /// and finish required coherency operations. A CPU halt, timeout, cancellation
+    /// or a successful role result alone cannot establish these conditions.
+    pub unsafe fn into_quiescent(self) -> AdaPreparedMemory {
+        mem::ManuallyDrop::into_inner(self.memory)
+    }
+}
+
 /// Retains the owning allocation borrow for a prepared SEC2 launch plan. This
 /// is not an authentication/quiescence certificate; hardware is not accessed.
 pub struct PreparedHsLease<'a> {
