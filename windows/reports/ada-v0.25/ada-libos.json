@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "cases": 256,
+  "bytes_compared": 1048576,
+  "scope": "Compiled public table writer and ID encoder with mocked descriptors. No execution of firmware or verification of DMA visibility.",
+  "pages_sha256": "fa8e080d7b7ac3d521ae8a09efc508f9e111b394217e5b569f26e53654267fae",
+  "reference_sha256": {
+    "src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c": "6383fbbe4e05b16765c1edb2c985a26e690a86c4fdc37b3e3c2f83b967aa6c40",
+    "src/common/uproc/os/common/include/libos_init_args.h": "75174fb8b643fa28537acba0cf3d936f292e99a1590762ccd4936be093ae33a1",
+    "src/nvidia/interface/nvrm_registry.h": "b2d99dae5b9c6e720074910b14fc33f5018a240865e7a1680623b0dc7e1806df",
+    "src/nvidia/arch/nvalloc/common/inc/nv-firmware-chip-family-select.h": "7c62dd99ee9ed2a9e8ef3f6b779c27e8121af5908ff3231fab71f928d1fe2230",
+    "src/nvidia/inc/kernel/diagnostics/gsp_oom_report.h": "c99037b7145b88b623271af948061574a4d4758ee8c9389699b9f43e3f48bb53"
+  },
+  "source_sha256": {
+    "src/nvidia/src/gpu/ada_libos.rs": "08e1e2238e6b158ba54afe4e29cbfbd9fd2311d4be907c744421a6e5cb4f630c",
+    "src/nvidia/src/gpu/gsp_boot.rs": "0a0dab2498c8c5f373348848997faaaaf0f06b2bf19c39719d700f68eb481e60",
+    "src/nvidia/tests/ada_libos.rs": "0fe88535fbfc91c515355bffe43621734a382f6ce6b07182860e0d54bbd536cb",
+    "tools/check_ada_libos.py": "5ca60ed288087dc85fb64acb448a9878ca43edc4327192a45f7c240bf8d47b38"
+  }
+}

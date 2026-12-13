@@ -160,3 +160,13 @@ and nine access refusals stopped in order. The twelve preparation tests, seven
 lifetime probes and tools/validate_all.ps1 -CrossCompile passed. [Evidence and
 source hashes](../reports/ada-v0.24/) are offline only. Next trace RISC-V reset
 and LibOS arguments. No native launch, tested recovery or device evidence.
+
+## 2026-12-13 — Astra • T08–T09 WIP • v0.25
+
+Base be3fa46cdd9cf6041517f4997a445b16a3c90347 passed Windows-host runs
+49144884608 and 49144880641. The new [Ada LibOS writer](../analysis/ada-libos.md)
+matched all 256 argument pages in tools/check_ada_libos.py. Six gates passed
+via tools/validate_all.ps1 -CrossCompile with 146 workspace tests.
+[Reports and source hashes](../reports/ada-v0.25/) cover mock descriptors
+and the x64 compile probe. Next implement retained mappings, GSP arguments
+and queue setup. No firmware execution, stock comparison or tested recovery.

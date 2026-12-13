@@ -1,5 +1,12 @@
 # Engineering Handoff Log (`nvdriver-windows`)
 
+## 0.25 development checkpoint — 2026-12-13
+
+[Ada LibOS layout](analysis/ada-libos.md) adds the eight release logs,
+RMARGS descriptor and optional OOM report. The compiled reference matched
+all 256 pages. [Offline evidence](reports/ada-v0.25/) covers 146 workspace
+tests and the x64 probe. GSP argument contents and live execution remain open.
+
 ## 0.24 development checkpoint — 2026-12-13
 
 [Simulated normal boot through FRTS](analysis/ada-normal-prefix.md) now

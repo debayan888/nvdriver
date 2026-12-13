@@ -105,7 +105,7 @@ impl LibosInitArgsTable {
     }
 }
 
-/// Builds the canonical `LOGINIT` / `LOGINTR` / `LOGRM` / `CMDQ` / `MSGQ` LibOS3 init-args table.
+/// Legacy five-entry queue fixture. Use ada_libos for the Ada 620.85.02 handoff.
 pub fn build_libos3_args(
     log_init_pa: u64,
     log_intr_pa: u64,
