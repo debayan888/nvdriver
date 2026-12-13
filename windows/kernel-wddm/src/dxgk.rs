@@ -69,7 +69,8 @@ pub struct DxgkInterface {
     pub dxgk_cb_map_memory: Pvoid,
     pub dxgk_cb_queue_dpc: Option<unsafe extern "system" fn(Handle) -> u8>,
     pub dxgk_cb_query_services: Pvoid,
-    pub dxgk_cb_read_device_space: Pvoid,
+    pub dxgk_cb_read_device_space:
+        Option<unsafe extern "system" fn(Handle, u32, Pvoid, u32, u32, *mut u32) -> NtStatusRaw>,
     pub dxgk_cb_synchronize_execution: Pvoid,
     pub dxgk_cb_unmap_memory: Pvoid,
     pub dxgk_cb_write_device_space: Pvoid,
@@ -85,6 +86,21 @@ pub struct DxgkInterface {
 }
 
 impl DxgkInterface {
+    /// # Safety
+    /// Use the live, validated interface of a powered adapter at PASSIVE_LEVEL.
+    /// Serialize against stop and removal. This performs a configuration read.
+    pub unsafe fn match_laptop_firmware<'a>(
+        &self,
+        files: &'a crate::firmware::AdaFirmwareBuffers,
+    ) -> Result<crate::firmware::PinnedFirmware<'a>, crate::firmware::PinError> {
+        if (self.size as usize) < size_of::<Self>()
+            || !is_supported_dxgk_interface_version(self.version)
+        {
+            return Err(crate::firmware::PinError::MissingCallback);
+        }
+        unsafe { files.match_adapter(self.device_handle, self.dxgk_cb_read_device_space) }
+    }
+
     pub const fn empty() -> Self {
         Self {
             size: 0,
@@ -96,7 +112,7 @@ impl DxgkInterface {
             dxgk_cb_map_memory: core::ptr::null_mut(),
             dxgk_cb_queue_dpc: None,
             dxgk_cb_query_services: core::ptr::null_mut(),
-            dxgk_cb_read_device_space: core::ptr::null_mut(),
+            dxgk_cb_read_device_space: None,
             dxgk_cb_synchronize_execution: core::ptr::null_mut(),
             dxgk_cb_unmap_memory: core::ptr::null_mut(),
             dxgk_cb_write_device_space: core::ptr::null_mut(),
@@ -786,6 +802,7 @@ const _: () = {
 
     assert!(offset_of!(DxgkInterface, device_handle) == 0x08);
     assert!(offset_of!(DxgkInterface, dxgk_cb_get_device_information) == 0x18);
+    assert!(offset_of!(DxgkInterface, dxgk_cb_read_device_space) == 0x40);
     assert!(offset_of!(DxgkInterface, dxgk_cb_queue_dpc) == 0x30);
     assert!(offset_of!(DxgkInterface, dxgk_cb_map_memory) == 0x28);
     assert!(offset_of!(DxgkInterface, dxgk_cb_unmap_memory) == 0x50);

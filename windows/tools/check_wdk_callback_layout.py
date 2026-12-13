@@ -255,6 +255,7 @@ def signature_results(ast, signatures):
 def signature_negative_checks(ast, signatures):
     """Prove the native oracle detects representative real ABI regressions."""
     mutations = [
+        ('dxgk_cb_read_device_space',5,'u32',None),
         ('dxgk_ddi_control_interrupt2',1,'*const DxgkArgControlInterrupt2',None),
         ('dxgk_ddi_interrupt_routine',None,None,'u32'),
         ('dxgk_ddi_get_root_page_table_size',None,None,'u32'),
@@ -293,7 +294,16 @@ def main():
         'DriverInitializationData': ('DRIVER_INITIALIZATION_DATA', source.split('typedef struct _DRIVER_INITIALIZATION_DATA {',1)[1].split('} DRIVER_INITIALIZATION_DATA,',1)[0]),
         'DxgkDeviceInfo': ('DXGK_DEVICE_INFO', source.split('typedef struct _DXGK_DEVICE_INFO {',1)[1].split('} DXGK_DEVICE_INFO,',1)[0]),
     }
-    checks = []
+    checks = [
+        ('DXGK_WHICHSPACE_CONFIG','DXGK_WHICHSPACE_CONFIG',0),
+        ('PCI_COMMON_HEADER.size','sizeof(PCI_COMMON_HEADER)',64),
+        ('PCI_MULTIFUNCTION','PCI_MULTIFUNCTION',128),
+        ('PCI_DEVICE_TYPE','PCI_DEVICE_TYPE',0),
+    ]
+    for field, offset in [('VendorID',0),('DeviceID',2),('RevisionID',8),('SubClass',10),
+                          ('BaseClass',11),('HeaderType',14),('u.type0.SubVendorID',44),
+                          ('u.type0.SubSystemID',46)]:
+        checks.append(('PCI_COMMON_HEADER.'+field,'__builtin_offsetof(PCI_COMMON_HEADER, '+field+')',offset))
     assertions = re.findall(r'offset_of!\(\s*(DxgkInterface|DriverInitializationData|DxgkDeviceInfo),\s*(\w+)\s*\)\s*==\s*(0x[\da-fA-F]+|\d+)', rust)
     for kind, field, offset in assertions:
         ctype, body = definitions[kind]

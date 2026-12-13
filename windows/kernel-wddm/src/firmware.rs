@@ -320,6 +320,11 @@ pub struct AdaReleasePins<'a> {
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum PinError {
+    MissingCallback,
+    ConfigRead(NtStatus),
+    ConfigLength(u32),
+    UnsupportedBoard,
+    UnapprovedBoard,
     InvalidPolicy,
     Hash(ArtifactRole, NtStatus),
     Mismatch(ArtifactRole),
@@ -384,14 +389,109 @@ pub struct PinnedFirmware<'a> {
     release: &'a str,
 }
 
+/// WDK dispmprt.h DXGKCB_READ_DEVICE_SPACE. Only configuration space is used.
+pub type ReadDeviceSpace = unsafe extern "system" fn(Handle, u32, Pvoid, u32, u32, *mut u32) -> i32;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct LaptopBoard {
+    device: u16,
+    revision: u8,
+    subclass: u8,
+    subsystem_vendor: u16,
+    subsystem_device: u16,
+}
+
+impl LaptopBoard {
+    unsafe fn read(handle: Handle, read: Option<ReadDeviceSpace>) -> Result<Self, PinError> {
+        let read = read
+            .filter(|_| !handle.is_null())
+            .ok_or(PinError::MissingCallback)?;
+        // PCI_COMMON_HEADER, type 0, including the multifunction variant.
+        // An aligned buffer also accommodates implementations using ULONG reads.
+        #[repr(align(4))]
+        struct Header([u8; 64]);
+        let mut header = Header([0; 64]);
+        let mut count = 0;
+        let length = header.0.len() as u32;
+        let status = unsafe {
+            read(
+                handle,
+                0,
+                header.0.as_mut_ptr().cast(),
+                0,
+                length,
+                &mut count,
+            )
+        };
+        if status != 0 {
+            return Err(PinError::ConfigRead(NtStatus(status)));
+        }
+        if count != length {
+            return Err(PinError::ConfigLength(count));
+        }
+        let h = &header.0;
+        let word = |i: usize| u16::from_le_bytes([h[i], h[i + 1]]);
+        let board = Self {
+            device: word(2),
+            revision: h[8],
+            subclass: h[10],
+            subsystem_vendor: word(44),
+            subsystem_device: word(46),
+        };
+        if h[14] & 0x7f != 0
+            || !matches!(board.device, 0x28a1 | 0x28e1)
+            || !nv_win_core::hardware::pci_admitted(h[11], board.subclass, word(0), board.device)
+            || matches!(board.subsystem_vendor, 0 | 0xffff)
+            || matches!(board.subsystem_device, 0 | 0xffff)
+        {
+            return Err(PinError::UnsupportedBoard);
+        }
+        Ok(board)
+    }
+}
+
+// No approved device/package pairs yet. Never fill this from the input files.
+const APPROVED: &[(LaptopBoard, AdaReleasePins<'static>)] = &[];
+
 impl AdaFirmwareBuffers {
-    /// Hash the same immutable buffers used for parsing, without reopening paths.
-    ///
     /// # Safety
-    /// Call at PASSIVE_LEVEL. Pins must be supplied independently of these files.
-    pub unsafe fn match_release<'a>(
+    /// Supply the same live adapter's WDDM handle and callback at PASSIVE_LEVEL.
+    /// Serialize against stop, removal and power transitions through planning.
+    pub unsafe fn match_adapter(
+        &self,
+        handle: Handle,
+        read: Option<ReadDeviceSpace>,
+    ) -> Result<PinnedFirmware<'_>, PinError> {
+        let board = unsafe { LaptopBoard::read(handle, read)? };
+        self.select(board, APPROVED, |input| unsafe { file_sha256(input) })
+    }
+
+    fn select<'a>(
+        &'a self,
+        board: LaptopBoard,
+        records: &[(LaptopBoard, AdaReleasePins<'a>)],
+        hash: impl FnMut(&[u8]) -> Result<[u8; 32], NtStatus>,
+    ) -> Result<PinnedFirmware<'a>, PinError> {
+        let mut matching = records.iter().filter(|(target, _)| *target == board);
+        let (_, pins) = matching.next().ok_or(PinError::UnapprovedBoard)?;
+        if matching.next().is_some() {
+            return Err(PinError::InvalidPolicy);
+        }
+        self.check_pins(pins, hash)
+    }
+
+    #[cfg(test)]
+    pub(super) unsafe fn match_release<'a>(
         &'a self,
         pins: &AdaReleasePins<'a>,
+    ) -> Result<PinnedFirmware<'a>, PinError> {
+        self.check_pins(pins, |input| unsafe { file_sha256(input) })
+    }
+
+    fn check_pins<'a>(
+        &'a self,
+        pins: &AdaReleasePins<'a>,
+        mut hash: impl FnMut(&[u8]) -> Result<[u8; 32], NtStatus>,
     ) -> Result<PinnedFirmware<'a>, PinError> {
         use ArtifactRole::*;
         let entries = [
@@ -414,8 +514,7 @@ impl AdaFirmwareBuffers {
             }
         }
         for (role, file, pin) in entries {
-            let actual = unsafe { file_sha256(file.as_slice()) }
-                .map_err(|status| PinError::Hash(role, status))?;
+            let actual = hash(file.as_slice()).map_err(|status| PinError::Hash(role, status))?;
             if actual != *pin {
                 return Err(PinError::Mismatch(role));
             }

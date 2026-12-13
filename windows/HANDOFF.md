@@ -1,5 +1,12 @@
 # Engineering Handoff Log (`nvdriver-windows`)
 
+## 0.20 development checkpoint — 2026-12-13
+
+The firmware owner now selects a unique release from exact RTX 4050 Laptop
+PCI and OEM subsystem data. The compiled approval list is empty. Synthetic
+tests cover both device IDs and failure at every hash position. All 22
+firmware tests and six offline gates passed. No device was accessed.
+
 ## 0.19 development checkpoint — 2026-12-13
 
 The five-file owner now checks role-specific SHA-256 digests before register

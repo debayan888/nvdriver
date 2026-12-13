@@ -1,0 +1,236 @@
+// Included inside the temporary firmware module so test policies stay private.
+#[cfg(test)]
+mod board_tests {
+    use super::*;
+    use crate::{bundle_fixture, nt, tests::*};
+
+    struct Config {
+        bytes: [u8; 64],
+        status: i32,
+        count: u32,
+        calls: usize,
+    }
+    impl Config {
+        fn new() -> Self {
+            let mut bytes = [0; 64];
+            bytes[..4].copy_from_slice(&[0xde, 0x10, 0xa1, 0x28]);
+            bytes[8] = 1;
+            bytes[11] = 3;
+            bytes[44..48].copy_from_slice(&[0x34, 0x12, 0x78, 0x56]);
+            Self {
+                bytes,
+                status: 0,
+                count: 64,
+                calls: 0,
+            }
+        }
+        fn handle(&mut self) -> Handle {
+            core::ptr::from_mut(self).cast()
+        }
+        fn read(&mut self) -> Result<LaptopBoard, PinError> {
+            unsafe { LaptopBoard::read(self.handle(), Some(callback)) }
+        }
+    }
+    unsafe extern "system" fn callback(
+        handle: Handle,
+        space: u32,
+        output: Pvoid,
+        offset: u32,
+        length: u32,
+        count: *mut u32,
+    ) -> i32 {
+        if handle.is_null()
+            || space != 0
+            || offset != 0
+            || length != 64
+            || output.is_null()
+            || output as usize % 4 != 0
+            || count.is_null()
+        {
+            return -1;
+        }
+        let cfg = unsafe { &mut *handle.cast::<Config>() };
+        cfg.calls += 1;
+        unsafe {
+            core::ptr::copy_nonoverlapping(
+                cfg.bytes.as_ptr(),
+                output.cast(),
+                cfg.count.min(64) as usize,
+            );
+            *count = cfg.count;
+        }
+        cfg.status
+    }
+
+    #[test]
+    fn type_zero_layout_and_rejections() {
+        for device in [0x28a1u16, 0x28e1] {
+            for subclass in [0, 2] {
+                for header in [0, 0x80] {
+                    let mut cfg = Config::new();
+                    cfg.bytes[2..4].copy_from_slice(&device.to_le_bytes());
+                    cfg.bytes[10] = subclass;
+                    cfg.bytes[14] = header;
+                    assert_eq!(
+                        cfg.read(),
+                        Ok(LaptopBoard {
+                            device,
+                            subclass,
+                            revision: 1,
+                            subsystem_vendor: 0x1234,
+                            subsystem_device: 0x5678
+                        })
+                    );
+                    assert_eq!(cfg.calls, 1);
+                }
+            }
+        }
+        for (i, value) in [(0, 0xff), (2, 0x20), (10, 1), (11, 4), (14, 1), (14, 0x82)] {
+            let mut cfg = Config::new();
+            cfg.bytes[i] = value;
+            assert_eq!(cfg.read(), Err(PinError::UnsupportedBoard));
+        }
+        for field in [44, 46] {
+            for value in [0, 255] {
+                let mut cfg = Config::new();
+                cfg.bytes[field..field + 2].fill(value);
+                assert_eq!(cfg.read(), Err(PinError::UnsupportedBoard));
+            }
+        }
+    }
+
+    #[test]
+    fn config_failures_precede_parsing() {
+        let mut cfg = Config::new();
+        assert_eq!(
+            unsafe { LaptopBoard::read(core::ptr::null_mut(), Some(callback)) },
+            Err(PinError::MissingCallback)
+        );
+        assert_eq!(
+            unsafe { LaptopBoard::read(cfg.handle(), None) },
+            Err(PinError::MissingCallback)
+        );
+        assert_eq!(cfg.calls, 0);
+        for count in (0..64).chain([65, u32::MAX]) {
+            cfg.count = count;
+            assert_eq!(cfg.read(), Err(PinError::ConfigLength(count)));
+        }
+        for status in [-1, 1] {
+            cfg.status = status;
+            assert_eq!(cfg.read(), Err(PinError::ConfigRead(NtStatus(status))));
+        }
+    }
+
+    fn setup() -> AdaFirmwareBuffers {
+        nt::reset();
+        bundle_sources();
+        assert_eq!(
+            unsafe { initialize_driver_directory(object()) },
+            NtStatus::SUCCESS
+        );
+        let owner = unsafe { load_ada_firmware(bundle_names(&leaf_units())) }.unwrap();
+        unsafe { release_driver_directory() };
+        owner
+    }
+
+    #[test]
+    fn exact_board_and_single_record_required_before_hashing() {
+        let owner = setup();
+        let mut cfg = Config::new();
+        let board = cfg.read().unwrap();
+        let record = (board, pins());
+        assert_eq!(
+            unsafe { owner.match_adapter(cfg.handle(), Some(callback)) }.err(),
+            Some(PinError::UnapprovedBoard)
+        );
+        assert_eq!(
+            owner.select(board, &[record, record], |_| panic!()).err(),
+            Some(PinError::InvalidPolicy)
+        );
+        for (i, value) in [
+            (2, 0xe1),
+            (8, 2),
+            (10, 2),
+            (44, 1),
+            (45, 1),
+            (46, 1),
+            (47, 1),
+        ] {
+            let mut cfg = Config::new();
+            cfg.bytes[i] = value;
+            assert_eq!(
+                owner
+                    .select(cfg.read().unwrap(), &[record], |_| panic!())
+                    .err(),
+                Some(PinError::UnapprovedBoard)
+            );
+        }
+        drop(owner);
+        nt::clean();
+    }
+
+    #[test]
+    fn provider_errors_stop_at_each_role_and_allow_retry() {
+        use ArtifactRole::*;
+        let owner = setup();
+        let board = Config::new().read().unwrap();
+        let records = [(board, pins())];
+        for (i, role) in [Gsp, BooterLoad, BooterUnload, RiscvBootloader, Scrubber]
+            .into_iter()
+            .enumerate()
+        {
+            for status in [NtStatus::UNSUCCESSFUL, NtStatus(1)] {
+                let mut calls = 0;
+                let result = owner.select(board, &records, |bytes| {
+                    calls += 1;
+                    if calls == i + 1 {
+                        Err(status)
+                    } else {
+                        unsafe { file_sha256(bytes) }
+                    }
+                });
+                assert_eq!(result.err(), Some(PinError::Hash(role, status)));
+                assert_eq!(calls, i + 1);
+                nt::with(|s| assert_eq!((s.opens, s.frees), (5, 0)));
+                assert!(owner
+                    .select(board, &records, |bytes| unsafe { file_sha256(bytes) })
+                    .unwrap()
+                    .plan(bundle_fixture::fuses(), false)
+                    .is_ok());
+            }
+        }
+        drop(owner);
+        nt::clean();
+        nt::with(|s| assert_eq!((s.opens, s.frees), (5, 5)));
+    }
+
+    #[test]
+    fn captured_wddm_interface_requires_full_prefix_and_supported_version() {
+        use crate::board_interface::DxgkInterface;
+        let owner = setup();
+        let mut cfg = Config::new();
+        let mut interface = DxgkInterface::empty();
+        interface.device_handle = cfg.handle();
+        interface.dxgk_cb_read_device_space = Some(callback);
+        interface.size = core::mem::size_of::<DxgkInterface>() as u32;
+        assert_eq!(
+            unsafe { interface.match_laptop_firmware(&owner) }.err(),
+            Some(PinError::MissingCallback)
+        );
+        interface.version = nv_win_abi::wddm::DXGKDDI_INTERFACE_VERSION_WDDM3_2;
+        interface.size -= 1;
+        assert_eq!(
+            unsafe { interface.match_laptop_firmware(&owner) }.err(),
+            Some(PinError::MissingCallback)
+        );
+        assert_eq!(cfg.calls, 0);
+        interface.size += 1;
+        assert_eq!(
+            unsafe { interface.match_laptop_firmware(&owner) }.err(),
+            Some(PinError::UnapprovedBoard)
+        );
+        assert_eq!(cfg.calls, 1);
+        drop(owner);
+        nt::clean();
+    }
+}

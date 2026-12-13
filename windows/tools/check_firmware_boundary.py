@@ -57,7 +57,16 @@ def main():
             +f'nv-win-abi={{path={json.dumps(str(ROOT/"src/common/abi"),ensure_ascii=False)}}}\n')
         (temp/'src/nt_data.rs').write_text('\n'.join(data))
         (temp/'src/lifecycle.rs').write_text('#[allow(non_snake_case)]\n'+entry+'\n'+unload)
-        module = f'#[path={json.dumps(str(ROOT/"kernel-wddm/src/firmware.rs"),ensure_ascii=False)}] mod firmware;\n'
+        (temp/'src/firmware.rs').write_text(source+'\n'+(ROOT/'tools/firmware_board_tests.rs').read_text())
+        dxgk = (ROOT/'kernel-wddm/src/dxgk.rs').read_text()
+        interface = '''use crate::nt::{Handle,Pvoid,NtStatusRaw};
+use core::mem::size_of;
+use nv_win_abi::wddm::{is_supported_dxgk_interface_version,DxgkArgCbNotifyInterruptData};
+pub struct DxgkDeviceInfo;
+#[repr(C)]
+''' + function(dxgk, 'pub struct DxgkInterface {') + '\n' + function(dxgk,'impl DxgkInterface {')
+        (temp/'src/board_interface.rs').write_text(interface)
+        module = 'mod firmware; mod board_interface;\n'
         (temp/'src/lib.rs').write_text(module+harness)
         subprocess.run(['cargo','+1.100.1','test','--offline','--manifest-path',str(temp/'Cargo.toml'),'--lib','--','--test-threads=1'],cwd=ROOT,check=True)
         guard = 'if iosb.information != total_len {'
@@ -84,17 +93,17 @@ def main():
         negative=subprocess.run(['cargo','+1.100.1','test','--offline','--manifest-path',str(temp/'Cargo.toml'),'--lib',name,'--','--exact','--test-threads=1'],cwd=ROOT,text=True,capture_output=True)
         if negative.returncode==0 or name+' ... FAILED' not in negative.stdout:
             raise SystemExit('Pin bypass was not detected: '+negative.stdout+negative.stderr)
-    report={'passed':True,'host_firmware_tests':17,'negative_regression_checks':3,
+    report={'passed':True,'host_firmware_tests':22,'negative_regression_checks':3,
             'scope':'actual firmware reader and extracted DriverEntry/unload bodies; mocked NT files/pool/directory and miniport initialization; synthetic pins, host SHA-256, no kernel/GPU execution',
             'source_sha256':{name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in
                ('kernel-wddm/src/firmware.rs','kernel-wddm/src/nt.rs','kernel-wddm/src/lib.rs','kernel-wddm/src/dxgk.rs',
-                'tools/firmware_boundary_tests.rs','tools/check_firmware_boundary.py',
+                'tools/firmware_boundary_tests.rs','tools/firmware_board_tests.rs','src/nvidia/src/hardware.rs','src/common/abi/src/wddm.rs','tools/check_firmware_boundary.py',
                 'src/nvidia/src/gpu/gsp_boot.rs','src/nvidia/src/gpu/ada_artifacts.rs','src/nvidia/src/gpu/boot_artifacts.rs',
                 'src/nvidia/src/gpu/fwsec.rs','src/nvidia/src/gpu/gsp_image.rs','src/nvidia/src/gpu/gsp_payload.rs','src/nvidia/src/gpu/ada_wpr.rs',
                 'src/nvidia/tests/support/ada_artifacts.rs','src/nvidia/tests/support/boot_artifacts.rs','src/nvidia/tests/support/gsp_elf.rs')}}
     args.report.parent.mkdir(parents=True,exist_ok=True)
     args.report.write_text(json.dumps(report,indent=2)+'\n')
-    print('PASS: 17 firmware/lifecycle/bundle tests; pin, exact-read and aggregate-budget regressions detected; host mocks only')
+    print('PASS: 22 firmware/lifecycle/bundle tests; pin, exact-read and aggregate-budget regressions detected; host mocks only')
     return 0
 
 

@@ -95,3 +95,13 @@ to each file. All 17 firmware tests and six offline gates passed. Production
 trust, OEM compatibility and GPU execution remain open.
 See [the identity checks](../analysis/ada-release-pins.md). Next establish
 independent policy provenance and verify the kernel provider boundary.
+
+## 2026-12-13 — T07 laptop board selection
+
+Windows-host CI passed at 5352ed5b in runs 49116003538 and 49115997274.
+The firmware owner now selects a unique release from exact RTX 4050 Laptop
+PCI and OEM subsystem data. The compiled approval list is empty. Synthetic
+tests cover both device IDs and failure at every hash position. All 22
+firmware tests and six offline gates passed. No device was accessed.
+Read [the board policy](../analysis/ada-board-policy.md). Next verify OEM
+VBIOS acquisition and identity, package provenance and adapter lifetime.

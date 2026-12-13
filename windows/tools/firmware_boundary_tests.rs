@@ -385,7 +385,7 @@ mod tests {
     use nv_win_abi::NtStatus;
     use nv_win_core::gpu::ada_artifacts::ArtifactRole;
     use nv_win_core::gpu::chip_arch::ArchFamily;
-    fn object() -> *mut nt::DriverObject {
+    pub(crate) fn object() -> *mut nt::DriverObject {
         core::ptr::dangling_mut()
     }
     fn load() -> Result<firmware::FirmwareBuffer, NtStatus> {
@@ -396,7 +396,7 @@ mod tests {
             firmware::load_firmware_file(&mut string)
         }
     }
-    fn leaf_units() -> [Vec<u16>; 5] {
+    pub(crate) fn leaf_units() -> [Vec<u16>; 5] {
         [
             "ada-gsp.bin",
             "ada-load.bin",
@@ -406,7 +406,7 @@ mod tests {
         ]
         .map(|name| name.encode_utf16().collect())
     }
-    fn bundle_names(names: &[Vec<u16>; 5]) -> firmware::AdaFirmwareNames<'_> {
+    pub(crate) fn bundle_names(names: &[Vec<u16>; 5]) -> firmware::AdaFirmwareNames<'_> {
         firmware::AdaFirmwareNames {
             gsp: firmware::FirmwareName::new(&names[0]).unwrap(),
             booter_load: firmware::FirmwareName::new(&names[1]).unwrap(),
@@ -418,7 +418,7 @@ mod tests {
     fn digest(input: &[u8]) -> [u8; 32] {
         unsafe { firmware::file_sha256(input) }.unwrap()
     }
-    fn pins() -> firmware::AdaReleasePins<'static> {
+    pub(crate) fn pins() -> firmware::AdaReleasePins<'static> {
         let b = bundle_fixture::Bundle::new();
         firmware::AdaReleasePins {
             release: "620.85.02",
@@ -522,7 +522,7 @@ mod tests {
         nt::clean();
         nt::with(|s| assert_eq!((s.opens, s.frees), (5, 5)));
     }
-    fn bundle_sources() {
+    pub(crate) fn bundle_sources() {
         let b = bundle_fixture::Bundle::new();
         nt::with(|s| {
             s.config.use_file_sizes = true;

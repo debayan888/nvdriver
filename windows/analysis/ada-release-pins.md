@@ -32,8 +32,8 @@ A temporary mutation omits the comparison and must fail the rejection test.
 All 30 allocations from the six substitution cases were freed.
 See [offline results](../reports/ada-v0.19/).
 
-Fixture pins are generated from separate synthetic originals. A caller can
-still choose arbitrary pins. No production pins or trusted release source
+Fixture pins are generated from separate synthetic originals. The original v0.19 API allowed caller-selected pins.
+[v0.20](ada-board-policy.md) restricts that API to tests. No production pins or trusted release source
 are present. The safe core parser also remains available for offline analysis.
 Before native startup, establish signed package membership, approved device
 and version policy, rollback protection and NVIDIA signature verification.
