@@ -180,3 +180,15 @@ tools/check_ada_queue.py. Six gates passed via tools/validate_all.ps1
 -CrossCompile with 150 workspace tests. [Reports](../reports/ada-v0.26/)
 record source hashes and scope. Next bind these mappings to the WDDM owner
 and verify command queue creation. No live queues or Windows device tests.
+
+## 2026-12-13 — Astra • T06/T09 WIP • v0.27
+
+Base c1f94773d4e0affd326ce0a28a8a0f228c94651f passed Windows-host runs
+49146208061 and 49146203522. [Reviewed upstream MSI and latest Windows
+source](../analysis/ada-windows-upstream.md). The MSI omits both 4050 IDs
+and the live gate is Blackwell2. Added 21-buffer retention, device table
+locking and a verified command header. All six cross-build gates passed
+with 150 workspace tests. tools/check_ada_preparation.py passed 15 tests
+and seven compile probes. [Reports](../reports/ada-v0.27/) include source
+hashes. Next verify DMA publication, RISC-V reset, queue tracking and peer
+link. No live installation or recovery testing.

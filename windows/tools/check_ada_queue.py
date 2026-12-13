@@ -12,6 +12,8 @@ GPU = "src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c"
 QUEUE = "src/nvidia/src/kernel/gpu/gsp/message_queue_cpu.c"
 HEADER = "src/nvidia/inc/kernel/gpu/gsp/gsp_init_args.h"
 ELEMENT = "src/nvidia/inc/kernel/gpu/gsp/message_queue_priv.h"
+TX_HEADER = "src/nvidia/inc/libraries/msgq/msgq_priv.h"
+TX_SOURCE = "src/nvidia/src/libraries/msgq/msgq.c"
 REGISTRY = "src/nvidia/interface/nvrm_registry.h"
 
 TYPES = r"""
@@ -82,6 +84,11 @@ int main(void) {
    assert(mq.pageTableSize+mq.rpcQueues[0].commandQueueSize+mq.rpcQueues[0].statusQueueSize==0xc1000);
    kgspPopulateGspRmInitArgs_IMPL(&gpu,&g,NULL);
    if(fwrite(&args,1,sizeof(args),stdout)!=sizeof(args))return 1;
+   if(n==0){
+       msgqTxHeader tx=tx_header(mq.rpcQueues[0].commandQueueSize,
+           mq.rpcQueues[0].queueElementSizeMin,mq.rpcQueues[0].queueElementAlign);
+       if(fwrite(&tx,1,sizeof(tx),stdout)!=sizeof(tx))return 1;
+   }
  }
 }
 """
@@ -104,6 +111,7 @@ fn main(){
     };
     plan.prepare(&mut shared,&mut page,args).unwrap();
     out.write_all(&page[..ARGUMENT_BYTES as usize]).unwrap();
+    if n==0 {out.write_all(&shared[COMMAND_OFFSET..COMMAND_OFFSET+32]).unwrap();}
  }
 }
 """
@@ -126,7 +134,14 @@ def reference(root):
         raise ValueError("Unexpected paging bit")
     params = section(QUEUE, "static void\n_getMsgQueueParams\n", "\n}") + "\n}"
     args = section(GPU, "void\nkgspPopulateGspRmInitArgs_IMPL\n", "\n}") + "\n}"
-    return "\n".join([TYPES, header, element, MOCK, *stack, params, args, MAIN])
+    versions = re.findall(r"^#define MSGQ_VERSION_(?:MAJOR|MINOR) +[0-9]+", (root/TX_HEADER).read_text(), re.M)
+    tx = section(TX_HEADER, "typedef struct NV_ABI_STABLE msgqTxHeader", "} msgqTxHeader;")+"} msgqTxHeader;"
+    setup = section(TX_SOURCE, "portMemSet(&pQueue->tx,", "// Write our tracking metadata")
+    writer = ("msgqTxHeader tx_header(unsigned size,unsigned msgSize,unsigned entryAlign){"
+              "struct {msgqTxHeader tx;} q, *pQueue=&q;\n"+setup.replace("return -1;", "abort();")+
+              "return q.tx;}")
+    return "\n".join([TYPES, "#include <stdlib.h>", header, element, MOCK, *stack, params, args,
+                       *versions, tx, writer, MAIN])
 
 
 def hashes(root, files):
@@ -147,13 +162,13 @@ def main():
         (temp/"src").mkdir()
         (temp/"src/main.rs").write_text(RUST)
         actual = subprocess.check_output(["cargo","+1.100.1","run","--offline","--quiet"], cwd=temp)
-    if len(expected) != 384*200 or actual != expected:
+    if len(expected) != 384*200+32 or actual != expected:
         offset = next((i for i,(x,y) in enumerate(zip(expected,actual)) if x!=y),min(len(expected),len(actual)))
-        raise ValueError(f"Mismatch at record {offset//200}, byte {offset%200}")
-    print(json.dumps(dict(passed=True, cases=384, bytes_compared=len(actual),
-        scope="Compiled public queue parameters and initial normal-boot RMARGS with mocked platform state. No optional buffers, queue link, encryption or hardware execution.",
+        raise ValueError(f"Mismatch at stream offset {offset}")
+    print(json.dumps(dict(passed=True, cases=384, command_headers=1, bytes_compared=len(actual),
+        scope="Compiled public queue parameters, msgqTxCreate header block and initial normal-boot RMARGS with mocked platform state. No optional buffers, queue link, encryption or hardware execution.",
         records_sha256=hashlib.sha256(actual).hexdigest(),
-        reference_sha256=hashes(root,[GPU,QUEUE,HEADER,ELEMENT,REGISTRY]),
+        reference_sha256=hashes(root,[GPU,QUEUE,HEADER,ELEMENT,REGISTRY,TX_HEADER,TX_SOURCE]),
         source_sha256=hashes(ROOT,["src/nvidia/src/gpu/ada_queue.rs","src/nvidia/src/gpu/ada_libos.rs",
             "src/nvidia/src/gpu/gsp_boot.rs","src/nvidia/tests/ada_queue.rs","tools/check_ada_queue.py"])),indent=2))
 

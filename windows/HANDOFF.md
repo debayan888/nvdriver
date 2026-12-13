@@ -1,5 +1,12 @@
 # Engineering Handoff Log (`nvdriver-windows`)
 
+## 0.27 development checkpoint — 2026-12-13
+
+[Windows upstream review](analysis/ada-windows-upstream.md) covers the
+v0.2.0 MSI and newer source. Neither supports live RTX 4050 Laptop startup.
+Integrated 21-buffer ownership, the command header and device state locking.
+[Evidence](reports/ada-v0.27/) includes the static MSI audit and mock tests.
+
 ## 0.26 development checkpoint — 2026-12-13
 
 [Queue backing and RMARGS](analysis/ada-queue.md) now support fragmented

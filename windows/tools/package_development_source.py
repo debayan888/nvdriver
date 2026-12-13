@@ -11,7 +11,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN = {".sys", ".dll", ".exe", ".cat", ".lib", ".obj", ".bin", ".fw", ".pfx", ".pvk"}
-HANDOFF = """RTX 4050 Laptop development source v0.26
+HANDOFF = """RTX 4050 Laptop development source v0.27
 
 This is source code and Linux-hosted offline validation evidence. It is not an
 installable or working RTX 4050 Windows driver. Ada live firmware initialization,
@@ -19,7 +19,7 @@ native allocation/paging/display/compute and laptop power support are incomplete
 No .sys, signed catalog, firmware or proprietary SDK/reference headers are included.
 
 Read docs/RTX4050_LAPTOP.md and the audit reports in analysis/, especially
-ada-queue.md, ada-libos.md, ada-normal-prefix.md, ada-fwsec-owner.md, ada-frts-region.md, ada-rom-snapshot.md, ada-board-policy.md, ada-release-pins.md, gsp-release.md, ada-hs-roles.md, falcon-hs.md, native-falcon-io.md, falcon-reset.md, falcon-dma.md, ada-preparation.md, wddm-memory-objects.md, ada-artifact-loading.md and ada-wpr-handoff.md. Historical wave reports contain
+ada-windows-upstream.md, ada-queue.md, ada-libos.md, ada-normal-prefix.md, ada-fwsec-owner.md, ada-frts-region.md, ada-rom-snapshot.md, ada-board-policy.md, ada-release-pins.md, gsp-release.md, ada-hs-roles.md, falcon-hs.md, native-falcon-io.md, falcon-reset.md, falcon-dma.md, ada-preparation.md, wddm-memory-objects.md, ada-artifact-loading.md and ada-wpr-handoff.md. Historical wave reports contain
 readiness/ABI claims superseded by these audits.
 
 Safe initial device check while keeping the stock NVIDIA/OEM driver installed:
@@ -138,7 +138,7 @@ def package(output: Path) -> dict:
     base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT))
     manifest = {
-        "version": "0.26", "scope": "development source and offline evidence",
+        "version": "0.27", "scope": "development source and offline evidence",
         "base_commit": base, "local_changes": dirty, "kernel_binary_included": False,
         "windows_gpu_execution": "unrun", "rtx4050_live_firmware": "not implemented",
         "files": [{"path": name, "sha256": hashlib.sha256(data).hexdigest()}
@@ -163,5 +163,5 @@ def package(output: Path) -> dict:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "target/rtx4050-development-source-v0.26.zip")
+    parser.add_argument("--output", type=Path, default=ROOT / "target/rtx4050-development-source-v0.27.zip")
     print(json.dumps(package(parser.parse_args().output.resolve()), indent=2))

@@ -71,7 +71,7 @@ pub unsafe extern "system" fn NvwinReleaseProbe(data:*const u8,size:usize,releas
     GspElfImage::parse_for_release(elf,ArchFamily::Ada,false,version).map_or(0,|image|image.fw_image.len()^image.signature.len())
 }
 #[unsafe(no_mangle)]
-pub unsafe extern "system" fn NvwinAdaPrepareProbe(binding:*const BoundMemoryCallbacks,plan:*const LaptopBootPlan<'_>,platform:*const FramebufferInputs,out:*mut AdaPreparedMemory,physical:u64,device:u64,budget:usize)->i32 {
+pub unsafe extern "system" fn NvwinAdaPrepareProbe(binding:*const BoundMemoryCallbacks,plan:*const LaptopBootPlan<'_>,platform:*const preparation::BootInputs,out:*mut AdaPreparedMemory,physical:u64,device:u64,budget:usize)->i32 {
     if binding.is_null() || plan.is_null() || platform.is_null() || out.is_null(){return -1;}
     match unsafe{AdaPreparedMemory::prepare(&*binding,&*plan,*platform,physical,device,budget)} {
         Ok(owner)=>{unsafe{core::ptr::write(out,owner)};0},Err(status)=>status.raw()

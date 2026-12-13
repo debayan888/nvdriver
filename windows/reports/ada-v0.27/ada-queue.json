@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "cases": 384,
+  "command_headers": 1,
+  "bytes_compared": 76832,
+  "scope": "Compiled public queue parameters, msgqTxCreate header block and initial normal-boot RMARGS with mocked platform state. No optional buffers, queue link, encryption or hardware execution.",
+  "records_sha256": "51de08688e8511c2f3e040bdebe54e9bbfc18166c7ec84d5048accabb0dbb6b2",
+  "reference_sha256": {
+    "src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c": "6383fbbe4e05b16765c1edb2c985a26e690a86c4fdc37b3e3c2f83b967aa6c40",
+    "src/nvidia/src/kernel/gpu/gsp/message_queue_cpu.c": "320ef936ad9ac67c4fae5d312b191b9998cf1031d4e6bb3c5051fdcb79311e93",
+    "src/nvidia/inc/kernel/gpu/gsp/gsp_init_args.h": "be7daf4ce9a3a4352ef4d1b4409fc3649b184c762924efd80601982bb0c02b40",
+    "src/nvidia/inc/kernel/gpu/gsp/message_queue_priv.h": "1092964a631de3af4b0f111be5dd9f04b37c7e7d1e9e7a6871c1da9d577089f3",
+    "src/nvidia/interface/nvrm_registry.h": "b2d99dae5b9c6e720074910b14fc33f5018a240865e7a1680623b0dc7e1806df",
+    "src/nvidia/inc/libraries/msgq/msgq_priv.h": "9c9d383d1d01b1a4ba687769a23b209778ac4b9535a4263800353a6357e52792",
+    "src/nvidia/src/libraries/msgq/msgq.c": "0c335e2e67c0b66d4340373e59773c7d761d4e6de6ae5a01b40287b4f597c7a9"
+  },
+  "source_sha256": {
+    "src/nvidia/src/gpu/ada_queue.rs": "64d4ffa4d24487c6b0f1bffe8f58cd0c2a1fa4bff88ebe5a14d4dc27e436890a",
+    "src/nvidia/src/gpu/ada_libos.rs": "409e21fc3b98ed7ea5c5c8e3b56f35ce384ec6b6a5536f15b2c73dfa1e77ff72",
+    "src/nvidia/src/gpu/gsp_boot.rs": "0a0dab2498c8c5f373348848997faaaaf0f06b2bf19c39719d700f68eb481e60",
+    "src/nvidia/tests/ada_queue.rs": "d4a10cab1f32d663fa2abb2ab8854ca088230ee9733739280aa19cbd55005b2c",
+    "tools/check_ada_queue.py": "58d697911f9db7e9c1d027c7b0959f9108ba5e6d0b33c42ba815676b69938dfe"
+  }
+}

@@ -1529,9 +1529,14 @@ unsafe extern "system" fn dxgk_ddi_create_device(
         return NtStatus::INVALID_PARAMETER.raw();
     }
     let adapter_ptr = miniport_device_context.cast::<WddmAdapterContext>();
-    let ctx = unsafe { &mut *adapter_ptr };
-    let arg = unsafe { &mut *args };
-    let handle = match ctx.wddm_state.create_device(arg.flags) {
+    let flags = unsafe { (*args).flags };
+    // Acquire through the lock field before borrowing the device table.
+    // Neither the pool allocator nor Dxgkrnl arguments belong under the lock.
+    let result = unsafe {
+        let _guard = (*adapter_ptr).state_lock.lock_raise_to_dpc();
+        (*adapter_ptr).wddm_state.create_device(flags)
+    };
+    let handle = match result {
         Ok(h) => h,
         Err(nv_err) => return NtStatus::from_nv_status(nv_err).raw(),
     };
@@ -1543,16 +1548,25 @@ unsafe extern "system" fn dxgk_ddi_create_device(
         )
     };
     if raw.is_null() {
-        let _ = ctx.wddm_state.destroy_device(handle);
+        unsafe { remove_device_state(adapter_ptr, handle) };
         return NtStatus::INSUFFICIENT_RESOURCES.raw();
     }
     unsafe {
         let w = raw.cast::<WddmDeviceWrapper>();
         (*w).adapter = adapter_ptr;
         (*w).handle = handle;
-        arg.h_device = raw;
+        (*args).h_device = raw;
     }
     NtStatus::SUCCESS.raw()
+}
+
+// Adapter must be live and its state lock initialized and not held by us.
+// Serialize removal with creation, allocation and context state changes.
+unsafe fn remove_device_state(adapter: *mut WddmAdapterContext, handle: u32) {
+    unsafe {
+        let _guard = (*adapter).state_lock.lock_raise_to_dpc();
+        let _ = (*adapter).wddm_state.destroy_device(handle);
+    }
 }
 
 unsafe extern "system" fn dxgk_ddi_destroy_device(h_device: Pvoid) -> NtStatusRaw {
@@ -1561,8 +1575,7 @@ unsafe extern "system" fn dxgk_ddi_destroy_device(h_device: Pvoid) -> NtStatusRa
     }
     let w = unsafe { &*h_device.cast::<WddmDeviceWrapper>() };
     if !w.adapter.is_null() {
-        let ctx = unsafe { &mut *w.adapter };
-        let _ = ctx.wddm_state.destroy_device(w.handle);
+        unsafe { remove_device_state(w.adapter, w.handle) };
     }
     unsafe { ExFreePoolWithTag(h_device, NVWIN_POOL_TAG) };
     NtStatus::SUCCESS.raw()

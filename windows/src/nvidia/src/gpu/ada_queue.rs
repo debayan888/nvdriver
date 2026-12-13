@@ -98,6 +98,14 @@ impl<'a> QueuePlan<'a> {
                 pos += 8;
             }
         }
+        // msgqTxCreate v2.0, CPU side only. The peer owns the status header.
+        // Never reconstruct the fragmented PTE array from a base address.
+        let tx = &mut shared[COMMAND_OFFSET..COMMAND_OFFSET + 32];
+        tx[..2].copy_from_slice(&2u16.to_le_bytes());
+        tx[4..8].copy_from_slice(&(COMMAND_BYTES as u32).to_le_bytes());
+        tx[8..12].copy_from_slice(&(PAGE as u32).to_le_bytes());
+        tx[12..16].copy_from_slice(&(((COMMAND_BYTES - PAGE) / PAGE) as u32).to_le_bytes());
+        tx[16..20].copy_from_slice(&(PAGE as u32).to_le_bytes());
         let encrypted = args.confidential_compute || args.secure_ai;
         let dmem =
             !matches!(args.stack, StackPlacement::Libos) && args.paging_config & (1 << 5) == 0;

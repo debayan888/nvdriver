@@ -40,7 +40,13 @@ fn maps_self_and_every_fragment_in_logical_order() {
     for (i, run) in runs.iter().enumerate() {
         assert_eq!(word(&shared[i * 8..]), run.dma);
     }
-    assert!(shared[193 * 8..].iter().all(|b| *b == 0));
+    for (i, value) in [2u32, 0x40000, 4096, 63, 4096].into_iter().enumerate() {
+        assert_eq!(&shared[4096 + i * 4..4100 + i * 4], &value.to_le_bytes());
+    }
+    assert!(shared[193 * 8..4096]
+        .iter()
+        .chain(&shared[4096 + 20..])
+        .all(|b| *b == 0));
     assert_eq!(&page[..8], b"GSP \xc8\0\0\0");
     assert_eq!(word(&page[24..]), runs[0].dma);
     assert_eq!(word(&page[32..]), 4096);

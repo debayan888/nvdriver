@@ -17,6 +17,8 @@ use nv_win_core::gpu::gsp_boot::PageRun;
 use nv_win_core::gpu::gsp_payload::{PayloadBuffer, PayloadSink, CRASH_REPORT_BYTES};
 use nv_win_core::gpu::{
     ada_hs_role::{scrubber_if_needed, CoreRoleIo, RoleError, RoleOutcome},
+    ada_libos::{AdaLibos, LOGS, PAGE},
+    ada_queue::{NormalArgs, QueuePlan, PAGE_COUNT, SHARED_BYTES},
     ada_wpr::FrtsError,
     falcon_hs::{HsError, HsLimits, MailboxInputs},
     falcon_reset::{self, FalconResetIo, ResetBudget, ResetError, ResetReport},
@@ -35,6 +37,17 @@ pub enum PreparedBuffer {
     BooterUnload,
     Scrubber,
     FwsecFrts,
+    LibosTable,
+    LogInit,
+    LogIntr,
+    LogRm,
+    LogMnoc,
+    LogDbg,
+    LogRoot,
+    LogRmon,
+    LogKernel,
+    RmArgs,
+    Queues,
 }
 /// Three SEC2 images and the GSP FWSEC image derived from the matched ROM.
 #[derive(Clone, Copy, Debug)]
@@ -45,11 +58,26 @@ pub enum PreparedHs {
     Scrubber,
     FwsecFrts,
 }
-const COUNT: usize = 10;
+const COUNT: usize = PreparedBuffer::Queues as usize + 1;
+const FIRST_LOG: usize = PreparedBuffer::LogInit as usize;
+const QUEUES: usize = PreparedBuffer::Queues as usize;
+const RM: usize = PreparedBuffer::RmArgs as usize;
+const TABLE: usize = PreparedBuffer::LibosTable as usize;
+const _: () = assert!(FIRST_LOG + LOGS.len() == RM);
+
+/// Initial physical normal boot profile, no optional OOM or recovery descriptors.
+#[derive(Clone, Copy)]
+pub struct BootInputs {
+    pub platform: FramebufferInputs,
+    pub args: NormalArgs,
+    pub logging: bool,
+}
 
 struct State {
     buffers: [Option<WddmMemory>; COUNT],
     runs: *mut PageRun,
+    queue_runs: [PageRun; PAGE_COUNT],
+    libos_address: u64,
     run_capacity: usize,
     run_count: usize,
     normal_boot_argument: u64,
@@ -184,6 +212,12 @@ impl AdaDmaBacking {
         self.memory.frts_region()
     }
 
+    /// GPU address of this owner's LibOS table, distinct from WPR metadata.
+    pub fn libos_address(&self) -> u64 {
+        // Retain rejects closed owners and reclamation consumes self.
+        unsafe { (*self.memory.state).libos_address }
+    }
+
     pub fn normal_boot_argument(&self) -> u64 {
         self.memory.normal_boot_argument()
     }
@@ -223,7 +257,7 @@ impl AdaPreparedMemory {
     pub unsafe fn prepare(
         binding: &BoundMemoryCallbacks,
         boot: &LaptopBootPlan<'_>,
-        platform: FramebufferInputs,
+        inputs: BootInputs,
         highest_physical: u64,
         highest_device: u64,
         max_bytes: usize,
@@ -231,10 +265,18 @@ impl AdaPreparedMemory {
         if binding.adapter_handle() != boot.adapter() {
             return Err(NtStatus::INVALID_PARAMETER);
         }
+        if inputs.args.paging_config != u32::from(inputs.platform.paging_config) {
+            return Err(NtStatus::INVALID_PARAMETER);
+        }
+        // No secure transport exists here. Never silently downgrade a request.
+        if inputs.args.secure_ai || inputs.args.confidential_compute {
+            return Err(NtStatus::NOT_SUPPORTED);
+        }
         let artifacts = boot.artifacts();
         let sizes = artifacts.payload().sizes();
         let size = |bytes: u64| usize::try_from(bytes).map_err(|_| NtStatus::INVALID_PARAMETER);
-        let requested = [
+        let mut requested = [0usize; COUNT];
+        requested[..TABLE].copy_from_slice(&[
             4096,
             size(sizes.page_table_bytes)?,
             size(sizes.firmware_alloc_bytes)?,
@@ -245,7 +287,13 @@ impl AdaPreparedMemory {
             artifacts.booter_unload().layout().ucode.image_len as usize,
             artifacts.scrubber().layout().ucode.image_len as usize,
             boot.image_bytes(),
-        ];
+        ]);
+        requested[TABLE] = PAGE;
+        for (slot, log) in requested[FIRST_LOG..RM].iter_mut().zip(&LOGS) {
+            *slot = log.allocation_bytes();
+        }
+        requested[RM] = PAGE;
+        requested[QUEUES] = SHARED_BYTES;
         let run_capacity = requested[PreparedBuffer::Firmware as usize] / 4096;
         let run_bytes = run_capacity
             .checked_mul(mem::size_of::<PageRun>())
@@ -309,7 +357,7 @@ impl AdaPreparedMemory {
             unsafe { ptr::write_volatile(state.runs.cast::<u8>().add(index), 0) };
         }
         for (index, bytes) in requested.into_iter().enumerate() {
-            let kind = if index == PreparedBuffer::Firmware as usize {
+            let kind = if index == PreparedBuffer::Firmware as usize || index == QUEUES {
                 AllocationKind::Pages
             } else {
                 AllocationKind::Contiguous
@@ -326,7 +374,7 @@ impl AdaPreparedMemory {
                 )
             }?);
         }
-        unsafe { Self::populate(state, boot, platform) }?;
+        unsafe { Self::populate(state, boot, inputs) }?;
         for role in [
             PreparedHs::BooterLoad,
             PreparedHs::BooterUnload,
@@ -339,7 +387,7 @@ impl AdaPreparedMemory {
     }
 
     #[inline(never)]
-    unsafe fn geometry(state: &mut State) -> Result<SysmemBuffers, NtStatus> {
+    unsafe fn geometry(state: &mut State, inputs: BootInputs) -> Result<SysmemBuffers, NtStatus> {
         let runs = unsafe { core::slice::from_raw_parts_mut(state.runs, state.run_capacity) };
         state.run_count = state.buffers[PreparedBuffer::Firmware as usize]
             .as_ref()
@@ -348,7 +396,7 @@ impl AdaPreparedMemory {
         let runs = &runs[..state.run_count];
         let mut extents = [PageRun::new(0, 0); COUNT];
         for (index, buffer) in state.buffers.iter().enumerate() {
-            if index == PreparedBuffer::Firmware as usize {
+            if index == PreparedBuffer::Firmware as usize || index == QUEUES {
                 continue;
             }
             let mut one = [PageRun::new(0, 0)];
@@ -376,6 +424,25 @@ impl AdaPreparedMemory {
                 }
             }
         }
+        let count = state.buffers[QUEUES]
+            .as_ref()
+            .unwrap()
+            .page_runs(&mut state.queue_runs)?;
+        for &queue in &state.queue_runs[..count] {
+            for &other in runs.iter().chain(&extents[..TABLE]) {
+                if overlaps(queue, other)? {
+                    return Err(NtStatus::UNSUCCESSFUL);
+                }
+            }
+        }
+        state.libos_address = unsafe {
+            Self::prepare_libos(
+                &mut state.buffers,
+                &extents,
+                &state.queue_runs[..count],
+                inputs,
+            )
+        }?;
         Ok(SysmemBuffers {
             metadata: extents[0].dma,
             page_tables: extents[1].dma,
@@ -385,17 +452,47 @@ impl AdaPreparedMemory {
         })
     }
 
+    // All buffers are private and live. Validate the queue against all LibOS
+    // allocations before publishing any of the descriptor bytes.
+    #[inline(never)]
+    unsafe fn prepare_libos(
+        buffers: &mut [Option<WddmMemory>; COUNT],
+        extents: &[PageRun; COUNT],
+        runs: &[PageRun],
+        inputs: BootInputs,
+    ) -> Result<u64, NtStatus> {
+        let logs = core::array::from_fn(|i| extents[FIRST_LOG + i]);
+        let lib = AdaLibos::new(extents[TABLE], logs, extents[RM], None)
+            .map_err(|_| NtStatus::UNSUCCESSFUL)?;
+        let queue = QueuePlan::new(&lib, runs).map_err(|_| NtStatus::UNSUCCESSFUL)?;
+        for (i, buf) in buffers[FIRST_LOG..RM].iter_mut().enumerate() {
+            lib.prepare_log(i, unsafe { buf.as_mut().unwrap().storage_mut() })
+                .map_err(|_| NtStatus::INVALID_PARAMETER)?;
+        }
+        let (before, tail) = buffers.split_at_mut(QUEUES);
+        let shared = unsafe { tail[0].as_mut().unwrap().storage_mut() };
+        let page = unsafe { before[RM].as_mut().unwrap().storage_mut() };
+        queue
+            .prepare(shared, page, inputs.args)
+            .map_err(|_| NtStatus::INVALID_PARAMETER)?;
+        lib.write_table(inputs.logging, unsafe {
+            before[TABLE].as_mut().unwrap().storage_mut()
+        })
+        .map_err(|_| NtStatus::INVALID_PARAMETER)?;
+        Ok(lib.table_address())
+    }
+
     #[inline(never)]
     unsafe fn populate(
         state: &mut State,
         boot: &LaptopBootPlan<'_>,
-        platform: FramebufferInputs,
+        inputs: BootInputs,
     ) -> Result<(), NtStatus> {
         let artifacts = boot.artifacts();
-        let addresses = unsafe { Self::geometry(state) }?;
+        let addresses = unsafe { Self::geometry(state, inputs) }?;
         let runs = unsafe { core::slice::from_raw_parts(state.runs, state.run_count) };
         let handoff = artifacts
-            .handoff(platform, addresses)
+            .handoff(inputs.platform, addresses)
             .map_err(|_| NtStatus::INVALID_PARAMETER)?;
         // Split disjoint fields instead of aliasing the scratch page with the sink.
         let State {

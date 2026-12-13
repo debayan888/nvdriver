@@ -2,6 +2,8 @@
 mod nt {
     include!("nt_aliases.rs");
     pub unsafe extern "system" fn ExAllocatePool2(flags: u64, bytes: usize, tag: u32) -> Pvoid {
+        #[cfg(test)]
+        super::device_lifetime::unlocked();
         assert_eq!((flags, tag), (POOL_FLAG_NON_PAGED, NVWIN_POOL_TAG));
         super::with(|s| {
             s.pool_calls += 1;
@@ -18,6 +20,8 @@ mod nt {
         })
     }
     pub unsafe extern "system" fn ExFreePoolWithTag(p: Pvoid, tag: u32) {
+        #[cfg(test)]
+        super::device_lifetime::unlocked();
         assert_eq!(tag, NVWIN_POOL_TAG);
         super::with(|s| {
             let (layout, bytes) = s
@@ -66,6 +70,7 @@ struct State {
     fail_stage: u8,
     alias: bool,
     alias_fwsec: bool,
+    queue_alias: Option<u64>,
     overflow: bool,
 }
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -108,17 +113,17 @@ unsafe extern "system" fn create(a: *mut CreateMemoryArgs) -> i32 {
         assert_eq!(a.properties[..3], [0, HIGH_PHYSICAL, 0]);
         assert_eq!(
             a.memory_type,
-            if role == 3 {
+            if matches!(role, 3 | 21) {
                 PHYSICAL_MEMORY_MDL
             } else {
                 PHYSICAL_MEMORY_CONTIGUOUS
             }
         );
-        assert_eq!(a.properties[3], if role == 3 { 4 } else { 0 });
+        assert_eq!(a.properties[3], if matches!(role, 3 | 21) { 4 } else { 0 });
         if s.fail_object == Some(id) && s.fail_stage == 1 {
             return NtStatus::NO_SUCH_DEVICE.raw();
         }
-        assert!(a.size > 0 && a.size <= 0x10000);
+        assert!(a.size > 0 && a.size <= 0xc1000);
         let base = unsafe { alloc(Layout::from_size_align(a.size + 48, 4096).unwrap()) };
         assert!(!base.is_null());
         unsafe { core::ptr::write_bytes(base, 0xa5, a.size + 48) };
@@ -167,7 +172,7 @@ unsafe extern "system" fn adl(a: *mut AllocateAdlArgs) -> i32 {
         assert_eq!((a.offset, a.size), (0, o.bytes));
         assert_eq!(
             a.flags,
-            if role == 3 {
+            if matches!(role, 3 | 21) {
                 ADL_PREFER_CONTIGUOUS
             } else {
                 ADL_REQUIRE_CONTIGUOUS
@@ -186,16 +191,25 @@ unsafe extern "system" fn adl(a: *mut AllocateAdlArgs) -> i32 {
         o.pages = (0..o.bytes / 4096)
             .map(|page| ((base + page as u64 * 0x20_0000) / 4096) as usize)
             .collect();
+        if role == 21 {
+            if let Some(alias) = s.queue_alias {
+                o.pages[192] = (alias / 4096) as usize;
+            }
+        }
         let data = if s.overflow && role == 1 {
             usize::MAX / 4096
-        } else if role == 3 {
+        } else if matches!(role, 3 | 21) {
             o.pages.as_ptr() as usize
         } else {
             base as usize / 4096
         };
         let value = AddressDescriptorList {
             page_count: (o.bytes / 4096) as u32,
-            flags: if role == 3 { 0 } else { ADL_CONTIGUOUS },
+            flags: if matches!(role, 3 | 21) {
+                0
+            } else {
+                ADL_CONTIGUOUS
+            },
             page_data: data,
         };
         o.adl = Box::into_raw(Box::new(value)) as usize;
@@ -269,6 +283,20 @@ fn binding() -> BoundMemoryCallbacks {
     }
     .unwrap()
 }
+fn inputs(platform: FramebufferInputs) -> preparation::BootInputs {
+    use nv_win_core::gpu::ada_queue::{NormalArgs, StackPlacement};
+    preparation::BootInputs {
+        platform,
+        logging: true,
+        args: NormalArgs {
+            gpu_instance: 7,
+            paging_config: platform.paging_config.into(),
+            stack: StackPlacement::Default,
+            confidential_compute: false,
+            secure_ai: false,
+        },
+    }
+}
 fn platform() -> FramebufferInputs {
     FramebufferInputs {
         fb_size: 6 << 30,
@@ -298,10 +326,10 @@ unsafe fn prepare(plan: &laptop_boot::LaptopBootPlan<'_>) -> Result<AdaPreparedM
         AdaPreparedMemory::prepare(
             &binding(),
             plan,
-            platform(),
+            inputs(platform()),
             HIGH_PHYSICAL,
             HIGH_DEVICE,
-            1 << 20,
+            4 << 20,
         )
     }
 }
@@ -310,7 +338,7 @@ fn r64(b: &[u8], offset: usize) -> u64 {
 }
 
 #[test]
-fn all_ten_buffers_contain_exact_prepared_bytes_and_logical_addresses() {
+fn all_21_buffers_contain_exact_prepared_bytes_and_logical_addresses() {
     reset();
     let sources = fixture::Bundle::new();
     let original = sources.gsp.clone();
@@ -371,8 +399,45 @@ fn all_ten_buffers_contain_exact_prepared_bytes_and_logical_addresses() {
         );
         assert_eq!(plan.dmem().source_offset(), 0);
     }
+    let lib = unsafe { owner.bytes(PreparedBuffer::LibosTable) };
+    let args = unsafe { owner.bytes(PreparedBuffer::RmArgs) };
+    let queues = unsafe { owner.bytes(PreparedBuffer::Queues) };
+    assert_eq!(r64(lib, 264), logical(20));
+    assert!(lib[288..].iter().all(|&b| b == 0));
+    assert_eq!(&args[..4], b"GSP ");
+    assert_eq!(r64(args, 24), logical(21));
+    assert_eq!(r64(args, 40), 0x41000);
+    assert_eq!(args[100], 7);
+    for i in 0..193 {
+        assert_eq!(r64(queues, i * 8), logical(21) + i as u64 * 0x20_0000);
+    }
+    for (i, value) in [2u32, 0x40000, 4096, 63, 4096].into_iter().enumerate() {
+        assert_eq!(&queues[4096 + i * 4..4100 + i * 4], &value.to_le_bytes());
+    }
+    assert!(queues[193 * 8..4096]
+        .iter()
+        .chain(&queues[4096 + 20..])
+        .all(|&v| v == 0));
+    use PreparedBuffer::*;
+    for (i, role) in [
+        LogInit, LogIntr, LogRm, LogMnoc, LogDbg, LogRoot, LogRmon, LogKernel,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let log = unsafe { owner.bytes(role) };
+        let base = logical(12 + i);
+        assert_eq!(r64(lib, i * 32 + 8), base);
+        if matches!(i, 0..=3 | 6) {
+            assert_eq!(r64(log, 0), base + 4096);
+            assert_eq!(r64(log, 8192), base + 12288);
+            assert!(log[12288..].iter().all(|&b| b == 0));
+        } else {
+            assert!(log.iter().all(|&b| b == 0));
+        }
+    }
     assert_eq!(sources.gsp, original);
-    with(|s| assert_eq!((s.creates, s.destroys, s.pool.len()), (10, 0, 2)));
+    with(|s| assert_eq!((s.creates, s.destroys, s.pool.len()), (21, 0, 2)));
     unsafe {
         owner.close();
         owner.close();
@@ -389,14 +454,14 @@ fn all_ten_buffers_contain_exact_prepared_bytes_and_logical_addresses() {
     );
     drop(owner);
     clean();
-    with(|s| assert_eq!((s.destroys, s.pool_frees), (10, 2)));
+    with(|s| assert_eq!((s.destroys, s.pool_frees), (21, 2)));
 }
 #[test]
 fn every_object_acquisition_failure_unwinds_all_prefix_owners() {
     let sources = fixture::Bundle::new();
     let rom = executable_fixture();
     let plan = boot(&sources, &rom, ADAPTER, 3).unwrap();
-    for object in 1..=10 {
+    for object in 1..=21 {
         for stage in 1..=3 {
             reset();
             with(|s| {
@@ -441,7 +506,14 @@ fn private_state_run_storage_and_budget_fail_without_leaks() {
     reset();
     assert_eq!(
         unsafe {
-            AdaPreparedMemory::prepare(&binding(), &plan, platform(), HIGH_PHYSICAL, HIGH_DEVICE, 1)
+            AdaPreparedMemory::prepare(
+                &binding(),
+                &plan,
+                inputs(platform()),
+                HIGH_PHYSICAL,
+                HIGH_DEVICE,
+                1,
+            )
         }
         .err(),
         Some(NtStatus::INSUFFICIENT_RESOURCES)
@@ -468,10 +540,10 @@ fn overlapping_logical_allocations_bad_geometry_and_end_overflow_roll_back() {
             AdaPreparedMemory::prepare(
                 &binding(),
                 &plan,
-                p,
+                inputs(p),
                 HIGH_PHYSICAL,
                 if case == 2 { u64::MAX } else { HIGH_DEVICE },
-                1 << 20,
+                4 << 20,
             )
         };
         assert_eq!(
@@ -483,7 +555,7 @@ fn overlapping_logical_allocations_bad_geometry_and_end_overflow_roll_back() {
             })
         );
         clean();
-        with(|s| assert_eq!((s.creates, s.destroys), (10, 10)));
+        with(|s| assert_eq!((s.creates, s.destroys), (21, 21)));
     }
 }
 
@@ -516,7 +588,7 @@ fn mismatched_hs_engine_and_unloaded_signature_fail_preflight_and_release_all_ow
             Some(NtStatus::INVALID_PARAMETER)
         );
         clean();
-        with(|s| assert_eq!((s.creates, s.destroys, s.pool_frees), (10, 10, 2)));
+        with(|s| assert_eq!((s.creates, s.destroys, s.pool_frees), (21, 21, 2)));
     }
 }
 
@@ -529,6 +601,7 @@ fn retained_backing_survives_failed_submission_until_explicit_teardown() {
     let plan = boot(&sources, &rom, ADAPTER, 3).unwrap();
     let mut backing = AdaDmaBacking::retain(unsafe { prepare(&plan) }.unwrap()).unwrap();
     assert_eq!(backing.normal_boot_argument(), logical(1));
+    assert_eq!(backing.libos_address(), logical(11));
     fn submit(owner: &mut AdaDmaBacking) -> Result<(), NtStatus> {
         let lease = owner.lease(PreparedHs::BooterLoad)?;
         assert_eq!(
@@ -549,12 +622,12 @@ fn retained_backing_survives_failed_submission_until_explicit_teardown() {
         backing.frts_region().unwrap().framebuffer_offset(),
         0x17fe00000
     );
-    with(|s| assert_eq!((s.objects.len(), s.destroys, s.pool_frees), (10, 0, 0)));
+    with(|s| assert_eq!((s.objects.len(), s.destroys, s.pool_frees), (21, 0, 0)));
     // This fixture never submits to a device. All access has stopped.
     let mut released = unsafe { backing.into_quiescent() };
     unsafe { released.close() };
     clean();
-    with(|s| assert_eq!((s.destroys, s.pool_frees), (10, 2)));
+    with(|s| assert_eq!((s.destroys, s.pool_frees), (21, 2)));
     assert!(matches!(
         AdaDmaBacking::retain(released),
         Err(NtStatus::INVALID_PARAMETER)
@@ -577,15 +650,15 @@ fn frts_matches_retained_metadata_and_bad_reservations_unwind() {
             AdaPreparedMemory::prepare(
                 &binding(),
                 &artifacts,
-                p,
+                inputs(p),
                 HIGH_PHYSICAL,
                 HIGH_DEVICE,
-                1 << 20,
+                4 << 20,
             )
         };
         if size != 0x100000 {
             assert_eq!(result.err(), Some(NtStatus::INVALID_PARAMETER));
-            with(|s| assert_eq!((s.creates, s.destroys), (10, 10)));
+            with(|s| assert_eq!((s.creates, s.destroys), (21, 21)));
         } else {
             let owner = result.unwrap();
             let meta = unsafe { owner.bytes(PreparedBuffer::Metadata) };
@@ -652,7 +725,7 @@ fn fwsec_alias_or_late_patch_error_releases_every_owner() {
                 NtStatus::INVALID_PARAMETER
             })
         );
-        with(|s| assert_eq!((s.creates, s.destroys, s.pool_frees), (10, 10, 2)));
+        with(|s| assert_eq!((s.creates, s.destroys, s.pool_frees), (21, 21, 2)));
         clean();
     }
 }
@@ -802,7 +875,7 @@ mod prefix {
             Err(PrefixError::AlreadyAttempted)
         ));
         assert_eq!(io.log.len(), count);
-        with(|s| assert_eq!((s.objects.len(), s.destroys, s.pool_frees), (10, 0, 0)));
+        with(|s| assert_eq!((s.objects.len(), s.destroys, s.pool_frees), (21, 0, 0)));
         // Host-only transport has no outstanding device access.
         drop(unsafe { backing.into_quiescent() });
         clean();
@@ -909,5 +982,140 @@ mod prefix {
             Err(PrefixError::Completion(FrtsError::Firmware(7)))
         ));
         assert_eq!(io.log.last(), Some(&Read(0x1438)));
+    }
+}
+
+#[test]
+fn last_queue_page_aliases_release_all_owners() {
+    let sources = fixture::Bundle::new();
+    let rom = executable_fixture();
+    let plan = boot(&sources, &rom, ADAPTER, 3).unwrap();
+    for alias in [
+        logical(1),
+        logical(3) + 0x20_0000,
+        logical(10),
+        logical(11),
+        logical(14) + 0x82000,
+        logical(20),
+        logical(21),
+    ] {
+        reset();
+        with(|s| s.queue_alias = Some(alias));
+        assert_eq!(
+            unsafe { prepare(&plan) }.err(),
+            Some(NtStatus::UNSUCCESSFUL)
+        );
+        clean();
+        with(|s| assert_eq!((s.destroys, s.pool_frees), (21, 2)));
+    }
+}
+
+#[test]
+fn normal_profile_and_exact_budget_checked_before_allocation() {
+    reset();
+    let sources = fixture::Bundle::new();
+    let rom = executable_fixture();
+    let plan = boot(&sources, &rom, ADAPTER, 3).unwrap();
+    let owner = unsafe { prepare(&plan) }.unwrap();
+    let cost = with(|s| {
+        s.objects.values().map(|o| o.bytes).sum::<usize>()
+            + s.pool.values().map(|p| p.1).sum::<usize>()
+    });
+    drop(owner);
+    clean();
+    let attempt = |input, budget| unsafe {
+        AdaPreparedMemory::prepare(&binding(), &plan, input, HIGH_PHYSICAL, HIGH_DEVICE, budget)
+    };
+    for n in 0..4 {
+        reset();
+        let mut input = inputs(platform());
+        match n {
+            0 => input.args.secure_ai = true,
+            1 => input.args.confidential_compute = true,
+            2 => input.args.paging_config = 32,
+            _ => (),
+        }
+        assert_eq!(
+            attempt(input, cost - usize::from(n == 3)).err(),
+            Some(match n {
+                0 | 1 => NtStatus::NOT_SUPPORTED,
+                2 => NtStatus::INVALID_PARAMETER,
+                _ => NtStatus::INSUFFICIENT_RESOURCES,
+            })
+        );
+        with(|s| assert_eq!((s.creates, s.pool_calls), (0, 0)));
+    }
+    let mut input = inputs(platform());
+    input.logging = false;
+    input.platform.paging_config = 32;
+    input.args.paging_config = 32;
+    let owner = attempt(input, cost).unwrap();
+    let table = unsafe { owner.bytes(PreparedBuffer::LibosTable) };
+    for i in 0..8 {
+        assert_eq!(r64(table, i * 32 + 16), 0);
+    }
+    assert_eq!(r64(unsafe { owner.bytes(PreparedBuffer::RmArgs) }, 8), 0);
+    drop(owner);
+    clean();
+}
+
+#[cfg(test)]
+mod device_lifetime {
+    use super::nt::*;
+    use core::cell::Cell;
+    use core::mem::size_of;
+    use nv_win_abi::NtStatus;
+    use nv_win_core::wddm_state::{WddmState, MAX_WDDM_DEVICES};
+    struct WddmAdapterContext {
+        state_lock: Lock,
+        wddm_state: WddmState,
+    }
+    struct Lock(Cell<usize>);
+    struct Guard;
+    std::thread_local! {static HELD: Cell<bool> =const {Cell::new(false)};}
+    pub fn unlocked() {
+        HELD.with(|v| assert!(!v.get()));
+    }
+    impl Lock {
+        unsafe fn lock_raise_to_dpc(&self) -> Guard {
+            HELD.with(|v| assert!(!v.replace(true)));
+            self.0.set(self.0.get() + 1);
+            Guard
+        }
+    }
+    impl Drop for Guard {
+        fn drop(&mut self) {
+            HELD.with(|v| assert!(v.replace(false)));
+        }
+    }
+    include!("device_callbacks.rs");
+    #[test]
+    fn successful_and_failed_device_creation_balance_locks_and_handles() {
+        super::reset();
+        let mut ctx = WddmAdapterContext {
+            state_lock: Lock(Cell::new(0)),
+            wddm_state: WddmState::new(),
+        };
+        let raw = core::ptr::addr_of_mut!(ctx).cast();
+        let mut arg: DxgkArgCreateDevice = unsafe { core::mem::zeroed() };
+        super::with(|s| s.pool_failure = Some(1));
+        assert_eq!(
+            unsafe { dxgk_ddi_create_device(raw, &mut arg) },
+            NtStatus::INSUFFICIENT_RESOURCES.raw()
+        );
+        assert!(arg.h_device.is_null());
+        assert_eq!(ctx.state_lock.0.get(), 2);
+        let mut handles = Vec::new();
+        for _ in 0..MAX_WDDM_DEVICES {
+            assert_eq!(unsafe { dxgk_ddi_create_device(raw, &mut arg) }, 0);
+            handles.push(arg.h_device);
+        }
+        assert_ne!(unsafe { dxgk_ddi_create_device(raw, &mut arg) }, 0);
+        for handle in handles {
+            assert_eq!(unsafe { dxgk_ddi_destroy_device(handle) }, 0);
+        }
+        unlocked();
+        assert_eq!(ctx.state_lock.0.get(), 3 + 2 * MAX_WDDM_DEVICES);
+        super::clean();
     }
 }

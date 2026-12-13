@@ -1,0 +1,45 @@
+{
+  "scope": "Static inspection of pinned installer and upstream source. No signature trust, driver loading, recovery or GPU validation.",
+  "msi_sha256": "84f5c9e2572589c9aa6e1bc00f374aa8d67c9709a225dc9b6c29042c296ef748",
+  "driver_version": "12/06/2026,20.0.16.2171",
+  "payload_sha256": {
+    "FileDriverCat": "0417740e97943a0a2e5248312efe5441f90e50b8eda8ec151d9ac00ebb008725",
+    "FileDriverInf": "b72fd5ac8f6f70d5122bca51b32bc1dea514b77f0871a30dbba472c018bf5389",
+    "FileDriverSys": "f3fe4ed3f883fc8f8df1f87a0d007bc29707acd48c18ad5531c629d7072558aa",
+    "FileInstallScript": "ceb3145247e7591f7eeb2f515fce1b8de80ba87f765ea1f0a2599112459f91df",
+    "FileReadme": "c37bea85a8528301d7baf721c7fb86351c86508b3f70b12be5b391f1751809ee",
+    "FileTestCert": "073f3647b3d0bd6cac6049b7366ea20a7ff18a796607f7fee2b40f87de0533ad"
+  },
+  "release_inf_and_script_match": true,
+  "installer_strings": [
+    "-SkipTestSigningCheck",
+    "-Uninstall"
+  ],
+  "nvidia_device_ids": [
+    "15F8",
+    "17C8",
+    "1B06",
+    "1DB4",
+    "1DB5",
+    "1E04",
+    "1EB8",
+    "20B0",
+    "2204",
+    "2330",
+    "2684",
+    "2901",
+    "2B85",
+    "2B87",
+    "2C02"
+  ],
+  "missing_laptop_ids": [
+    "28A1",
+    "28E1"
+  ],
+  "blackwell2_check_in_source": {
+    "573f9b7178c2337667063d616e8d7f9f80f139de": true,
+    "58505a8ac4ff8d53dcb43f02d71f3e196fa8c869": true
+  },
+  "install_candidate": false,
+  "audit_sha256": "8c63dfdddd8120a3dca846193d24cd8f8acef32bcc8237bd7874aeb062037a31"
+}

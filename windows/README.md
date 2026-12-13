@@ -27,6 +27,8 @@ NVIDIA bases. Historical upstream wave reports are not current release evidence.
 
 ## Firmware compatibility
 
+The [v0.27 Windows upstream review](analysis/ada-windows-upstream.md) covers
+the MSI, device locking, 21 retained buffers and version 2 command header.
 The [v0.26 queue layout](analysis/ada-queue.md) prepares 193 shared pages and
 the initial RMARGS record. All 384 records matched the compiled public writer.
 The [v0.25 LibOS layout](analysis/ada-libos.md) prepares eight logs and
@@ -52,7 +54,7 @@ OEM compatibility and native boot integration are still open.
   startup, callback, interrupt, query and argument contracts corrected against WDK.
 - Checked FWSEC, Booter/RISC-V, payload/WPR and protocol preparation; firmware
   lookup/budgets/ownership and cleanup with explicit errors and failure tests.
-- Modern WDDM memory objects and logical ADL addresses; ten independent Ada
+- Modern WDDM memory objects and logical ADL addresses; 21 independent Ada
   buffers, retained HS descriptors and checked transfer geometry.
 - Bounded Ada Falcon DMA/reset/core selection, including explicit stricter error
   handling, compiled public-source comparisons and negative regression probes.
@@ -92,12 +94,12 @@ It writes source-hashed results and refuses implicit native mode on Linux.
 and external-reference checks. Compile-only retained-method probes cover code the
 unfinished resident link would omit; none is executed as a driver.
 
-Current Linux-hosted evidence: **150 workspace tests**, **64 native-boundary host
+Current Linux-hosted evidence: **150 workspace tests**, **67 native-boundary host
 tests**, selected WDK ABI checks, **100,030 timing conversions**, source-reference
 traces, six offline gates and retained-method PE checks pass. These are offline
 results. Native Windows/kernel/GPU execution, display/color, voltage/power/thermal
-behavior and performance comparisons remain unrun. The [Windows-host CI job](https://github.com/debayan888/nvdriver/actions/runs/49145600342) passed the six-step build/offline gate and
-seven host-mock suites at commit `628223a7`. It publishes logs/audit JSON only,
+behavior and performance comparisons remain unrun. The [Windows-host CI job](https://github.com/debayan888/nvdriver/actions/runs/49146208061) passed the six-step build/offline gate and
+seven host-mock suites at commit `c1f94773`. It publishes logs/audit JSON only,
 never an installable driver binary. This is not a Windows kernel/GPU boot test.
 
 ## First candidate and recovery
