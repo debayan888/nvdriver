@@ -656,3 +656,258 @@ fn fwsec_alias_or_late_patch_error_releases_every_owner() {
         clean();
     }
 }
+
+#[cfg(test)]
+mod prefix {
+    use super::*;
+    use nv_win_abi::NvStatus;
+    use nv_win_core::gpu::{
+        ada_hs_role::{RoleOutcome, SCRUBBER_SCRATCH, WPR2_ADDR_HI},
+        ada_wpr::FrtsError,
+        falcon_dma::FalconDmaIo,
+        falcon_hs::HsLimits,
+        falcon_reset::{FalconResetIo, ResetBudget, GSP_BASE as G, SEC2_BASE as S},
+    };
+    use preparation::{AdaDmaBacking, BootSimulation, PrefixError};
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    enum Op {
+        Access,
+        Clock,
+        Step,
+        Read(u32),
+        Write(u32, u32),
+    }
+    use Op::*;
+    #[derive(Default)]
+    struct Script {
+        log: Vec<Op>,
+        fail: Option<usize>,
+        scrubbed: bool,
+        started: bool,
+        stuck: bool,
+        firmware_error: bool,
+        deny: Option<(usize, preparation::BootAccess)>,
+    }
+    impl Script {
+        fn record(&mut self, op: Op) -> Result<(), NvStatus> {
+            self.log.push(op);
+            if self.fail == Some(self.log.len() - 1) {
+                Err(NvStatus::TIMEOUT)
+            } else {
+                Ok(())
+            }
+        }
+    }
+    impl FalconDmaIo for Script {
+        fn read32(&mut self, r: u32) -> Result<u32, NvStatus> {
+            self.record(Read(r))?;
+            Ok(match r {
+                SCRUBBER_SCRATCH => {
+                    if self.scrubbed {
+                        3 << 29
+                    } else {
+                        0
+                    }
+                }
+                0x1438 => {
+                    if self.firmware_error {
+                        7 << 16
+                    } else {
+                        0
+                    }
+                }
+                WPR2_ADDR_HI => 0x10,
+                0x1fa824 => 0x017fe000,
+                r if [G + 0xf4, S + 0xf4].contains(&r) => 0x80000000,
+                r if [G + 0x118, S + 0x118].contains(&r) => 2,
+                r if r == G + 0x100 => {
+                    if self.started && !self.stuck {
+                        16
+                    } else {
+                        0
+                    }
+                }
+                r if r == S + 0x100 => {
+                    if self.scrubbed {
+                        16
+                    } else {
+                        0
+                    }
+                }
+                r if [
+                    G + 0x3c0,
+                    S + 0x3c0,
+                    G + 0x624,
+                    S + 0x624,
+                    G + 0x600,
+                    S + 0x600,
+                ]
+                .contains(&r) =>
+                {
+                    0
+                }
+                _ => panic!("unexpected read {r:x}"),
+            })
+        }
+        fn write32(&mut self, r: u32, v: u32) -> Result<(), NvStatus> {
+            assert!(![G + 0x40, G + 0x44, S + 0x40, S + 0x44].contains(&r));
+            self.record(Write(r, v))?;
+            if r == G + 0x100 {
+                assert_eq!(v, 2);
+                self.started = true;
+            }
+            if r == S + 0x100 {
+                assert_eq!(v, 2);
+                self.scrubbed = true;
+            }
+            Ok(())
+        }
+    }
+    impl FalconResetIo for Script {
+        fn now_us(&mut self) -> Result<u64, NvStatus> {
+            self.record(Clock)?;
+            Ok(0)
+        }
+        fn poll_step(&mut self) -> Result<(), NvStatus> {
+            self.record(Step)
+        }
+    }
+    impl BootSimulation for Script {
+        fn access(&mut self) -> Result<preparation::BootAccess, NvStatus> {
+            self.record(Access)?;
+            if let Some((index, state)) = self.deny {
+                if self.log.iter().filter(|op| **op == Access).count() == index {
+                    return Ok(state);
+                }
+            }
+            Ok(preparation::BootAccess {
+                virtualized: false,
+                gsp_client: true,
+                full_chip_reset: false,
+            })
+        }
+    }
+    fn run(io: &mut Script) -> Result<RoleOutcome, PrefixError> {
+        reset();
+        let sources = fixture::Bundle::new();
+        let rom = executable_fixture();
+        let plan = boot(&sources, &rom, ADAPTER, 3).unwrap();
+        let mut backing = AdaDmaBacking::retain(unsafe { prepare(&plan) }.unwrap()).unwrap();
+        let budget = ResetBudget::new(100, 4).unwrap();
+        let limits = HsLimits::new(4, 100, 4).unwrap();
+        let result = backing.simulate_normal_prefix(io, 0x194, budget, limits);
+        let count = io.log.len();
+        assert!(matches!(
+            backing.simulate_normal_prefix(io, 0x194, budget, limits),
+            Err(PrefixError::AlreadyAttempted)
+        ));
+        assert_eq!(io.log.len(), count);
+        with(|s| assert_eq!((s.objects.len(), s.destroys, s.pool_frees), (10, 0, 0)));
+        // Host-only transport has no outstanding device access.
+        drop(unsafe { backing.into_quiescent() });
+        clean();
+        result.map(|(role, _)| role)
+    }
+    #[test]
+    fn normal_prefix_stops_at_every_failed_operation() {
+        for skip in [false, true] {
+            let mut ok = Script {
+                scrubbed: skip,
+                ..Default::default()
+            };
+            assert_eq!(matches!(run(&mut ok).unwrap(), RoleOutcome::Skipped), skip);
+            let checkpoints:Vec<_>=ok.log.iter().copied().filter(|op|matches!(op,Access|Read(SCRUBBER_SCRATCH))||matches!(*op,Write(r,_) if [S+0x3c0,G+0x3c0,S+0x100,G+0x100].contains(&r))).collect();
+            let mut expected = vec![Access, Read(SCRUBBER_SCRATCH)];
+            if !skip {
+                expected.extend([
+                    Write(S + 0x3c0, 1),
+                    Write(S + 0x3c0, 0),
+                    Write(S + 0x100, 2),
+                    Read(SCRUBBER_SCRATCH),
+                ]);
+            }
+            expected.extend([
+                Access,
+                Write(G + 0x3c0, 1),
+                Write(G + 0x3c0, 0),
+                Access,
+                Write(G + 0x100, 2),
+            ]);
+            assert_eq!(checkpoints, expected);
+            assert!(ok
+                .log
+                .ends_with(&[Read(0x1438), Read(WPR2_ADDR_HI), Read(0x1fa824)]));
+            for i in 0..ok.log.len() {
+                let mut io = Script {
+                    fail: Some(i),
+                    scrubbed: skip,
+                    ..Default::default()
+                };
+                assert!(run(&mut io).is_err(), "operation {i}");
+                assert_eq!(io.log, ok.log[..=i]);
+            }
+            println!("scrubber skip={skip}, injected {} failures", ok.log.len());
+        }
+    }
+    #[test]
+    fn eligibility_is_rechecked_before_each_engine_phase() {
+        use preparation::BootAccess;
+        let valid = BootAccess {
+            virtualized: false,
+            gsp_client: true,
+            full_chip_reset: false,
+        };
+        for index in 1..=3 {
+            for (access, status) in [
+                (
+                    BootAccess {
+                        virtualized: true,
+                        ..valid
+                    },
+                    NvStatus::NOT_SUPPORTED,
+                ),
+                (
+                    BootAccess {
+                        gsp_client: false,
+                        ..valid
+                    },
+                    NvStatus::NOT_SUPPORTED,
+                ),
+                (
+                    BootAccess {
+                        full_chip_reset: true,
+                        ..valid
+                    },
+                    nv_win_core::gpu::ada_hs_role::GPU_IN_FULLCHIP_RESET,
+                ),
+            ] {
+                let mut io = Script {
+                    deny: Some((index, access)),
+                    ..Default::default()
+                };
+                assert!(matches!(run(&mut io),Err(PrefixError::Access(e)) if e==status));
+                assert_eq!(io.log.last(), Some(&Access));
+                assert_eq!(io.log.iter().filter(|op| **op == Access).count(), index);
+                assert!(!io.started);
+            }
+        }
+    }
+    #[test]
+    fn halt_timeout_and_fwsec_error_stop_before_wpr() {
+        let mut io = Script {
+            stuck: true,
+            ..Default::default()
+        };
+        assert!(matches!(run(&mut io),Err(PrefixError::Fwsec(e)) if e.status==NvStatus::TIMEOUT));
+        assert!(!io.log.contains(&Read(0x1438)));
+        let mut io = Script {
+            firmware_error: true,
+            ..Default::default()
+        };
+        assert!(matches!(
+            run(&mut io),
+            Err(PrefixError::Completion(FrtsError::Firmware(7)))
+        ));
+        assert_eq!(io.log.last(), Some(&Read(0x1438)));
+    }
+}

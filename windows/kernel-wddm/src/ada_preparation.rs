@@ -1,5 +1,5 @@
 //! CPU preparation of independent Ada boot buffers through WDDM memory objects.
-//! This never executes firmware, writes MMIO, publishes ready state or proves
+//! Preparation never executes firmware. The separate simulation below cannot prove
 //! signature/OEM compatibility. Native startup does not invoke this stage yet.
 
 use crate::laptop_boot::LaptopBootPlan;
@@ -15,6 +15,12 @@ use nv_win_core::gpu::falcon_reset::AdaFalcon;
 use nv_win_core::gpu::fwsec::HsUcode;
 use nv_win_core::gpu::gsp_boot::PageRun;
 use nv_win_core::gpu::gsp_payload::{PayloadBuffer, PayloadSink, CRASH_REPORT_BYTES};
+use nv_win_core::gpu::{
+    ada_hs_role::{scrubber_if_needed, CoreRoleIo, RoleError, RoleOutcome},
+    ada_wpr::FrtsError,
+    falcon_hs::{HsError, HsLimits, MailboxInputs},
+    falcon_reset::{self, FalconResetIo, ResetBudget, ResetError, ResetReport},
+};
 
 #[derive(Clone, Copy, Debug)]
 #[repr(usize)]
@@ -64,9 +70,97 @@ pub struct AdaPreparedMemory {
 #[must_use = "retain in the adapter until all GPU accesses have stopped"]
 pub struct AdaDmaBacking {
     memory: mem::ManuallyDrop<AdaPreparedMemory>,
+    prefix_attempted: bool,
+}
+
+/// Offline transport only. No implementation for NativeFalconIo. Require a
+/// physical GSP client outside full-chip reset, with exclusive live access.
+pub trait BootSimulation: FalconResetIo {
+    fn access(&mut self) -> Result<BootAccess, NvStatus>;
+}
+
+/// Observations for the simulation. No native lifecycle lock is implied.
+#[derive(Clone, Copy)]
+pub struct BootAccess {
+    pub virtualized: bool,
+    pub gsp_client: bool,
+    pub full_chip_reset: bool,
+}
+
+fn check_access(io: &mut impl BootSimulation) -> Result<(), PrefixError> {
+    let state = io.access().map_err(PrefixError::Access)?;
+    if state.virtualized || !state.gsp_client {
+        return Err(PrefixError::Access(NvStatus::NOT_SUPPORTED));
+    }
+    if state.full_chip_reset {
+        return Err(PrefixError::Access(
+            nv_win_core::gpu::ada_hs_role::GPU_IN_FULLCHIP_RESET,
+        ));
+    }
+    Ok(())
+}
+
+#[derive(Debug)]
+pub enum PrefixError {
+    AlreadyAttempted,
+    Preparation(NtStatus),
+    Access(NvStatus),
+    Scrubber(RoleError),
+    GspReset(ResetError),
+    Fwsec(HsError),
+    Completion(FrtsError),
 }
 
 impl AdaDmaBacking {
+    /// Normal boot through FRTS only, following kgspBootstrap_TU102. Borrow
+    /// both images and the expected region from this retained allocation set.
+    /// Never retry this prefix on the same owner, even after partial failure.
+    /// Success permits no inference about RISC-V, RPCs or DMA quiescence.
+    #[inline(never)]
+    pub fn simulate_normal_prefix(
+        &mut self,
+        io: &mut impl BootSimulation,
+        chip: u32,
+        budget: ResetBudget,
+        limits: HsLimits,
+    ) -> Result<(RoleOutcome, ResetReport), PrefixError> {
+        if self.prefix_attempted {
+            return Err(PrefixError::AlreadyAttempted);
+        }
+        self.prefix_attempted = true;
+        let scrubber = self
+            .memory
+            .hs_launch_lease(PreparedHs::Scrubber)
+            .map_err(PrefixError::Preparation)?;
+        let fwsec = self
+            .memory
+            .hs_launch_lease(PreparedHs::FwsecFrts)
+            .map_err(PrefixError::Preparation)?;
+        let region = self
+            .memory
+            .frts_region()
+            .map_err(PrefixError::Preparation)?;
+        check_access(io)?;
+        let scrub = scrubber_if_needed(
+            &mut CoreRoleIo::new(io, chip, budget, limits),
+            Some(scrubber.plan()),
+        )
+        .map_err(PrefixError::Scrubber)?;
+        check_access(io)?;
+        let reset =
+            falcon_reset::reset(io, AdaFalcon::Gsp, chip, budget).map_err(PrefixError::GspReset)?;
+        check_access(io)?;
+        fwsec
+            .plan()
+            .stage(io, MailboxInputs::default(), limits)
+            .and_then(|stage| stage.start_and_wait())
+            .map_err(PrefixError::Fwsec)?;
+        region
+            .check_completion(|register| io.read32(register))
+            .map_err(PrefixError::Completion)?;
+        Ok((scrub, reset))
+    }
+
     /// Only a live, prepared owner can enter the device-visible lifetime.
     /// No cache publication, hardware submission or synchronization happens here.
     pub fn retain(memory: AdaPreparedMemory) -> Result<Self, NtStatus> {
@@ -75,6 +169,7 @@ impl AdaDmaBacking {
         }
         Ok(Self {
             memory: mem::ManuallyDrop::new(memory),
+            prefix_attempted: false,
         })
     }
 
@@ -105,7 +200,7 @@ impl AdaDmaBacking {
     }
 }
 
-/// Retains the owning allocation borrow for a prepared SEC2 launch plan. This
+/// Retains the owning allocation borrow for a prepared SEC2 or GSP launch plan. This
 /// is not an authentication/quiescence certificate; hardware is not accessed.
 pub struct PreparedHsLease<'a> {
     _owner: &'a AdaPreparedMemory,

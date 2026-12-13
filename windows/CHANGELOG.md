@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.24 development checkpoint — 2026-12-13
+
+[Simulated normal boot through FRTS](analysis/ada-normal-prefix.md) now
+uses one retained owner for SEC2 and GSP. All 271 injected operation failures
+stopped at the fault. [Reports](reports/ada-v0.24/) include the offline
+gate and mock logs. Native startup remains disabled.
+
 ## 0.23 development checkpoint — 2026-12-13
 
 [FWSEC preparation](analysis/ada-fwsec-owner.md) now checks the adapter

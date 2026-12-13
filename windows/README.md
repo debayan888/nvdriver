@@ -27,6 +27,8 @@ NVIDIA bases. Historical upstream wave reports are not current release evidence.
 
 ## Firmware compatibility
 
+The [v0.24 simulation](analysis/ada-normal-prefix.md) runs the conditional
+scrubber and GSP reset through FWSEC completion using mock I/O.
 The [v0.23 FWSEC preparation](analysis/ada-fwsec-owner.md) binds the ROM and
 firmware plan to the adapter handle and adds a dedicated GSP buffer.
 The [v0.22.1 FRTS check](analysis/ada-frts-region.md) ties the firmware command
@@ -86,12 +88,12 @@ It writes source-hashed results and refuses implicit native mode on Linux.
 and external-reference checks. Compile-only retained-method probes cover code the
 unfinished resident link would omit; none is executed as a driver.
 
-Current Linux-hosted evidence: **142 workspace tests**, **61 native-boundary host
+Current Linux-hosted evidence: **142 workspace tests**, **64 native-boundary host
 tests**, selected WDK ABI checks, **100,030 timing conversions**, source-reference
 traces, six offline gates and retained-method PE checks pass. These are offline
 results. Native Windows/kernel/GPU execution, display/color, voltage/power/thermal
-behavior and performance comparisons remain unrun. The [Windows-host CI job](https://github.com/debayan888/nvdriver/actions/runs/49143203383) passed the six-step build/offline gate and
-seven host-mock suites at commit `86348753`. It publishes logs/audit JSON only,
+behavior and performance comparisons remain unrun. The [Windows-host CI job](https://github.com/debayan888/nvdriver/actions/runs/49144254617) passed the six-step build/offline gate and
+seven host-mock suites at commit `8dd45265`. It publishes logs/audit JSON only,
 never an installable driver binary. This is not a Windows kernel/GPU boot test.
 
 ## First candidate and recovery

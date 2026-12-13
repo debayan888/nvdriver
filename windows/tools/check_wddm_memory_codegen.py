@@ -104,6 +104,7 @@ impl FalconDmaIo for FalconProbeIo {
     }
 }
 struct ResetProbeIo {
+    access_flags:u32,
     dma:FalconProbeIo,
     clock:unsafe extern "system" fn(*mut u64)->u32,
     step:unsafe extern "system" fn()->u32,
@@ -123,7 +124,7 @@ pub unsafe extern "system" fn NvwinFalconResetProbe(
     engine:u32,chip:u32,timeout:u64,reads:u32,diagnostic:*mut u32)->u32 {
     let engine=match engine{0=>AdaFalcon::Gsp,1=>AdaFalcon::Sec2,_=>return 0x1f};
     let budget=match ResetBudget::new(timeout,reads){Ok(b)=>b,Err(e)=>return e.0};
-    match reset(&mut ResetProbeIo{dma:FalconProbeIo{read,write},clock,step},engine,chip,budget) {
+    match reset(&mut ResetProbeIo{access_flags:0,dma:FalconProbeIo{read,write},clock,step},engine,chip,budget) {
         Ok(report)=>{if !diagnostic.is_null(){unsafe{diagnostic.write(u32::from(report.pre_reset_ready)|((report.core_selection as u32)<<8))};}0},
         Err(error)=>{if !diagnostic.is_null(){unsafe{diagnostic.write(error.phase as u32)};}error.status.0}
     }
@@ -171,7 +172,7 @@ pub unsafe extern "system" fn NvwinHsSequenceProbe(plan:*const HsLaunchPlan,
     flags:u32,first:u32,second:u32,dma_reads:u32,halt_us:u64,halt_reads:u32,out:*mut u64)->u32 {
     if plan.is_null(){return 0x1f;}
     let limits=match HsLimits::new(dma_reads,halt_us,halt_reads){Ok(v)=>v,Err(e)=>return e.0};
-    run_hs(unsafe{&*plan},&mut ResetProbeIo{dma:FalconProbeIo{read,write},clock,step},flags,first,second,limits,out)
+    run_hs(unsafe{&*plan},&mut ResetProbeIo{access_flags:0,dma:FalconProbeIo{read,write},clock,step},flags,first,second,limits,out)
 }
 #[unsafe(no_mangle)]
 pub unsafe extern "system" fn NvwinAdaHsLeaseSequenceProbe(owner:*const AdaPreparedMemory,role:u32,
@@ -182,7 +183,7 @@ pub unsafe extern "system" fn NvwinAdaHsLeaseSequenceProbe(owner:*const AdaPrepa
     let role=match role{0=>PreparedHs::BooterLoad,1=>PreparedHs::BooterUnload,2=>PreparedHs::Scrubber,3=>PreparedHs::FwsecFrts,_=>return 0x1f};
     let limits=match HsLimits::new(dma_reads,halt_us,halt_reads){Ok(v)=>v,Err(e)=>return e.0};
     let lease=match unsafe{&*owner}.hs_launch_lease(role){Ok(v)=>v,Err(e)=>return e.raw() as u32};
-    run_hs(lease.plan(),&mut ResetProbeIo{dma:FalconProbeIo{read,write},clock,step},flags,first,second,limits,out)
+    run_hs(lease.plan(),&mut ResetProbeIo{access_flags:0,dma:FalconProbeIo{read,write},clock,step},flags,first,second,limits,out)
 }
 #[unsafe(no_mangle)]
 pub unsafe extern "system" fn NvwinRetainProbe(owner:*mut AdaPreparedMemory,out:*mut preparation::AdaDmaBacking)->i32 {
@@ -196,6 +197,25 @@ pub unsafe extern "system" fn NvwinQuiescentProbe(owner:*mut preparation::AdaDma
     if !owner.is_null(){drop(unsafe{owner.read().into_quiescent()});}
 }
 #[unsafe(no_mangle)]
+pub unsafe extern "system" fn NvwinPrefixProbe(owner:*mut preparation::AdaDmaBacking,
+    read:unsafe extern "system" fn(u32,*mut u32)->u32,write:unsafe extern "system" fn(u32,u32)->u32,
+    clock:unsafe extern "system" fn(*mut u64)->u32,step:unsafe extern "system" fn()->u32,
+    chip:u32,access_flags:u32,timeout:u64,reads:u32)->u32 {
+    if owner.is_null(){return 0x1f;}
+    let budget=match ResetBudget::new(timeout,reads){Ok(v)=>v,Err(e)=>return e.0};
+    let limits=match HsLimits::new(reads,timeout,reads){Ok(v)=>v,Err(e)=>return e.0};
+    let mut transport=ResetProbeIo{access_flags,dma:FalconProbeIo{read,write},clock,step};
+    match unsafe{&mut *owner}.simulate_normal_prefix(&mut transport,chip,budget,limits){
+        Ok(_)=>0,Err(_)=>1
+    }
+}
+impl preparation::BootSimulation for ResetProbeIo {
+    fn access(&mut self)->Result<preparation::BootAccess,nv_win_abi::NvStatus>{
+        let flags=self.access_flags;
+        Ok(preparation::BootAccess{virtualized:flags&1!=0,gsp_client:flags&2!=0,full_chip_reset:flags&4!=0})
+    }
+}
+#[unsafe(no_mangle)]
 pub unsafe extern "system" fn NvwinAdaRoleProbe(owner:*mut preparation::AdaDmaBacking,role:u32,
     read:unsafe extern "system" fn(u32,*mut u32)->u32,write:unsafe extern "system" fn(u32,u32)->u32,
     clock:unsafe extern "system" fn(*mut u64)->u32,step:unsafe extern "system" fn()->u32,
@@ -207,7 +227,7 @@ pub unsafe extern "system" fn NvwinAdaRoleProbe(owner:*mut preparation::AdaDmaBa
     let lease=match owner.lease(role){Ok(v)=>v,Err(e)=>return e.raw() as u32};
     let budget=match ResetBudget::new(timeout,reads){Ok(v)=>v,Err(e)=>return e.0};
     let limits=match HsLimits::new(reads,timeout,reads){Ok(v)=>v,Err(e)=>return e.0};
-    let mut transport=ResetProbeIo{dma:FalconProbeIo{read,write},clock,step};
+    let mut transport=ResetProbeIo{access_flags:0,dma:FalconProbeIo{read,write},clock,step};
     let mut io=CoreRoleIo::new(&mut transport,chip,budget,limits);
     let plan=Some(lease.plan());
     let result=match role{
@@ -324,12 +344,12 @@ pub unsafe extern "system" fn NvwinMemoryDropProbe(owner:*mut WddmMemory) {
             audit=json.loads(checked.stdout)
             audit['sha256']=hashlib.sha256(binary.read_bytes()).hexdigest()
             export_dump=subprocess.check_output(['llvm-objdump','-p',str(binary)],text=True)
-            exports=['NvwinFrtsCompletionProbe','NvwinFrtsProbe','NvwinReleaseProbe','NvwinRetainProbe','NvwinQuiescentProbe','NvwinAdaRoleProbe','NvwinHsPlanProbe','NvwinHsSequenceProbe','NvwinAdaHsLeaseSequenceProbe','NvwinNativeFalconAttachProbe','NvwinNativeFalconOperationProbe','NvwinFalconResetProbe','NvwinFalconTransferProbe','NvwinFalconPlanProbe','NvwinAdaHsPlanProbe','NvwinAdaPrepareProbe','NvwinAdaAccessProbe','NvwinAdaCloseProbe','NvwinAdaDropProbe','CodegenProbe','NvwinMemoryCaptureProbe','NvwinBoundAllocateProbe','NvwinMemoryAllocateProbe','NvwinMemoryRunsProbe','NvwinMemoryAccessProbe','NvwinMemoryCloseProbe','NvwinMemoryDropProbe']
+            exports=['NvwinPrefixProbe','NvwinFrtsCompletionProbe','NvwinFrtsProbe','NvwinReleaseProbe','NvwinRetainProbe','NvwinQuiescentProbe','NvwinAdaRoleProbe','NvwinHsPlanProbe','NvwinHsSequenceProbe','NvwinAdaHsLeaseSequenceProbe','NvwinNativeFalconAttachProbe','NvwinNativeFalconOperationProbe','NvwinFalconResetProbe','NvwinFalconTransferProbe','NvwinFalconPlanProbe','NvwinAdaHsPlanProbe','NvwinAdaPrepareProbe','NvwinAdaAccessProbe','NvwinAdaCloseProbe','NvwinAdaDropProbe','CodegenProbe','NvwinMemoryCaptureProbe','NvwinBoundAllocateProbe','NvwinMemoryAllocateProbe','NvwinMemoryRunsProbe','NvwinMemoryAccessProbe','NvwinMemoryCloseProbe','NvwinMemoryDropProbe']
             if not all(name in export_dump for name in exports): raise SystemExit('Compile-only memory probe lost a method-retaining export')
         finally:
             binary.unlink(missing_ok=True)
         audit['path']='compile-only memory component probe; binary deleted'
-    report={'passed':audit.get('passed') is True,'scope':'WDDM memory/interface, Ada preparation and FRTS planning, Falcon DMA/reset/HS roles and staging-start-halt and restricted native I/O methods retained through synthetic exported shims; compile/disassembly only; no PE execution or driver installation',
+    report={'passed':audit.get('passed') is True,'scope':'WDDM memory/interface, Ada preparation and simulated normal boot through FRTS, Falcon DMA/reset/HS roles and staging-start-halt and restricted native I/O methods retained through synthetic exported shims; compile/disassembly only; no PE execution or driver installation',
         'retained_exports':exports,'ntoskrnl_import_library_sha256':library_hash,'audit':audit,'source_sha256':{name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in
         ('kernel-wddm/src/laptop_boot.rs','kernel-wddm/src/falcon_io.rs','kernel-wddm/src/pci.rs','kernel-wddm/src/ada_preparation.rs','src/nvidia/src/gpu/ada_artifacts.rs','src/nvidia/src/gpu/ada_wpr.rs','src/nvidia/src/gpu/gsp_payload.rs','src/nvidia/src/gpu/boot_artifacts.rs','src/nvidia/src/gpu/fwsec.rs','src/nvidia/src/gpu/falcon_dma.rs','src/nvidia/src/gpu/ada_hs_role.rs','src/nvidia/src/gpu/falcon_hs.rs','src/nvidia/src/gpu/falcon_reset.rs','src/nvidia/src/gpu/gsp_boot.rs','src/nvidia/src/gpu/gsp_image.rs','src/nvidia/src/gpu/ga10x_gsp.rs','kernel-wddm/src/wddm_memory.rs','kernel-wddm/src/wddm_interface.rs','kernel-wddm/src/intrinsics.rs','kernel-wddm/src/nt.rs','src/common/abi/src/wddm.rs','tools/check_kernel_module.py','tools/check_wddm_memory_codegen.py')}}
     print(json.dumps(report,indent=2));return int(not report['passed'])

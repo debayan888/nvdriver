@@ -32,7 +32,7 @@ def main()->int:
         for file,name in [('laptop_boot.rs','laptop_boot'),('wddm_memory.rs','wddm_memory'),('wddm_interface.rs','wddm_interface'),('ada_preparation.rs','preparation')]:
             module+=f'#[path={json.dumps(str(ROOT/"kernel-wddm/src"/file))}] mod {name};\n'
         harness=(ROOT/'tools/ada_preparation_boundary_tests.rs').read_text();(temp/'src/lib.rs').write_text(module+harness)
-        subprocess.run(['cargo','+1.100.1','test','--offline','--manifest-path',str(temp/'Cargo.toml'),'--lib','--','--test-threads=1'],cwd=ROOT,check=True)
+        subprocess.run(['cargo','+1.100.1','test','--offline','--manifest-path',str(temp/'Cargo.toml'),'--lib','--','--test-threads=1','--show-output'],cwd=ROOT,check=True)
         # Type-check the actual APIs: lifetimes must prohibit premature release,
         # duplicate CPU start and competing mutable I/O while a token is live.
         snippets = [
@@ -71,12 +71,12 @@ def main()->int:
                     raise RuntimeError(f'{name} lifetime check failed: expected {expected if bad else "success"}, got {errors}\n{result.stderr}')
 
     names=['kernel-wddm/src/laptop_boot.rs','kernel-wddm/src/ada_preparation.rs','kernel-wddm/src/wddm_memory.rs','kernel-wddm/src/wddm_interface.rs','kernel-wddm/src/lib.rs','kernel-wddm/src/nt.rs',
-        'src/nvidia/src/gpu/falcon_hs.rs','src/nvidia/src/gpu/falcon_dma.rs','src/nvidia/src/gpu/ada_artifacts.rs','src/nvidia/src/gpu/ada_wpr.rs','src/nvidia/src/gpu/boot_artifacts.rs','src/nvidia/src/gpu/fwsec.rs',
+        'src/nvidia/src/gpu/ada_hs_role.rs','src/nvidia/src/gpu/falcon_reset.rs','src/nvidia/src/gpu/falcon_hs.rs','src/nvidia/src/gpu/falcon_dma.rs','src/nvidia/src/gpu/ada_artifacts.rs','src/nvidia/src/gpu/ada_wpr.rs','src/nvidia/src/gpu/boot_artifacts.rs','src/nvidia/src/gpu/fwsec.rs',
         'src/nvidia/src/gpu/gsp_boot.rs','src/nvidia/src/gpu/gsp_payload.rs','src/nvidia/src/gpu/gsp_image.rs',
         'src/nvidia/tests/support/ada_artifacts.rs','src/nvidia/tests/support/boot_artifacts.rs','src/nvidia/tests/support/gsp_elf.rs',
         'src/nvidia/tests/fwsec_preparation.rs','tools/ada_preparation_boundary_tests.rs','tools/check_ada_preparation.py']
-    report={'passed':True,'host_preparation_tests':9,'object_acquisition_failure_paths':30,'private_allocation_failure_paths':2,'compile_fail_lifetime_checks':len(snippets),
-        'scope':'actual native preparation, binding and WDDM allocation modules; mocked NT pool/Dxgkrnl and generated records only; no Windows/GPU execution',
+    report={'passed':True,'host_preparation_tests':12,'object_acquisition_failure_paths':30,'private_allocation_failure_paths':2,'compile_fail_lifetime_checks':len(snippets),
+        'scope':'actual native preparation, binding and WDDM allocation modules; simulated normal boot through FRTS, mocked NT pool/Dxgkrnl and generated records only; no Windows/GPU execution',
         'source_sha256':{name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in names}}
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(report,indent=2)+'\n')
     print('PASS: exact ten-buffer bytes/addresses; 30 object and 2 private-allocation failures; budget, aliases, engine/signature preflight and overflow rollback; host mocks only')

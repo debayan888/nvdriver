@@ -150,3 +150,13 @@ The 9 preparation and 26 firmware host tests passed. See [source hashes and
 logs](../reports/ada-v0.23/) and [ownership notes](../analysis/ada-fwsec-owner.md).
 Next trace FWSEC sequencing and failure paths with simulated I/O. Handle reuse,
 trusted observations and post-DMA release remain open. No device execution.
+
+## 2026-12-13 — Astra • T08 WIP • v0.24
+
+Base 8dd452659b3aa4114a766ae84a6dc09b6cba8c81 passed Windows-host runs
+49144254617 and 49144249211. The new [simulation](../analysis/ada-normal-prefix.md)
+covers scrubber through FWSEC completion. All 271 injected operation failures
+and nine access refusals stopped in order. The twelve preparation tests, seven
+lifetime probes and tools/validate_all.ps1 -CrossCompile passed. [Evidence and
+source hashes](../reports/ada-v0.24/) are offline only. Next trace RISC-V reset
+and LibOS arguments. No native launch, tested recovery or device evidence.
