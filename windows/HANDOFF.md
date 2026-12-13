@@ -1,5 +1,12 @@
 # Engineering Handoff Log (`nvdriver-windows`)
 
+## 0.22.1 development checkpoint — 2026-12-13
+
+The FRTS completion check validates the firmware error field, initialized
+WPR2 and expected start page in order. WPR2 reports 28 page bits, so Ada
+planning now rejects ranges beyond that limit. All 30,720 simulated read
+traces and decisions matched the compiled public block. No GPU was accessed.
+
 ## 0.22 development checkpoint — 2026-12-13
 
 The normal-boot firmware command now borrows a validated 1 MiB FRTS

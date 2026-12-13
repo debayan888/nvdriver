@@ -127,3 +127,15 @@ The six offline gates passed with 140 workspace tests. No GPU execution.
 See [the reservation audit](../analysis/ada-frts-region.md). T06 and T07
 remain open. T08 needs same-adapter ownership, FWSEC backing, completion
 checks and verified sequencing before any native execution.
+
+## 2026-12-13 — T08 FRTS completion
+
+Windows-host CI passed at 11eca2e2 in runs 49117839263 and 49117834979.
+The FRTS completion check validates the firmware error field, initialized
+WPR2 and expected start page in order. WPR2 reports 28 page bits, so Ada
+planning now rejects ranges beyond that limit. All 30,720 simulated read
+traces and decisions matched the compiled public block. No GPU was accessed.
+The 141 workspace tests and 27-export probe passed. See
+[the updated audit](../analysis/ada-frts-region.md). Next bind the FWSEC
+image, role and backing to a single prepared adapter attempt. The completion
+check assumes successful execution and cannot establish boot readiness.

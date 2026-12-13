@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compile public NVIDIA layout/geometry code externally and compare Ada handoffs.
 
-Only the selected top-down geometry block is extracted from the actual public
+The top-down geometry and FRTS completion blocks are extracted from public
 source. Platform calls are replaced by explicit scalar inputs; heap policy,
 register reads, memory ownership, firmware execution and Windows are not tested.
 No reference headers or C driver code are added to the repository.
@@ -142,6 +142,48 @@ return fwrite(pWprMeta,sizeof(*pWprMeta),1,stdout)==1?0:3;
             "oracle_boundary": "actual top-down geometry block; platform values and post-layout scalar assignments supplied by harness"}
 
 
+def compile_frts(ogkm: Path, temp: Path, cc: str) -> dict:
+    """Compile only the public post-execution FRTS block against mocked reads."""
+    source = ogkm / "src/nvidia/src/kernel/gpu/vbios/arch/turing/kern_vbios_tu102.c"
+    sdk = ogkm / "src/common/sdk/nvidia/inc"
+    hw = ogkm / "src/common/inc/swref/published/turing/tu102"
+    public = source.read_text()
+    execute = public[public.index("kvbiosExecuteFwsecCmd_TU102\n"):]
+    block = execute[execute.index("        NvU32 data;"):execute.index("    else if (pPreparedCmd->cmd")]
+    block = block.rstrip().removesuffix("}")
+    macros = "\n".join(re.search(r"^#define\s+" + key + r"\s+.*$", public, re.M)[0]
+                       for key in ("NV_VBIOS_FWSECLIC_SCRATCH_INDEX_0E",
+                                   "NV_VBIOS_FWSECLIC_FRTS_ERR_CODE",
+                                   "NV_VBIOS_FWSECLIC_FRTS_ERR_CODE_NONE"))
+    c = r"""
+#include <stdio.h>
+#include "nvstatus.h"
+#include "nvmisc.h"
+#include "dev_bus.h"
+#include "dev_fb.h"
+_Static_assert(DRF_MASK(NV_PFB_PRI_MMU_WPR2_ADDR_LO_VAL)==0x0fffffff, "LO width");
+_Static_assert(DRF_SHIFT(NV_PFB_PRI_MMU_WPR2_ADDR_LO_VAL)==4, "LO shift");
+_Static_assert(NV_PFB_PRI_MMU_WPR2_ADDR_LO_ALIGNMENT==12, "page size");
+#define GPU_REG_RD32(g,r) (printf("%x ",(unsigned)(r)),words[index++])
+#define NV_PRINTF(...) ((void)0)
+""" + macros + r"""
+int main(void) {
+    struct {unsigned long long frtsOffset;} cmd,*pPreparedCmd=&cmd;
+    unsigned words[3];
+    while (scanf("%llu%u%u%u",&cmd.frtsOffset,words,words+1,words+2)==4) {
+        unsigned index=0;
+        NV_STATUS status=NV_OK;
+""" + block + r"""
+out:
+        printf("%d\n",status==NV_OK);
+    }
+}
+"""
+    (temp / "frts.c").write_text(c)
+    subprocess.run([cc,"-std=c11","-I",sdk,"-I",hw,temp/"frts.c","-o",temp/"frts"],check=True)
+    return {str(p.relative_to(ogkm)):digest(p) for p in (source, hw/"dev_fb.h",hw/"dev_bus.h",sdk/"nvmisc.h")}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--linux-root", type=Path, required=True)
@@ -162,6 +204,7 @@ def main() -> int:
             raise ValueError("temporary reference probes must remain external; change TMPDIR")
         (temp / "src").mkdir()
         metadata = compile_oracle(ogkm, temp, args.cc)
+        metadata["frts_reference_sha256"] = compile_frts(ogkm, temp, args.cc)
         deps = []
         for alias, name, path in [("linux_ref", "nv-rs-core", linux / "src/nvidia"), ("windows_port", "nv-win-core", ROOT / "src/nvidia")]:
             deps.append(f'{alias}={{package="{name}",path={json.dumps(str(path))}}}')
@@ -175,7 +218,7 @@ def main() -> int:
     report.update(metadata)
     report["linux_head"] = subprocess.check_output(["git", "-C", str(linux), "rev-parse", "HEAD"], text=True).strip()
     report["linux_source_sha256"] = digest(linux / "src/nvidia/src/gpu/gsp_boot.rs")
-    report["source_sha256"] = {name: digest(ROOT / name) for name in ("src/nvidia/src/gpu.rs", "src/nvidia/src/gpu/ada_wpr.rs", "src/nvidia/src/gpu/gsp_boot.rs", "src/nvidia/src/gpu/gsp_payload.rs", "src/nvidia/src/gpu/boot_artifacts.rs", "src/nvidia/tests/ada_wpr_preparation.rs", "src/nvidia/tests/support/gsp_elf.rs", "src/nvidia/tests/support/boot_artifacts.rs", "tools/ada_wpr_parity.rs", "tools/check_ada_wpr.py")}
+    report["source_sha256"] = {name: digest(ROOT / name) for name in ("src/nvidia/src/gpu.rs", "src/nvidia/src/gpu/ada_hs_role.rs", "src/nvidia/src/gpu/falcon_reset.rs", "src/nvidia/src/gpu/fwsec.rs", "src/nvidia/src/gpu/ada_wpr.rs", "src/nvidia/src/gpu/gsp_boot.rs", "src/nvidia/src/gpu/gsp_payload.rs", "src/nvidia/src/gpu/boot_artifacts.rs", "src/nvidia/tests/ada_wpr_preparation.rs", "src/nvidia/tests/support/gsp_elf.rs", "src/nvidia/tests/support/boot_artifacts.rs", "tools/ada_wpr_parity.rs", "tools/check_ada_wpr.py")}
     report["hardware_execution"] = "unrun; no register programming or firmware execution"
     print(json.dumps(report, indent=2))
     return 0

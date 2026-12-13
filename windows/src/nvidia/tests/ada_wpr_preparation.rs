@@ -308,12 +308,69 @@ fn ada_handoff_rejects_wrong_reservations_and_unencodable_pages() {
         assert!(build(p).is_err());
     }
     p.frts_size = 1 << 20;
-    p.fb_size = (1 << 44) + (1 << 20);
+    p.fb_size = (1 << 40) + (1 << 20);
     let plan = build(p).unwrap();
     assert_eq!(
         plan.frts_region().framebuffer_offset(),
-        (1 << 44) - (1 << 20)
+        (1 << 40) - (1 << 20)
     );
     p.fb_size += 1 << 20;
     assert!(build(p).is_err());
+}
+
+#[test]
+fn frts_completion_stops_at_the_first_failed_or_unreadable_word() {
+    use nv_win_core::gpu::ada_wpr::FrtsError;
+    let f = Fixtures::new();
+    let payload = f.payload();
+    let loader = f.bootloader();
+    let plan = AdaWprPlan::new(platform(), &payload, &loader, addresses()).unwrap();
+    let region = plan.frts_region();
+    let registers = [0x1438, 0x1fa828, 0x1fa824];
+    let valid = [0xffff, 0x17ff00f, 0x17fe00f];
+    for index in 0..3 {
+        for fault in [
+            Err(NvStatus::INVALID_ARGUMENT),
+            Ok(u32::MAX),
+            Ok(0xbadf_0123),
+        ] {
+            let mut calls = 0;
+            let result = region.check_completion(|address| {
+                assert_eq!(address, registers[calls]);
+                let i = calls;
+                calls += 1;
+                if i == index {
+                    fault
+                } else {
+                    Ok(valid[i])
+                }
+            });
+            assert_eq!(calls, index + 1);
+            assert_eq!(
+                result,
+                Err(FrtsError::Read {
+                    register: registers[index],
+                    status: fault.err().unwrap_or(NvStatus::INVALID_DATA)
+                })
+            );
+        }
+    }
+    for (values, expected) in [
+        (valid, Ok(())),
+        ([0x1234_ffff, 0, 0], Err(FrtsError::Firmware(0x1234))),
+        ([0, 15, 0], Err(FrtsError::MissingWpr)),
+        (
+            [0, 16, 0x17fe010],
+            Err(FrtsError::WrongStart {
+                expected_page: 0x17fe00,
+                observed_page: 0x17fe01,
+            }),
+        ),
+    ] {
+        let mut iter = values.into_iter();
+        assert_eq!(
+            region.check_completion(|_| Ok(iter.next().unwrap())),
+            expected
+        );
+    }
 }

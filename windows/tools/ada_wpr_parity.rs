@@ -23,6 +23,9 @@ fn main() {
     let result = Command::new(&native).arg("--pattern").output().unwrap();
     assert!(result.status.success());
     assert_eq!(native_layout::pattern(), result.stdout);
+    use std::fmt::Write;
+    let mut inputs = String::new();
+    let mut traces = String::new();
     let mut scenarios = 0;
     let mut linux_comparisons = 0;
     for fb_size in [256_u64 << 20, 6 << 30, 8 << 30, 48 << 30] {
@@ -71,6 +74,26 @@ fn main() {
                             plan.write_metadata(&mut bytes).unwrap();
                             assert_eq!(&bytes[256..], &[0xa5; 16]);
                             let m = plan.metadata();
+                            let addr = ((m.frts_offset >> 12) as u32) << 4;
+                            for scratch in [0, 65535, 65536, 0x10203040] {
+                                for high in [0, 15, 16, 0x100007] {
+                                    for low in [0, addr, addr | 15, addr + 16, addr - 16] {
+                                        writeln!(
+                                            inputs,
+                                            "{} {scratch} {high} {low}",
+                                            m.frts_offset
+                                        )
+                                        .unwrap();
+                                        let mut values = [scratch, high, low].into_iter();
+                                        let result =
+                                            plan.frts_region().check_completion(|register| {
+                                                write!(traces, "{register:x} ").unwrap();
+                                                Ok(values.next().unwrap())
+                                            });
+                                        writeln!(traces, "{}", u8::from(result.is_ok())).unwrap();
+                                    }
+                                }
+                            }
                             let values = [
                                 fb_size,
                                 u64::from(vga.is_some()),
@@ -142,5 +165,17 @@ fn main() {
             }
         }
     }
-    println!("{{\"passed\":true,\"native_geometry_and_metadata_comparisons\":{scenarios},\"linux_metadata_comparisons_with_explicit_paging\":{linux_comparisons},\"metadata_layout_facts\":{},\"complete_pattern_serializations\":1}}",facts.len());
+    std::fs::write("frts-input", inputs).unwrap();
+    let result = Command::new("./frts")
+        .stdin(std::fs::File::open("frts-input").unwrap())
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    let native_traces = String::from_utf8(result.stdout).unwrap();
+    let comparisons = traces.lines().count();
+    assert_eq!(comparisons, native_traces.lines().count());
+    for (i, (rust, reference)) in traces.lines().zip(native_traces.lines()).enumerate() {
+        assert_eq!(rust, reference, "FRTS case {i}");
+    }
+    println!("{{\"frts_completion_traces\":{comparisons},\"passed\":true,\"native_geometry_and_metadata_comparisons\":{scenarios},\"linux_metadata_comparisons_with_explicit_paging\":{linux_comparisons},\"metadata_layout_facts\":{},\"complete_pattern_serializations\":1}}",facts.len());
 }

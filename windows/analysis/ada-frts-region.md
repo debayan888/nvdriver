@@ -22,8 +22,10 @@ and [WPR reference comparison](ada-wpr-handoff.md).
 
 AdaWprPlan validates a nonzero 4 KiB-aligned start, exactly 1 MiB, checked
 addition, exact agreement with WPR end and containment in the framebuffer.
-As a conservative software limit every occupied page must fit in u32.
-An exclusive end of 2^44 bytes is representable this way. This arithmetic
+The command permits a 32-bit page number. The WPR2 start field used for
+completion has only 28 bits. Version 0.22.1 corrects the earlier command-only
+bound by requiring every occupied page to fit in those 28 bits. The largest
+accepted exclusive end is 2^40 bytes. This arithmetic
 test says nothing about the amount of physical VRAM on a laptop.
 
 AdaPreparedMemory retains the region from the same handoff used to
@@ -35,9 +37,9 @@ FWSEC encoders retain their existing input format. Native startup is disabled.
 
 ## Evidence
 
-The [reports](../reports/ada-v0.22/) cover 140 workspace tests, 384 public
+The [reports](../reports/ada-v0.22.1/) cover 141 workspace tests, 384 public
 geometry and metadata comparisons, 256 Linux metadata comparisons and a
-Windows-target compile-only probe with 26 exports. The probe includes the
+Windows-target compile-only probe with 27 exports. The probe includes the
 retained region, FWSEC planning and image generation. Its largest detected
 frame is 632 bytes. The probe was never run as a driver.
 
@@ -48,3 +50,22 @@ each unwind nine objects. A separate ROM test shifts the memory limit and
 top reservation and checks the resulting command. The compiler rejects
 closing the preparation owner before the plan's last use. Seven preparation
 lifetime checks and the ROM owner rejection passed. No device was accessed.
+
+## FRTS completion comparison
+
+After successful HS execution, kvbiosExecuteFwsecCmd_TU102 checks the
+upper 16 bits of scratch 0x0e for a firmware error, requires a nonzero
+WPR2 high field and compares the low field to the planned start page.
+The public code does not establish an exact upper boundary from this high
+field. The Rust helper returns the first failure and separately rejects
+read errors, all-ones values and privilege-error sentinels. It accepts a
+read callback for simulation. Native MMIO permissions remain unchanged.
+
+Run python3 tools/check_ada_wpr.py --linux-root /path/to/linux --open-gpu-root /path/to/ogkm.
+The tool extracts only the post-execution FRTS block from the pinned public
+source into a temporary host program. It compiles the public register
+definitions, asserts the low field width, shift and page unit, then compares
+the ordered read addresses and success decision for 80 input combinations
+per layout. All 30,720 agreed. Transport errors and unreadable sentinel
+values are covered separately by Rust tests. No HS execution, actual
+register reads, firmware authentication or boot were tested.

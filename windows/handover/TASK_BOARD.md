@@ -62,7 +62,8 @@ The [ROM snapshot](../analysis/ada-rom-snapshot.md) passed synthetic FWSEC tests
 signature authentication and actual platform inputs are still required.
 
 T08 now checks [FRTS geometry](../analysis/ada-frts-region.md) offline.
-Hardware sequencing and completion checks remain open.
+The FRTS post-execution check passed simulated comparisons. Hardware
+sequencing, launch ownership and real completion evidence remain open.
 
 ## Current queue
 

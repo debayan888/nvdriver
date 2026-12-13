@@ -88,9 +88,66 @@ pub struct AdaFrtsRegion {
     offset: u64,
 }
 
+/// Post-halt observations only. None proves firmware authenticity or DMA quiescence.
+#[derive(Debug, PartialEq, Eq)]
+pub enum FrtsError {
+    Read {
+        register: u32,
+        status: NvStatus,
+    },
+    Firmware(u16),
+    MissingWpr,
+    WrongStart {
+        expected_page: u32,
+        observed_page: u32,
+    },
+}
+
+const FRTS_SCRATCH: u32 = 0x1438;
+const WPR2_LO: u32 = 0x001f_a824;
+const WPR2_PAGE_BITS: u32 = 28;
+
+impl AdaFrtsRegion {
+    /// Compare observations in the public FWSEC FRTS completion order.
+    /// The caller must establish successful HS execution separately.
+    pub fn check_completion(
+        &self,
+        mut read: impl FnMut(u32) -> Result<u32, NvStatus>,
+    ) -> Result<(), FrtsError> {
+        use super::ada_hs_role::{WPR2_ADDR_HI, WPR2_VALUE_MASK};
+        use super::falcon_reset::{PRIV_ERROR_MASK, PRIV_ERROR_VALUE};
+        let mut control = |register| {
+            let value = read(register).map_err(|status| FrtsError::Read { register, status })?;
+            if value == u32::MAX || value & PRIV_ERROR_MASK == PRIV_ERROR_VALUE {
+                return Err(FrtsError::Read {
+                    register,
+                    status: NvStatus::INVALID_DATA,
+                });
+            }
+            Ok(value)
+        };
+        let error = (control(FRTS_SCRATCH)? >> 16) as u16;
+        if error != 0 {
+            return Err(FrtsError::Firmware(error));
+        }
+        if control(WPR2_ADDR_HI)? & WPR2_VALUE_MASK == 0 {
+            return Err(FrtsError::MissingWpr);
+        }
+        let observed_page = (control(WPR2_LO)? & WPR2_VALUE_MASK) >> 4;
+        let expected_page = (self.offset >> 12) as u32;
+        if observed_page != expected_page {
+            return Err(FrtsError::WrongStart {
+                expected_page,
+                observed_page,
+            });
+        }
+        Ok(())
+    }
+}
+
 impl AdaFrtsRegion {
     fn from_metadata(m: &GspFwWprMeta) -> Result<Self, LayoutError> {
-        // The command encodes a u32 page number, in 4 KiB units. Validate
+        // The command has a u32 page index, but WPR2 exposes only 28 bits. Check
         // the last occupied page too, without narrowing or rounding.
         let end = m
             .frts_offset
@@ -101,7 +158,7 @@ impl AdaFrtsRegion {
             || !m.frts_offset.is_multiple_of(4096)
             || end != m.gsp_fw_wpr_end
             || end > m.fb_size
-            || end > (1u64 << 44)
+            || end > (1u64 << (WPR2_PAGE_BITS + 12))
         {
             return Err(LayoutError::BadLayout);
         }
@@ -307,7 +364,7 @@ mod tests {
         let mut m = GspFwWprMeta::zeroed();
         m.fb_size = u64::MAX;
         m.frts_size = MB;
-        for start in [4096, (1 << 44) - MB] {
+        for start in [4096, (1 << 40) - MB] {
             m.frts_offset = start;
             m.gsp_fw_wpr_end = start + MB;
             assert_eq!(
@@ -322,8 +379,8 @@ mod tests {
             1,
             4095,
             4097,
-            (1 << 44) - MB + 4096,
-            1 << 44,
+            (1 << 40) - MB + 4096,
+            1 << 40,
             u64::MAX - 4095,
         ] {
             m.frts_offset = start;
