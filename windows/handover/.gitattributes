@@ -1,0 +1,2 @@
+# Preserve Git patch context whitespace verbatim; it is data, not source style.
+evidence/*.patch -whitespace

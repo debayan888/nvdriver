@@ -1,5 +1,12 @@
 # Engineering Handoff Log (`nvdriver-windows`)
 
+**2026-12-13: implementation paused at the user's request for GPT 6.3 Astra handover.**
+Start at [handover/README.md](handover/README.md). The published v0.16 evidence
+below remains historical; three additional local source changes have 12 passing
+role tests but no completed promotion gate/reference oracle. Their patch, hashes
+and exact remaining tasks are preserved in the handover folder. No bootable
+driver or tested install/recovery package exists.
+
 Running engineering log for `nvdriver-windows` (latest status at the top). Update this file before any live VFIO Windows VM or bare-metal hardware bring-up run so exact commit SHAs, test environments, and artifact digests are persisted on disk before any potential bugcheck.
 
 ---

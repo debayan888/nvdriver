@@ -1,5 +1,10 @@
 # Windows Ada driver companion
 
+Implementation paused for the requested GPT 6.3 Astra transfer. Read the
+[handover index](handover/README.md), [task board](handover/TASK_BOARD.md) and
+[shared message board](handover/MESSAGE_BOARD.md). Local role-check WIP is
+preserved separately from the published v0.16 implementation.
+
 Development source for a clean-room Rust Windows 11 x64 NVIDIA driver, focused
 first on the **RTX 4050 Laptop**, then other Ada RTX 40-series GPUs.
 
