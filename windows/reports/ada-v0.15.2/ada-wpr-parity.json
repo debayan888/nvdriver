@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "native_geometry_and_metadata_comparisons": 384,
+  "linux_metadata_comparisons_with_explicit_paging": 256,
+  "metadata_layout_facts": 40,
+  "complete_pattern_serializations": 1,
+  "native_source_sha256": {
+    "src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c": "2d1cca42fa2f18894f1b890fc8b4b16ea2f398cfd5bcac0c8c9b47da6f2f465b",
+    "src/nvidia/arch/nvalloc/common/inc/gsp/gsp_fw_wpr_meta.h": "2133d1062a1bd8e22cc0372ad580e3eb0dcd23390bf89f40994240f6e75c3f6d",
+    "src/nvidia/interface/nv_sriov_defines.h": "c533904b7abf0ba0512c3e3b37b5d65d3dd154c18f75848e5c78820587767e32"
+  },
+  "extracted_geometry_sha256": "1c0c7e5a224d2217aa7b3fea00ef4e00ded9d09c650fdb72b103c4fdcff9d9c1",
+  "oracle_boundary": "actual top-down geometry block; platform values and post-layout scalar assignments supplied by harness",
+  "linux_head": "5879d3b33b13a10df22b403927027ca7c19111af",
+  "linux_source_sha256": "a1db984ba78340928318e54a57b06f90d4e719478a8c0877b95297518a0701f9",
+  "source_sha256": {
+    "src/nvidia/src/gpu.rs": "0a795c2d6a1f9f6f29b0018e09991357665c55901f97fdb443e149788b5c6a29",
+    "src/nvidia/src/gpu/ada_wpr.rs": "ab1be9349a53a78463ea79d3b90954edcb77e9d8760d1f566d670fe5a05f98a4",
+    "src/nvidia/src/gpu/gsp_boot.rs": "0a0dab2498c8c5f373348848997faaaaf0f06b2bf19c39719d700f68eb481e60",
+    "src/nvidia/src/gpu/gsp_payload.rs": "f2009a3bd2e61ce586987a96640a4069024f6ebe4361e7fcfb5d86e59b5008a6",
+    "src/nvidia/src/gpu/boot_artifacts.rs": "69707de7dd714efc149441e771c7b8f65119b0d000e94897294fd5bab72d7321",
+    "src/nvidia/tests/ada_wpr_preparation.rs": "4b8708901ae1537c99507a1731cd3abe535cdd4580905cb01b651a5374fea41a",
+    "src/nvidia/tests/support/gsp_elf.rs": "9a3617b53ed78237c227e56c8d52c317d54553f1b305653636a2323f33285502",
+    "src/nvidia/tests/support/boot_artifacts.rs": "2fa83434cb34fdc84c25eb4cb8d14baccf1773d3ed5c130df38ed94d5c065618",
+    "tools/ada_wpr_parity.rs": "b5900c82fb056968358daca713c5480e3c1bfd2cc8f8f78c98b0e10a63f72ec5",
+    "tools/check_ada_wpr.py": "b7406761b3f3f139cd16c25824a02c7a7d745098ee776c6cec16fa10bd65797c"
+  },
+  "hardware_execution": "unrun; no register programming or firmware execution"
+}

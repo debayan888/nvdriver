@@ -1,0 +1,17 @@
+   Compiling nv-win-core v0.1.0 (/workspace/nvdriver-windows/src/nvidia)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.78s
+     Running tests/falcon_reset.rs (target/debug/build/nv-win-core/e03417dac5b8a0c6/out/falcon_reset-e03417dac5b8a0c6)
+
+running 10 tests
+test core_switch_timeout_stops_before_rm_tag ... ok
+test blocked_and_all_ones_bcr_reads_never_become_successful_core_selection ... ok
+test every_boundary_failure_stops_and_reports_the_exact_phase ... ok
+test exact_engine_edges_propagation_core_switch_and_chip_tag_for_both_engines ... ok
+test genuine_pre_reset_read_timeout_is_not_treated_as_workaround ... ok
+test invalid_budgets_are_rejected_and_wait_steps_are_exercised ... ok
+test published_pre_reset_deadline_continues_but_reports_not_ready ... ok
+test scrub_timeout_prevents_core_access_and_rm_programming ... ok
+test stalled_or_backwards_clock_cannot_bypass_pre_reset_wait ... ok
+test unavailable_or_already_falcon_core_has_no_switch_write ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

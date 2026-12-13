@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "comparisons": 71634,
+  "scope": "synthetic Linux/Windows preparation; V3 boot_addr intentionally retained from IMEMVirtBase and projected to Linux zero for other-field comparison",
+  "linux_head": "5879d3b33b13a10df22b403927027ca7c19111af",
+  "linux_source_sha256": "c1aed05dd3c83b2d337dd952b18b72ec370fe4d109ccf418adbbe4c8561e9996",
+  "port_source_sha256": "33222c28dbbdba1d32e48f9ec98ab9032a4b9d93794ab2eb732fc1e2c4e46f24"
+}

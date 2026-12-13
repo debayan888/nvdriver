@@ -1,0 +1,16 @@
+{
+  "artifact": "nvdriver_wddm.sys",
+  "sha256": "03acd52b80815ea6a8cc648bafda756d10c1e51df3bbaf68c7b6e79191efe8bd",
+  "target": "x86_64-pc-windows-msvc",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5\n",
+  "signed": false,
+  "validation": "Linux cross-build and PE hygiene only; Windows execution untested",
+  "rtx4050_live_gsp": "not implemented",
+  "kernel_import_libraries": {
+    "source": "WDK_KM_LIB_DIR",
+    "sha256": {
+      "ntoskrnl.lib": "2d1b5678f070b3cab76af6646e1d438b6204edf2fc999b03b1e02a8daa39bb4c",
+      "hal.lib": "c0a967cfa739a064971ef7202fff5523e440f664f27396bef62e499575f50906"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+test_accepts_clean_native_kernel_image (__main__.PeKernelGateTests.test_accepts_clean_native_kernel_image) ... ok
+test_rejects_avx_fp_and_x87_instructions (__main__.PeKernelGateTests.test_rejects_avx_fp_and_x87_instructions) ... ok
+test_rejects_chkstk_reference (__main__.PeKernelGateTests.test_rejects_chkstk_reference) ... ok
+test_rejects_missing_force_integrity (__main__.PeKernelGateTests.test_rejects_missing_force_integrity) ... ok
+test_rejects_non_native_subsystem (__main__.PeKernelGateTests.test_rejects_non_native_subsystem) ... ok
+test_rejects_oversized_stack_frame (__main__.PeKernelGateTests.test_rejects_oversized_stack_frame) ... ok
+test_rejects_user_mode_or_crt_imports (__main__.PeKernelGateTests.test_rejects_user_mode_or_crt_imports) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+OK

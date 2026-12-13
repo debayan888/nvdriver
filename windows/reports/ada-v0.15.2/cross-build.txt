@@ -1,0 +1,21 @@
+   Compiling nv-win-core v0.1.0 (/workspace/nvdriver-windows/src/nvidia)
+   Compiling nvdriver-wddm v0.1.0 (/workspace/nvdriver-windows/kernel-wddm)
+    Finished `release` profile [optimized] target(s) in 2.12s
+{
+  "path": "/workspace/nvdriver-windows/kernel-wddm/target/x86_64-pc-windows-msvc/release/nvdriver_wddm.dll",
+  "bytes": 75264,
+  "machine": "0x8664",
+  "subsystem": 1,
+  "entry_rva": "0x1000",
+  "dll_characteristics": "0x01e0",
+  "import_dlls": {
+    "ntoskrnl.exe": 30
+  },
+  "largest_stack": 920,
+  "simd_instructions": 0,
+  "passed": true,
+  "errors": []
+}
+
+Staged UNSIGNED development artifact: /workspace/nvdriver-windows/target/wddm/nvdriver_wddm.sys
+RTX 4050 Laptop live GSP boot is not implemented; this is not a working GPU release.

@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "host_memory_tests": 10,
+  "negative_regression_checks": 3,
+  "scope": "actual WDDM memory object/CPU-view/ADL wrapper; mocked Dxgkrnl only; no Windows kernel, DMA or GPU execution",
+  "source_sha256": {
+    "kernel-wddm/src/wddm_memory.rs": "811bed3553dbf525a4b46fb193a01d0f1e4f88ec5bca07ed9cd285221bd86a00",
+    "kernel-wddm/src/wddm_interface.rs": "4f849e18f01d85901b9408ad32ca551ca637367ff1a416b36f86f85e9cb91427",
+    "kernel-wddm/src/dxgk.rs": "526e3111fc1fc774194b7a70f5730aa5c7aa84e22f8a8b36741d7d02bfb24cdb",
+    "kernel-wddm/src/lib.rs": "5abb41b9db522b1c293c0ac29279af21df3ec064024828d0c0978ad9294f7fca",
+    "kernel-wddm/src/nt.rs": "992282fff78886085b2eea0d21b57014eecf12256a02b778f3b03f15d8e4f09b",
+    "src/nvidia/src/gpu/gsp_boot.rs": "0a0dab2498c8c5f373348848997faaaaf0f06b2bf19c39719d700f68eb481e60",
+    "tools/wddm_memory_boundary_tests.rs": "e051221c1746c788c53eff8b06d1839cea0af33337298e786ffad93a89f5bd42",
+    "tools/check_wddm_memory.py": "de75b2422bddddde3d6d9f9734a60e00e0830c122ad49b3acbc536608d2050d6"
+  }
+}

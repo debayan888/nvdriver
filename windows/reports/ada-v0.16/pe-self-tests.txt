@@ -1,0 +1,29 @@
+[GATE] 6/6 PE hygiene and gate self-tests
+{
+  "path": "/workspace/nvdriver-publish/windows/target/wddm/nvdriver_wddm.sys",
+  "bytes": 76288,
+  "machine": "0x8664",
+  "subsystem": 1,
+  "entry_rva": "0x1000",
+  "dll_characteristics": "0x01e0",
+  "import_dlls": {
+    "ntoskrnl.exe": 30
+  },
+  "largest_stack": 920,
+  "simd_instructions": 0,
+  "passed": true,
+  "errors": []
+}
+test_accepts_clean_native_kernel_image (__main__.PeKernelGateTests.test_accepts_clean_native_kernel_image) ... ok
+test_rejects_avx_fp_and_x87_instructions (__main__.PeKernelGateTests.test_rejects_avx_fp_and_x87_instructions) ... ok
+test_rejects_chkstk_reference (__main__.PeKernelGateTests.test_rejects_chkstk_reference) ... ok
+test_rejects_missing_force_integrity (__main__.PeKernelGateTests.test_rejects_missing_force_integrity) ... ok
+test_rejects_non_native_subsystem (__main__.PeKernelGateTests.test_rejects_non_native_subsystem) ... ok
+test_rejects_oversized_stack_frame (__main__.PeKernelGateTests.test_rejects_oversized_stack_frame) ... ok
+test_rejects_user_mode_or_crt_imports (__main__.PeKernelGateTests.test_rejects_user_mode_or_crt_imports) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+OK
+ALL 6/6 OFFLINE VALIDATION GATES PASSED (Linux cross-build); Windows kernel/GPU execution unrun.

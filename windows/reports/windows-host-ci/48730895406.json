@@ -1,0 +1,13 @@
+{
+  "id": 48730895406,
+  "head_sha": "a37e6c68fabdba28eee11936fd73f2414522945e",
+  "html_url": "https://github.com/debayan888/nvdriver/actions/runs/48730895406",
+  "status": "completed",
+  "conclusion": "success",
+  "run_started_at": "2026-12-11T06:46:04Z",
+  "updated_at": "2026-12-11T06:47:13Z",
+  "scope": "Windows-host six-step build/offline gate and seven actual-module host-mock suites, including HS core and preparation lifetime checks; no driver loading or GPU execution",
+  "windows_kernel_execution": "unrun",
+  "gpu_execution": "unrun",
+  "raw_artifacts": "Published by GitHub Actions; raw artifact download not repeated after the prior Cloud denial. No raw Windows PE metrics are asserted here."
+}

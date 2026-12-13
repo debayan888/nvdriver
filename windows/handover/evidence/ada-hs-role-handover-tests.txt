@@ -1,0 +1,19 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running tests/ada_hs_role.rs (target/debug/build/nv-win-core/e2905fbe0f9a498c/out/ada_hs_role-e2905fbe0f9a498c)
+
+running 12 tests
+test all_fourteen_role_boundaries_stop_on_failure_with_phase_and_original_status ... ok
+test booter_zero_status_required_but_second_mailbox_is_diagnostic ... ok
+test core_adapter_runs_actual_reset_dma_pkc_cpu_halt_and_role_postcheck ... ok
+test core_adapter_stops_at_every_actual_transport_failure ... Actual-core role adapter transport cutpoints: 220
+ok
+test full_chip_reset_blocks_before_wpr_and_masked_zero_wpr_skips_without_image ... ok
+test load_splits_full_address_and_captures_mailboxes_after_reset ... ok
+test malformed_successful_hs_provider_cannot_erase_missing_or_failed_readbacks ... ok
+test poison_control_words_cannot_become_scrubbed_or_wpr_state ... ok
+test required_image_precedes_reset_and_unload_reset_failure_is_terminal ... ok
+test scrubber_threshold_all_fields_requires_post_execution_handoff ... ok
+test skipped_scrubber_needs_no_image_but_incomplete_scrubber_requires_sec2 ... ok
+test unload_gc6_defaults_address_override_and_final_wpr_state ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

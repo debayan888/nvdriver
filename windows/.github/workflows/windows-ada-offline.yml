@@ -1,0 +1,51 @@
+name: Windows Ada offline validation
+on:
+  push:
+    branches: ['codex/ada-windows-bringup-*']
+  pull_request:
+    paths: ['windows/**', '.github/workflows/windows-ada-offline.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-host:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test source only
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Test-Path windows/Cargo.toml) { Set-Location windows }
+          $env:Path = "C:\Program Files\LLVM\bin;" + $env:Path
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw 'MSVC development tools are required.' }
+          & (Join-Path $vs 'Common7/Tools/Launch-VsDevShell.ps1') -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          rustup show
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned Rust toolchain unavailable.' }
+          rustup target add --toolchain 1.100.1 x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw 'Windows Rust target unavailable.' }
+          New-Item -ItemType Directory -Force target/offline-validation | Out-Null
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/validate_all.ps1 *> target/offline-validation/gate.log
+          if ($LASTEXITCODE -ne 0) { Get-Content target/offline-validation/gate.log -Tail 150; throw 'Windows-host offline gate failed.' }
+          foreach ($tool in @('check_pci_boundary.py','check_dma_boundary.py','check_gsp_session_boundary.py','check_firmware_boundary.py','check_wddm_memory.py','check_ada_preparation.py','check_falcon_io.py')) {
+            python "tools/$tool" *> "target/offline-validation/$tool.log"
+            if ($LASTEXITCODE -ne 0) { Get-Content "target/offline-validation/$tool.log" -Tail 100; throw "Boundary host tests failed: $tool" }
+          }
+          Write-Output 'Windows-host build and host mocks only. Driver/GPU execution remains unrun.'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-host-offline-evidence
+          path: |
+            windows/target/offline-validation/*.json
+            windows/target/offline-validation/*.log
+            windows/target/wddm/pe-audit.json
+            windows/target/wddm/build-manifest.json
+            target/offline-validation/*.json
+            target/offline-validation/*.log
+            target/wddm/pe-audit.json
+            target/wddm/build-manifest.json
+          if-no-files-found: warn

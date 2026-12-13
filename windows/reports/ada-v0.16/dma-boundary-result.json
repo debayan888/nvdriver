@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "host_memory_tests": 3,
+  "scope": "actual DMA Rust wrapper, host heap and NT mocks; no Windows/GPU execution or DMA quiescence proof",
+  "dma_source_sha256": "637e8a507b69107673c3f9c36c4c53fab24bacd3a2e63bcdc0f7386b3657f710",
+  "nt_source_sha256": "992282fff78886085b2eea0d21b57014eecf12256a02b778f3b03f15d8e4f09b",
+  "harness_sha256": "c71a15937efc6bb4b33fa7bb0a1cfc315ecc55b5bd1100251bdee6f435c4cf90"
+}

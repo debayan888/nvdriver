@@ -1,0 +1,17 @@
+   Compiling nv-win-core v0.1.0 (/workspace/nvdriver-publish/windows/src/nvidia)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running tests/falcon_hs.rs (target/debug/build/nv-win-core/e643e23f0536506c/out/falcon_hs-e643e23f0536506c)
+
+running 10 tests
+test clock_transport_timeout_or_regression_does_not_attempt_diagnostic_reads ... ok
+test diagnostic_read_failure_preserves_original_timeout_and_stops_second_read ... ok
+test both_engines_cpu_alias_modes_and_optional_mailbox_combinations ... ok
+test exact_context_dma_pkc_and_boot_vector_precede_optional_mailboxes_and_alias_start ... ok
+test all_forty_two_boundary_faults_stop_at_the_exact_phase ... ok
+test local_halt_timeout_captures_requested_mailboxes_without_claiming_success ... ok
+test queue_timeout_stops_before_pkc_boot_vector_or_cpu_start ... ok
+test invalid_signature_geometry_and_limits_fail_before_io ... ok
+test stage_only_token_can_be_discarded_without_start_and_cannot_be_reused ... ok
+test poisoned_control_reads_do_not_become_stage_or_halt_success ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

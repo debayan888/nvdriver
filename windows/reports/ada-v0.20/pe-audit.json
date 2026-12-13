@@ -1,0 +1,15 @@
+{
+  "path": "target/wddm/nvdriver_wddm.sys",
+  "bytes": 76288,
+  "machine": "0x8664",
+  "subsystem": 1,
+  "entry_rva": "0x1000",
+  "dll_characteristics": "0x01e0",
+  "import_dlls": {
+    "ntoskrnl.exe": 30
+  },
+  "largest_stack": 920,
+  "simd_instructions": 0,
+  "passed": true,
+  "errors": []
+}

@@ -1,0 +1,195 @@
+   Compiling nv-win-core v0.1.0 (/workspace/nvdriver-windows/src/nvidia)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.24s
+     Running unittests src/lib.rs (target/debug/build/nv-win-abi/057130b92a54c64b/out/nv_win_abi-057130b92a54c64b)
+
+running 8 tests
+test wddm::tests::native_adapter_query_ids_do_not_alias_unrelated_wdk_requests ... ok
+test wddm::tests::wave10_kmd_and_common_escape_layouts_and_roundtrips ... ok
+test tests::roundtrip_and_status_mapping ... ok
+test tests::rm_wire_layouts_match_nvdriver ... ok
+test wddm::tests::wave12_umd_private_data_and_query_adapter_info_codecs ... ok
+test wddm::tests::wdk_interrupt_notifications_use_the_full_union_and_correct_event_ids ... ok
+test wddm::tests::wave5_rm_0500_and_kmd_adapter_info_layouts_and_roundtrips ... ok
+test wddm::tests::wddm_and_rea_escape_layouts ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/nv-win-core/fd1f88e5f9610fa3/out/nv_win_core-fd1f88e5f9610fa3)
+
+running 36 tests
+test gpu::chip_arch::tests::decodes_gb202_rtx_5090_and_gv100 ... ok
+test channels::tests::gpfifo_entry_and_method_header_match_nvdriver ... ok
+test gpu::ada_tensor_unlock::tests::ada_tensor_unlock_writes_when_plm_open_and_respects_lock ... ok
+test fifo::tests::runlist_packet_and_doorbell_kick_encode_correctly ... ok
+test gpu::display::tests::wave11_multi_monitor_4k_vrr_modeset_flip_edid_dcb_and_dp_aux ... ok
+test gpu::fsp::tests::builds_gb202_cot_packet_and_fmc_args ... ok
+test gpu::fan_cooler::tests::fan_curve_hysteresis_evaluates_correctly ... ok
+test gpu::gsp_boot::tests::selects_expected_driver_store_firmware_and_gb202_wpr_meta ... ok
+test gpu::ga10x_gsp::tests::bar1_extent_main_ctx_and_libos3_args_match_expected ... ok
+test gpu::gsp_image::tests::parses_real_621_47_gsp_ga10x_when_present_externally ... ok
+test gpu::gsp_live::tests::gsp_live_queue_libos_log_and_cc_roundtrip ... ok
+test gpu::gsp_image::tests::parses_synthetic_gb20x_gsp_elf ... ok
+test gpu::gsp_pointer_controls::tests::pointer_control_tables_are_sorted_and_distinguish_r580_vs_r620 ... ok
+test gpu::gsp_rpc::tests::r620_mctp_nvdm_roundtrip_and_boot_phase ... ok
+test gpu::gsp_sequencer::tests::executes_full_cpu_sequencer_rpc_stream ... ok
+test gpu::gsp_split_turing::tests::turing_engine_exposure_filters_sec2_and_stubbed_ce ... ok
+test gpu::gsp_transport::tests::continuation_record_0x47_fragments_and_reassembles_over_r620_ring ... ok
+test gpu::pre_gsp::tests::wave13_multi_gen_matrix_maxwell_through_rubin ... ok
+test gpu::pre_gsp::tests::wave13_pre_gsp_boot_pipeline_for_gm200_gp102_and_gv100 ... ok
+test gpu::rc_watchdog::tests::watchdog_detects_hang_and_tracks_tdr_recovery ... ok
+test gpu::sync_timeline::tests::timeline_signals_monotonically_and_preserves_overflow ... ok
+test gpu::tests::lifecycle_probes_gb202_and_rejects_bus_drop ... ok
+test gpu::video_falcon::tests::nvenc_allows_unlimited_concurrent_sessions_beyond_geforce_cap ... ok
+test gpu::gsp_transport::tests::gb202_end_to_end_fsp_cot_to_gsp_rm_ready_boot_pipeline ... ok
+test hardware::tests::admits_rtx_4050_laptop_vga_and_render_only_functions ... ok
+test mmu::tests::gmmu_v1_v2_v3_pte_roundtrip_and_v3_vaspace_map ... ok
+test hardware::tests::admits_rtx_5090_and_rejects_non_nvidia ... ok
+test rmapi::tests::fills_umdriver_private_for_gb202 ... ok
+test rmapi::tests::wave12_umd_handshakes_d3d12_vulkan_cuda_nvenc_dual_r620_and_r580 ... ok
+test rmapi::tests::rm_server_alloc_dup_control_free_over_admin_ioctl ... ok
+test rmapi::tests::wave5_full_rm_0500_and_kmd_adapter_info_escapes ... ok
+test rmapi::tests::wave10_replay_nvidia_smi_nvml_and_cuda_kernel_lifecycle ... ok
+test rmapi::tests::wave6_rm_controls_for_gb202_and_gv100_preserve_unlocks ... ok
+test rmapi::tests::wave8_gsp_ring_forwarding_handles_fragmentation_and_pointer_interception ... ok
+test wddm_state::tests::wave9_end_to_end_vaspace_gmmu_v3_paging_gpfifo_isr_dpc_and_tdr ... ok
+test wddm_state::tests::wddm_device_alloc_context_paging_submit_interrupt_lifecycle ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ada_artifact_bundle.rs (target/debug/build/nv-win-core/bd3f189fa8652e1d/out/ada_artifact_bundle-bd3f189fa8652e1d)
+
+running 5 tests
+test bundle_roles_bind_source_fuses_and_the_handoff ... ok
+test each_malformed_role_reports_the_exact_failing_role ... ok
+test missing_signature_versions_do_not_fall_back_to_zero_fuses ... ok
+test raw_riscv_and_wrong_role_containers_are_not_accepted ... ok
+test unsupported_signature_mode_fails_at_the_gsp_role ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ada_wpr_preparation.rs (target/debug/build/nv-win-core/fa230d9f634db840/out/ada_wpr_preparation-fa230d9f634db840)
+
+running 6 tests
+test cross_buffer_alias_and_payload_extent_errors_precede_sink_calls ... ok
+test sysmem_alignment_overflow_and_allocation_padding_aliases_are_rejected ... ok
+test invalid_platform_arithmetic_fails_without_a_partial_plan ... ok
+test vga_mmu_cap_and_recovery_margin_follow_top_down_order ... ok
+test handoff_binds_actual_artifact_sizes_addresses_and_prepared_bytes ... ok
+test partial_sink_failures_propagate_and_immutable_plan_can_retry ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/boot_artifact_preparation.rs (target/debug/build/nv-win-core/8dc38bcbe2957694/out/boot_artifact_preparation-8dc38bcbe2957694)
+
+running 5 tests
+test booter_signature_selection_preserves_source_and_destination_tail ... ok
+test booter_rejects_truncation_bad_extents_and_unknown_wrapper ... ok
+test riscv_wrapper_offsets_are_explicit_and_rounded_bin_size_is_not_file_length ... ok
+test riscv_requires_complete_known_descriptors_and_bounds_full_regions ... ok
+test riscv_versions_and_flexible_debug_descriptors_prepare_without_rewriting ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/falcon_dma.rs (target/debug/build/nv-win-core/6a97eecf22fb00ee/out/falcon_dma-6a97eecf22fb00ee)
+
+running 7 tests
+test every_io_failure_stops_without_followup_access ... ok
+test invalid_poll_budget_and_aperture_fail_before_io ... ok
+test blocked_queue_does_not_change_base_and_later_timeouts_stop_commands ... ok
+test invalid_images_addresses_alignments_and_extents_are_rejected ... ok
+test last_legal_destination_block_and_high_address_bits_do_not_wrap ... ok
+test queue_space_precedes_base_and_each_command_with_idle_at_end ... ok
+test virtual_source_tags_are_distinct_from_physical_destination ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/falcon_reset.rs (target/debug/build/nv-win-core/e03417dac5b8a0c6/out/falcon_reset-e03417dac5b8a0c6)
+
+running 10 tests
+test exact_engine_edges_propagation_core_switch_and_chip_tag_for_both_engines ... ok
+test every_boundary_failure_stops_and_reports_the_exact_phase ... ok
+test core_switch_timeout_stops_before_rm_tag ... ok
+test blocked_and_all_ones_bcr_reads_never_become_successful_core_selection ... ok
+test genuine_pre_reset_read_timeout_is_not_treated_as_workaround ... ok
+test invalid_budgets_are_rejected_and_wait_steps_are_exercised ... ok
+test published_pre_reset_deadline_continues_but_reports_not_ready ... ok
+test unavailable_or_already_falcon_core_has_no_switch_write ... ok
+test scrub_timeout_prevents_core_access_and_rm_programming ... ok
+test stalled_or_backwards_clock_cannot_bypass_pre_reset_wait ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fwsec_preparation.rs (target/debug/build/nv-win-core/e63056fdb3a89796/out/fwsec_preparation-e63056fdb3a89796)
+
+running 13 tests
+test command_bounds_use_raw_dmem_size_before_alignment_padding ... ok
+test architecture_filter_skips_a_turing_descriptor_on_ada ... ok
+test complete_v3_preparation_selects_signed_bytes_and_builds_frts ... ok
+test ada_v3_discovery_and_signature_layout ... ok
+test frts_command_matches_the_published_native_layout ... ok
+test preparation_rejects_missing_signature_and_zero_frts_offset ... ok
+test malformed_v3_records_and_missing_ranges_are_refused ... ok
+test public_ucode_inputs_cannot_underflow_signature_selection ... ok
+test secure_boot_command_changes_only_its_24_byte_payload ... ok
+test turing_v2_and_loader_descriptor_keep_their_own_layout ... ok
+test truncated_interfaces_and_native_command_extent_are_refused ... ok
+test v3_retains_virtual_instruction_address_distinct_from_physical_placement ... ok
+test deterministic_malformed_input_sweep_never_panics ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/gmcapi_wire.rs (target/debug/build/nv-win-core/b82ec6482c654dd9/out/gmcapi_wire-b82ec6482c654dd9)
+
+running 5 tests
+test gsp_init_uses_gmcapi_header_directly_without_vgpu_rpc_header ... ok
+test all_queue_size_fields_and_reserved_bytes_must_agree ... ok
+test frame_limits_and_page_counts_cover_large_static_info_responses ... ok
+test responses_are_matched_by_command_sequence_capacity_and_remote_status ... ok
+test incomplete_records_and_malformed_sweep_are_bounded ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/gsp_payload_preparation.rs (target/debug/build/nv-win-core/f443cb1d545f06e8/out/gsp_payload_preparation-f443cb1d545f06e8)
+
+running 5 tests
+test empty_sections_and_truncated_elf_do_not_form_a_plan ... ok
+test invalid_address_geometry_fails_before_any_destination_is_written ... ok
+test every_destination_failure_propagates_and_the_immutable_plan_can_be_retried ... ok
+test ada_sections_prepare_exact_tables_data_signature_and_zero_padding ... ok
+test data_crosses_a_second_leaf_table_and_exact_alignment_needs_no_padding_write ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/nvkv_wire.rs (target/debug/build/nv-win-core/5b51a78587d6bd74/out/nvkv_wire-5b51a78587d6bd74)
+
+running 6 tests
+test arrays_retain_width_and_count_and_ignore_padding ... ok
+test failed_encoding_preserves_prior_records_and_unused_bytes ... ok
+test zero_sequences_make_progress_and_unaligned_storage_is_supported ... ok
+test immediate_and_sequential_values_match_the_documented_word_layout ... ok
+test corrupt_counts_and_opcodes_fail_once_without_panics ... ok
+test encoder_and_decoder_match_63_native_nvidia_source_vectors ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/rtx4050_admission.rs (target/debug/build/nv-win-core/0a583e6f26aa2cd5/out/rtx4050_admission-0a583e6f26aa2cd5)
+
+running 4 tests
+test firmware_failures_restore_added_and_stopped_state_and_allow_retry ... ok
+test invalid_identity_or_duplicate_start_never_invokes_the_backend ... ok
+test unlisted_device_is_rejected_without_committing_adapter_state ... ok
+test laptop_pci_identity_reaches_ada_firmware_selection_and_can_restart ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nv_win_abi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nv_win_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

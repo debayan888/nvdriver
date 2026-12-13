@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "matching_release_decisions": 2625,
+  "strict_duplicate_rejections": 3,
+  "scope": "Generated well-bounded ELF containers, compiled public lookup and version helper, caller termination check, synthetic expected release. No authentication or device execution.",
+  "source_sha256": {
+    "tools/check_gsp_release.py": "b92502073d2fb1c4119cc95e5c84234d21ae1f6f2fbf68e3380d046c58cb753c",
+    "tools/check_falcon_reset.py": "32443e1a1464899a8bada8b9a57f68500860a9a92fd6cc72271fd062d2a6d661",
+    "src/nvidia/src/gpu/gsp_image.rs": "ecdcc362bef687640791e482d84f8a0a54a169b6c0083bb2ecd04b112e178148",
+    "src/nvidia/src/gpu/ada_artifacts.rs": "1afa8b6550c6c32fb92cfae1baa3c8baa60257ef229c469e602e85f1b942d038",
+    "src/nvidia/tests/ada_artifact_bundle.rs": "355da11790648c7ecc3106b23bce29b083c38b023886c33f0b7c8ab30c26c22a",
+    "kernel-wddm/src/firmware.rs": "8dcab1bf90c4f1875a8bda71cbb3dd3fa70af586f49f88b96c735f995d3bbcbb"
+  },
+  "reference_sha256": {
+    "src/nvidia/src/kernel/gpu/gsp/kernel_gsp.c": "6383fbbe4e05b16765c1edb2c985a26e690a86c4fdc37b3e3c2f83b967aa6c40",
+    "src/common/uproc/os/common/include/libelf.h": "2e3a85893d5e854b9380898ce5cb8c480c359d4f3f2aa133f00437df490f5b41",
+    "src/nvidia/generated/g_kernel_gsp_nvoc.h": "73b4dfa7092a9b261f913478b6c74c681af88de3b2672c991a293bbe17f2688d",
+    "src/common/sdk/nvidia/inc/nvstatus.h": "e8267172a1f7a56420d612c6734b3554b9ff6a3d33fdda21b1371ff4ce4b8675"
+  }
+}

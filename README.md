@@ -1,5 +1,15 @@
 # nvdriver
 
+## Windows Ada development companion
+
+The experimental Windows 11 x64 work is in [windows/](windows/README.md), with
+[changes](windows/CHANGELOG.md), [evidence](windows/reports/ada-v0.15.2/) and
+[boot/recovery requirements](windows/docs/BOOT_AND_RECOVERY.md). RTX 4050 Laptop
+is the first target. This is offline-verified source, **not an installable Windows
+GPU release**; graphics/CUDA, device safety and performance remain unvalidated.
+The existing Linux source is preserved.
+
+
 <img width="2172" height="724" alt="image" src="https://github.com/user-attachments/assets/a8c2c70c-a365-4ad2-a738-7e89e749555e" />
 
 > **Platform:** This is the **Linux** driver repository. For Windows, see **[`nvdriver/nvdriver-windows`](https://github.com/nvdriver/nvdriver-windows)**.

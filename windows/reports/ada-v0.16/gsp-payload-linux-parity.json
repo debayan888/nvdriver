@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "valid_scenarios": 240,
+  "payload_buffer_comparisons": 960,
+  "rejected_truncations": 2166,
+  "scope": "synthetic Linux byte parity only; no Windows/GPU execution",
+  "linux_head": "5879d3b33b13a10df22b403927027ca7c19111af",
+  "linux_source_sha256": {
+    "gsp_transport.rs": "648f93c0b42e4eec793ad940dde4b09f32fb9a35cc87645ac5c56e455623a497",
+    "gsp_boot.rs": "a1db984ba78340928318e54a57b06f90d4e719478a8c0877b95297518a0701f9",
+    "gsp_image.rs": "99c7014c7351ddf7d05277b12984232400d0afc1aeaba618845c8bf7eb7fed21"
+  },
+  "windows_source_sha256": {
+    "gsp_payload.rs": "f2009a3bd2e61ce586987a96640a4069024f6ebe4361e7fcfb5d86e59b5008a6",
+    "gsp_boot.rs": "0a0dab2498c8c5f373348848997faaaaf0f06b2bf19c39719d700f68eb481e60",
+    "gsp_image.rs": "a522ed9deeb7bcb1adf71ed26269c1dc417cacd36b902b78032ccddffc6e97de"
+  }
+}

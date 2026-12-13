@@ -1,0 +1,42 @@
+{
+  "prepared_date": "2026-12-13",
+  "timezone": "Asia/Calcutta",
+  "published_code_base": "bfa4ac3b88a68d535c9097ba46f34eb839f38250",
+  "scope": "Uncommitted role-check source; NOT a released driver or full-gate/Windows-host verified checkpoint",
+  "source_files": [
+    {
+      "path": "windows/src/nvidia/src/gpu.rs",
+      "sha256": "0084f4cb0574ba353339c8e5ea8e23b5b1e17d2d56ed4ef090a8ab5b02fe33a1",
+      "git_status": "modified"
+    },
+    {
+      "path": "windows/src/nvidia/src/gpu/ada_hs_role.rs",
+      "sha256": "7035f094165dad1cc7796128b649604b462384a86f26b1ffbb9a43d41a12841e",
+      "git_status": "untracked"
+    },
+    {
+      "path": "windows/src/nvidia/tests/ada_hs_role.rs",
+      "sha256": "ae0e5a3761f4f553259323381e20c7ed7c18809bfae464d7c38fd5cf787387ec",
+      "git_status": "untracked"
+    }
+  ],
+  "local_test": {
+    "command": "cargo test --locked -p nv-win-core --test ada_hs_role -- --test-threads=1 --nocapture",
+    "exit_code": 0,
+    "passed_tests": 12,
+    "role_fault_cutpoints": 14,
+    "actual_core_transport_cutpoints": 220,
+    "evidence": "ada-hs-role-handover-tests.txt",
+    "evidence_sha256": "be016e6096b52a6f285bb5605e16a547cd052a44fe0d61855f7fb834efca5656"
+  },
+  "missing_validation": [
+    "Independent compiled public-C role oracle",
+    "Full workspace/kernel offline gate for WIP",
+    "Updated retained-method PE audit for role methods",
+    "Windows-host CI for WIP",
+    "All actual kernel/GPU/display/thermal/performance/install/recovery validation"
+  ],
+  "patch_sha256": "232556e7f6ce15bf6f3bf2a7878661fc1604bdd47b537cc0eb1fad87d07b813b",
+  "native_startup_enabled": false,
+  "native_allowlist_changed": false
+}

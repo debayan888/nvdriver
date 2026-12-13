@@ -1,0 +1,9 @@
+{
+  "reference": "NVIDIA_VERSION = 620.85.02",
+  "source_sha256": "74f748c079b4622324ce2a267f3f1af1c52c0fad3ba1478a1497dd52f6aa5ede",
+  "v3_source_sha256": "ac3e7fe1f16f0ea371f0bed415796186786fcc5f53ca2d4d16ea3dc5ad8dc6a8",
+  "port_source_sha256": "e769868b8f31aabd1f893affc14020072de87fa8557fdc0e08f729ede3ab1cac",
+  "checked_fields": 10,
+  "differences": [],
+  "passed": true
+}

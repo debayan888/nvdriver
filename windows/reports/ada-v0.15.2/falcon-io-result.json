@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "native_host_tests": 5,
+  "time_scaling_cases": 100030,
+  "negative_regression_checks": 2,
+  "scope": "actual native I/O/clock and PCI modules; ordinary RAM and NT mocks; no Windows/GPU execution",
+  "source_sha256": {
+    "kernel-wddm/src/falcon_io.rs": "436764e5415ac24514c86c9595549210dc6ce5cf4628e896513aeacfbab69d4a",
+    "kernel-wddm/src/pci.rs": "7e4a328b7ab9f913f65e4958a6ec6405d2a9a59a78e39c8117407fe76a6a2f0f",
+    "kernel-wddm/src/nt.rs": "992282fff78886085b2eea0d21b57014eecf12256a02b778f3b03f15d8e4f09b",
+    "kernel-wddm/src/lib.rs": "5abb41b9db522b1c293c0ac29279af21df3ec064024828d0c0978ad9294f7fca",
+    "src/nvidia/src/gpu/falcon_dma.rs": "4cc619c5994b047c3841ea41e20b1880425a5036a50a5ea5484cad57c6dd266a",
+    "src/nvidia/src/gpu/falcon_reset.rs": "dea4b4798d679d1dadbc88ec62be1406ccfd3ed411a94997944676f2d6caf0c0",
+    "tools/falcon_io_boundary_tests.rs": "48eca2c34da4a7be112e6e78d0eaf5e3c6125380a80dc0abc61f080503973ce1",
+    "tools/check_falcon_io.py": "b38d43473adebe19cbdc31d879ec9d3636ee07a6ed59931d3e1dbfe126481af4",
+    "tools/pci_boundary_tests.rs": "dc2d6e905a1837a4c409b75557fb109bf8893569060e6fa9ae5a2d3c92221873"
+  }
+}

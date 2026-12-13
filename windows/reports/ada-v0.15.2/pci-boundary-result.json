@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "host_memory_tests": 3,
+  "negative_regression_checks": 1,
+  "scope": "actual Rust PCI boundary on ordinary host RAM; NT mapping mocks; no Windows/GPU execution",
+  "pci_source_sha256": "7e4a328b7ab9f913f65e4958a6ec6405d2a9a59a78e39c8117407fe76a6a2f0f",
+  "nt_source_sha256": "992282fff78886085b2eea0d21b57014eecf12256a02b778f3b03f15d8e4f09b",
+  "harness_sha256": "dc2d6e905a1837a4c409b75557fb109bf8893569060e6fa9ae5a2d3c92221873"
+}

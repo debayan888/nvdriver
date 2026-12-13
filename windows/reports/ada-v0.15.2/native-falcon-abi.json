@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "target": "x86_64-pc-windows-msvc",
+  "timer_machine_signatures": {
+    "KeQueryPerformanceCounter": [
+      "i64",
+      "ptr"
+    ],
+    "KeStallExecutionProcessor": [
+      "void",
+      "i32"
+    ]
+  },
+  "layout_facts": 3,
+  "barrier_order_checks": 4,
+  "scope": "actual Rust NT declarations/PCI methods and complete WDK x64 headers compiled to LLVM; selected machine ABI and instruction ordering only; no Windows/IRQL/device ownership proof",
+  "reference_sha256": {
+    "/workspace/nvdriver-reference/wdk-package/c/Include/10.0.26100.0/km/wdm.h": "c6a2a650c9799791accc407800861f672aea75ff0f1f60e2d3bf62d836275732"
+  },
+  "source_sha256": {
+    "kernel-wddm/src/nt.rs": "992282fff78886085b2eea0d21b57014eecf12256a02b778f3b03f15d8e4f09b",
+    "kernel-wddm/src/pci.rs": "7e4a328b7ab9f913f65e4958a6ec6405d2a9a59a78e39c8117407fe76a6a2f0f",
+    "tools/check_native_falcon_abi.py": "2623c25d429241f7be66f81e614023d306c6e073b9fa4b602dd86ba0457164b0",
+    "tools/check_wdk_callback_layout.py": "f77f418194c0dfe310f9b33995f848d7adb58d8d3d54321c0acac2a77d844bcb"
+  }
+}

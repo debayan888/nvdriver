@@ -1,0 +1,44 @@
+    Blocking waiting for file lock on package cache
+     Locking 2 packages to highest Rust 1.100.1 compatible versions
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling nv-win-abi v0.1.0 (/workspace/nvdriver-windows/src/common/abi)
+   Compiling nv-win-core v0.1.0 (/workspace/nvdriver-windows/src/nvidia)
+   Compiling wddm-memory-boundary v0.0.0 (/tmp/nvwin-wddm-memory-p_9wnike)
+warning: value assigned to `table` is never read
+   --> src/lib.rs:304:5
+    |
+304 |     table.create = core::ptr::null_mut();
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `table` is never read
+   --> src/lib.rs:305:5
+    |
+305 |     table.header.device_handle = core::ptr::null_mut();
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: `wddm-memory-boundary` (lib test) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.98s
+     Running unittests src/lib.rs (/tmp/nvwin-wddm-memory-p_9wnike/target/debug/build/wddm-memory-boundary/bb7f96dce0980c90/out/wddm_memory_boundary-bb7f96dce0980c90)
+
+running 10 tests
+test advertised_size_does_not_override_supplied_buffer_length ... ok
+test allocation_failures_unwind_dependencies_and_allow_retry ... ok
+test cache_policies_adjusted_cpu_views_and_idempotent_close_preserve_guards ... ok
+test capture_copies_original_callbacks_and_handles_unaligned_native_storage ... ok
+test capture_requires_a_known_version_adapter_and_every_used_callback ... ok
+test interface_header_and_real_truncations_fail_without_callback_calls ... ok
+test invalid_inputs_and_missing_callbacks_do_not_allocate ... ok
+test logical_adl_addresses_are_used_instead_of_cpu_physical_addresses ... ok
+test malformed_outputs_and_device_address_overflow_fail_before_publication ... ok
+test scattered_logical_pages_coalesce_and_short_output_is_unchanged ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+PASS: 10 WDDM memory/interface host tests; CPU-view, logical-address and supplied-length regressions detected; no Windows/GPU execution
