@@ -57,7 +57,8 @@ certification and supported-device acceptance process.
 T07 checks exact container release metadata and uniqueness of the selected
 sections. The [five-file digest check](../analysis/ada-release-pins.md)
 rejects swapped Booters under synthetic pins. The [board policy](../analysis/ada-board-policy.md)
-requires an exact PCI and OEM match. Its approval list remains empty. A trusted package manifest, matching Booter and scrubber provenance,
+requires an exact PCI and OEM match. Its approval list remains empty.
+The [ROM snapshot](../analysis/ada-rom-snapshot.md) passed synthetic FWSEC tests. A trusted package manifest, matching Booter and scrubber provenance,
 signature authentication and actual platform inputs are still required.
 
 ## Current queue

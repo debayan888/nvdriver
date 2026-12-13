@@ -57,6 +57,8 @@ def main():
             +f'nv-win-abi={{path={json.dumps(str(ROOT/"src/common/abi"),ensure_ascii=False)}}}\n')
         (temp/'src/nt_data.rs').write_text('\n'.join(data))
         (temp/'src/lifecycle.rs').write_text('#[allow(non_snake_case)]\n'+entry+'\n'+unload)
+        fixture=(ROOT/'src/nvidia/tests/fwsec_preparation.rs').read_text()
+        (temp/'src/rom_fixture.rs').write_text('\n'.join(function(fixture, 'fn '+name+'(') for name in ('w16','w32','rom','executable_fixture')))
         (temp/'src/firmware.rs').write_text(source+'\n'+(ROOT/'tools/firmware_board_tests.rs').read_text())
         dxgk = (ROOT/'kernel-wddm/src/dxgk.rs').read_text()
         interface = '''use crate::nt::{Handle,Pvoid,NtStatusRaw};
@@ -68,42 +70,50 @@ pub struct DxgkDeviceInfo;
         (temp/'src/board_interface.rs').write_text(interface)
         module = 'mod firmware; mod board_interface;\n'
         (temp/'src/lib.rs').write_text(module+harness)
-        subprocess.run(['cargo','+1.100.1','test','--offline','--manifest-path',str(temp/'Cargo.toml'),'--lib','--','--test-threads=1'],cwd=ROOT,check=True)
-        guard = 'if iosb.information != total_len {'
-        if source.count(guard)!=1:
-            raise SystemExit('Exact-read regression mutation no longer identifies the guard')
-        (temp/'src/firmware_regression.rs').write_text(source.replace(guard,'if false {',1))
-        (temp/'src/lib.rs').write_text('#[path="firmware_regression.rs"] mod firmware;\n'+harness)
-        name='tests::short_or_inconsistent_reads_are_rejected'
-        negative=subprocess.run(['cargo','+1.100.1','test','--offline','--manifest-path',str(temp/'Cargo.toml'),'--lib',name,'--','--exact','--test-threads=1'],cwd=ROOT,text=True,capture_output=True)
-        if negative.returncode==0 or name+' ... FAILED' not in negative.stdout:
-            raise SystemExit('Exact-read negative check did not detect the intended regression:\n'+negative.stdout+negative.stderr)
-        budget_guard='|| info.end_of_file as u64 > budget as u64'
-        if source.count(budget_guard)!=1:
-            raise SystemExit('Bundle budget regression mutation no longer identifies the guard')
-        (temp/'src/firmware_regression.rs').write_text(source.replace(budget_guard,'|| false',1))
-        name='tests::aggregate_bundle_budget_is_checked_before_the_next_allocation'
-        negative=subprocess.run(['cargo','+1.100.1','test','--offline','--manifest-path',str(temp/'Cargo.toml'),'--lib',name,'--','--exact','--test-threads=1'],cwd=ROOT,text=True,capture_output=True)
-        if negative.returncode==0 or name+' ... FAILED' not in negative.stdout:
-            raise SystemExit('Bundle budget negative check did not detect the intended regression:\n'+negative.stdout+negative.stderr)
-        guard = 'if actual != *pin {'
-        assert source.count(guard) == 1
-        (temp/'src/firmware_regression.rs').write_text(source.replace(guard,'if false {',1))
-        name='tests::reject_swapped_booters_and_changed_files'
-        negative=subprocess.run(['cargo','+1.100.1','test','--offline','--manifest-path',str(temp/'Cargo.toml'),'--lib',name,'--','--exact','--test-threads=1'],cwd=ROOT,text=True,capture_output=True)
-        if negative.returncode==0 or name+' ... FAILED' not in negative.stdout:
-            raise SystemExit('Pin bypass was not detected: '+negative.stdout+negative.stderr)
-    report={'passed':True,'host_firmware_tests':22,'negative_regression_checks':3,
-            'scope':'actual firmware reader and extracted DriverEntry/unload bodies; mocked NT files/pool/directory and miniport initialization; synthetic pins, host SHA-256, no kernel/GPU execution',
+        cargo=['cargo','+1.100.1','test','--offline','--manifest-path',str(temp/'Cargo.toml'),'--lib']
+        suite=subprocess.run(cargo+['--','--test-threads=1'],cwd=ROOT,text=True,stdout=subprocess.PIPE)
+        print(suite.stdout)
+        suite.check_returncode()
+        count=re.search(r'test result: ok\. (\d+) passed; 0 failed; 0 ignored;',suite.stdout)
+        if not count or int(count[1]) < 26:
+            raise SystemExit('Missing firmware boundary tests')
+        cases=[
+            ('if iosb.information != total_len {','tests::short_or_inconsistent_reads_are_rejected'),
+            ('|| info.end_of_file as u64 > budget as u64','tests::aggregate_bundle_budget_is_checked_before_the_next_allocation'),
+            ('if actual != *pin {','tests::reject_swapped_booters_and_changed_files'),
+            ('if count != pin.length {','firmware::board_tests::rom_read_and_hash_failures_unwind_and_retry'),
+            ('if hash(bytes).map_err(PinError::RomHash)? != pin.sha256 {','firmware::board_tests::pinned_malformed_rom_or_wrong_engine_still_fails'),
+        ]
+        combined=(temp/'src/firmware.rs').read_text()
+        for guard,name in cases:
+            if source.count(guard)!=1:
+                raise SystemExit('Ambiguous firmware guard: '+guard)
+            replacement='if false {' if guard.startswith('if ') else '|| false'
+            (temp/'src/firmware.rs').write_text(combined.replace(guard,replacement,1))
+            negative=subprocess.run(cargo+[name,'--','--exact','--test-threads=1'],cwd=ROOT,text=True,capture_output=True)
+            if negative.returncode==0 or name+' ... FAILED' not in negative.stdout:
+                raise SystemExit('Undetected firmware regression: '+guard+'\n'+negative.stdout+negative.stderr)
+        # A borrowed FWSEC plan must never escape the owner of the ROM snapshot.
+        (temp/'src/firmware.rs').write_text(combined+"""
+fn escape_snapshot<'a>(snapshot: LaptopFirmware<'a>) -> FwsecV3Plan<'a> {
+    snapshot.fwsec_plan(0, FwsecCommand::RestoreBootState).unwrap()
+}
+""")
+        rejected=subprocess.run(cargo+['--no-run'],cwd=ROOT,text=True,capture_output=True)
+        if rejected.returncode==0 or 'error[E0515]' not in rejected.stderr or 'snapshot' not in rejected.stderr:
+            raise SystemExit('ROM owner lifetime rejection missing: '+rejected.stderr)
+    report={'passed':True,'host_firmware_tests':int(count[1]),'negative_regression_checks':len(cases),
+            'compiler_rejections':['FWSEC plan outlives ROM snapshot (E0515)'],
+            'scope':'actual firmware reader and extracted DriverEntry/unload bodies; mocked NT files/pool/directory and miniport initialization; mock PCI and expansion ROM, synthetic pins, host SHA-256, no kernel/GPU execution',
             'source_sha256':{name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in
                ('kernel-wddm/src/firmware.rs','kernel-wddm/src/nt.rs','kernel-wddm/src/lib.rs','kernel-wddm/src/dxgk.rs',
-                'tools/firmware_boundary_tests.rs','tools/firmware_board_tests.rs','src/nvidia/src/hardware.rs','src/common/abi/src/wddm.rs','tools/check_firmware_boundary.py',
+                'tools/firmware_boundary_tests.rs','tools/firmware_board_tests.rs','src/nvidia/tests/fwsec_preparation.rs','src/nvidia/src/hardware.rs','src/common/abi/src/wddm.rs','tools/check_firmware_boundary.py',
                 'src/nvidia/src/gpu/gsp_boot.rs','src/nvidia/src/gpu/ada_artifacts.rs','src/nvidia/src/gpu/boot_artifacts.rs',
                 'src/nvidia/src/gpu/fwsec.rs','src/nvidia/src/gpu/gsp_image.rs','src/nvidia/src/gpu/gsp_payload.rs','src/nvidia/src/gpu/ada_wpr.rs',
                 'src/nvidia/tests/support/ada_artifacts.rs','src/nvidia/tests/support/boot_artifacts.rs','src/nvidia/tests/support/gsp_elf.rs')}}
     args.report.parent.mkdir(parents=True,exist_ok=True)
     args.report.write_text(json.dumps(report,indent=2)+'\n')
-    print('PASS: 22 firmware/lifecycle/bundle tests; pin, exact-read and aggregate-budget regressions detected; host mocks only')
+    print(f'PASS: {count[1]} firmware tests, {len(cases)} mutations, one lifetime rejection, host mocks only')
     return 0
 
 

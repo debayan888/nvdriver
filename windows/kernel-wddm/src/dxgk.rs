@@ -88,11 +88,11 @@ pub struct DxgkInterface {
 impl DxgkInterface {
     /// # Safety
     /// Use the live, validated interface of a powered adapter at PASSIVE_LEVEL.
-    /// Serialize against stop and removal. This performs a configuration read.
+    /// Serialize against stop and removal. This reads configuration and, for approved records, the ROM.
     pub unsafe fn match_laptop_firmware<'a>(
         &self,
         files: &'a crate::firmware::AdaFirmwareBuffers,
-    ) -> Result<crate::firmware::PinnedFirmware<'a>, crate::firmware::PinError> {
+    ) -> Result<crate::firmware::LaptopFirmware<'a>, crate::firmware::PinError> {
         if (self.size as usize) < size_of::<Self>()
             || !is_supported_dxgk_interface_version(self.version)
         {

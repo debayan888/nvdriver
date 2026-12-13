@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.21 development checkpoint — 2026-12-13
+
+The board helper checks an exact expansion ROM length and SHA-256, then
+retains the snapshot for FWSEC V3 planning. The 26 firmware tests passed,
+including malformed input, read failure and cleanup. Five deliberate
+regressions and a lifetime violation were detected. No board is approved.
+
 ## 0.20 development checkpoint — 2026-12-13
 
 The firmware owner now selects a unique release from exact RTX 4050 Laptop

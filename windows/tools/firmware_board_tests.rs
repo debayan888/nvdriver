@@ -138,7 +138,14 @@ mod board_tests {
         let owner = setup();
         let mut cfg = Config::new();
         let board = cfg.read().unwrap();
-        let record = (board, pins());
+        let record = (
+            board,
+            pins(),
+            RomPin {
+                length: 8192,
+                sha256: [1; 32],
+            },
+        );
         assert_eq!(
             unsafe { owner.match_adapter(cfg.handle(), Some(callback)) }.err(),
             Some(PinError::UnapprovedBoard)
@@ -174,7 +181,14 @@ mod board_tests {
         use ArtifactRole::*;
         let owner = setup();
         let board = Config::new().read().unwrap();
-        let records = [(board, pins())];
+        let records = [(
+            board,
+            pins(),
+            RomPin {
+                length: 8192,
+                sha256: [1; 32],
+            },
+        )];
         for (i, role) in [Gsp, BooterLoad, BooterUnload, RiscvBootloader, Scrubber]
             .into_iter()
             .enumerate()
@@ -195,6 +209,7 @@ mod board_tests {
                 assert!(owner
                     .select(board, &records, |bytes| unsafe { file_sha256(bytes) })
                     .unwrap()
+                    .0
                     .plan(bundle_fixture::fuses(), false)
                     .is_ok());
             }
@@ -230,6 +245,226 @@ mod board_tests {
             Some(PinError::UnapprovedBoard)
         );
         assert_eq!(cfg.calls, 1);
+        drop(owner);
+        nt::clean();
+    }
+    include!("rom_fixture.rs");
+    struct Adapter {
+        cfg: Config,
+        image: Vec<u8>,
+        reads: usize,
+        count: u32,
+        status: i32,
+    }
+    impl Adapter {
+        fn new() -> Self {
+            let image = executable_fixture();
+            Self {
+                cfg: Config::new(),
+                count: image.len() as u32,
+                image,
+                reads: 0,
+                status: 0,
+            }
+        }
+        fn record(&mut self) -> BoardRecord<'static> {
+            (
+                self.cfg.read().unwrap(),
+                pins(),
+                RomPin {
+                    length: self.image.len() as u32,
+                    sha256: unsafe { file_sha256(&self.image) }.unwrap(),
+                },
+            )
+        }
+        fn load<'a>(
+            &mut self,
+            owner: &'a AdaFirmwareBuffers,
+            record: BoardRecord<'static>,
+        ) -> Result<LaptopFirmware<'a>, PinError> {
+            unsafe {
+                owner.match_records(
+                    core::ptr::from_mut(self).cast(),
+                    Some(read_adapter),
+                    &[record],
+                    |input| file_sha256(input),
+                )
+            }
+        }
+    }
+    unsafe extern "system" fn read_adapter(
+        handle: Handle,
+        space: u32,
+        output: Pvoid,
+        offset: u32,
+        length: u32,
+        count: *mut u32,
+    ) -> i32 {
+        let adapter = unsafe { &mut *handle.cast::<Adapter>() };
+        if space == 0 {
+            return unsafe { callback(adapter.cfg.handle(), space, output, offset, length, count) };
+        }
+        if space != 0x52696350
+            || offset != 0
+            || length as usize != adapter.image.len()
+            || output.is_null()
+            || count.is_null()
+            || adapter.cfg.calls == 0
+        {
+            return -1;
+        }
+        adapter.reads += 1;
+        unsafe {
+            core::ptr::copy_nonoverlapping(
+                adapter.image.as_ptr(),
+                output.cast(),
+                adapter.count.min(length) as usize,
+            );
+            *count = adapter.count;
+        }
+        adapter.status
+    }
+
+    #[test]
+    fn checked_rom_retained_through_fwsec_plan() {
+        let owner = setup();
+        let mut adapter = Adapter::new();
+        let record = adapter.record();
+        let matched = adapter.load(&owner, record).unwrap();
+        adapter.image.fill(0);
+        assert_eq!(matched.fwsec_register(), 0x8241e0);
+        assert!(matched.files().plan(bundle_fixture::fuses(), false).is_ok());
+        let plan = matched
+            .fwsec_plan(
+                3,
+                FwsecCommand::Frts {
+                    framebuffer_offset: 0x5_ffe0_0000,
+                },
+            )
+            .unwrap();
+        let mut output = [0u8; 0x500];
+        assert_eq!(plan.write_image(&mut output).unwrap().signature_index, 2);
+        assert_eq!(&output[0x300..0x480], &[0x62; 384]);
+        assert_eq!(adapter.reads, 1);
+        nt::with(|s| assert_eq!((s.allocations, s.frees), (6, 0)));
+        drop(matched);
+        nt::with(|s| assert_eq!(s.frees, 1));
+        drop(owner);
+        nt::clean();
+    }
+
+    #[test]
+    fn policy_and_file_failure_prevent_rom_io() {
+        let owner = setup();
+        let mut adapter = Adapter::new();
+        let record = adapter.record();
+        for len in [0, 511, 513, 1048577, 1049088, u32::MAX] {
+            let mut invalid = record;
+            invalid.2.length = len;
+            assert_eq!(
+                adapter.load(&owner, invalid).err(),
+                Some(PinError::InvalidPolicy)
+            );
+        }
+        let mut invalid = record;
+        invalid.2.sha256 = [0; 32];
+        assert_eq!(
+            adapter.load(&owner, invalid).err(),
+            Some(PinError::InvalidPolicy)
+        );
+        invalid = record;
+        invalid.1.scrubber[0] ^= 1;
+        assert_eq!(
+            adapter.load(&owner, invalid).err(),
+            Some(PinError::Mismatch(ArtifactRole::Scrubber))
+        );
+        assert_eq!(adapter.reads, 0);
+        nt::with(|s| {
+            assert_eq!(s.allocations, 5);
+            s.config.allocation_fail = true;
+        });
+        assert_eq!(
+            adapter.load(&owner, record).err(),
+            Some(PinError::RomAllocation)
+        );
+        assert_eq!(adapter.reads, 0);
+        drop(owner);
+        nt::clean();
+    }
+
+    #[test]
+    fn rom_read_and_hash_failures_unwind_and_retry() {
+        let owner = setup();
+        let mut adapter = Adapter::new();
+        let record = adapter.record();
+        let n = record.2.length;
+        for count in [0, 1, n - 1, n + 1, u32::MAX] {
+            adapter.count = count;
+            assert_eq!(
+                adapter.load(&owner, record).err(),
+                Some(PinError::RomLength(count))
+            );
+        }
+        adapter.count = n;
+        for status in [-1, 1] {
+            adapter.status = status;
+            assert_eq!(
+                adapter.load(&owner, record).err(),
+                Some(PinError::RomRead(NtStatus(status)))
+            );
+        }
+        adapter.status = 0;
+        let mut calls = 0;
+        let result = unsafe {
+            owner.match_records(
+                core::ptr::from_mut(&mut adapter).cast(),
+                Some(read_adapter),
+                &[record],
+                |bytes| {
+                    calls += 1;
+                    if calls == 6 {
+                        Err(NtStatus::UNSUCCESSFUL)
+                    } else {
+                        file_sha256(bytes)
+                    }
+                },
+            )
+        };
+        assert_eq!(
+            result.err(),
+            Some(PinError::RomHash(NtStatus::UNSUCCESSFUL))
+        );
+        *adapter.image.last_mut().unwrap() ^= 1;
+        assert_eq!(
+            adapter.load(&owner, record).err(),
+            Some(PinError::RomMismatch)
+        );
+        *adapter.image.last_mut().unwrap() ^= 1;
+        assert!(adapter.load(&owner, record).is_ok());
+        assert_eq!(adapter.reads, 10);
+        nt::with(|s| assert_eq!((s.allocations, s.frees), (15, 10)));
+        drop(owner);
+        nt::clean();
+    }
+
+    #[test]
+    fn pinned_malformed_rom_or_wrong_engine_still_fails() {
+        let owner = setup();
+        for (index, value) in [(0, 0), (0x401, 2), (0x424, 1), (0x426, 0)] {
+            let mut adapter = Adapter::new();
+            let original = adapter.record();
+            adapter.image[index] = value;
+            assert_eq!(
+                adapter.load(&owner, original).err(),
+                Some(PinError::RomMismatch)
+            );
+            let malformed = adapter.record();
+            assert!(matches!(
+                adapter.load(&owner, malformed),
+                Err(PinError::Fwsec(_))
+            ));
+        }
+        nt::with(|s| assert_eq!((s.allocations, s.frees), (13, 8)));
         drop(owner);
         nt::clean();
     }

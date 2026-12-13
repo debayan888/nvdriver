@@ -14,7 +14,8 @@ and output count. WDK 26100 dispmprt.h specifies PASSIVE_LEVEL. The typed
 callback sits at offset 0x40 of the x64 DXGKRNL_INTERFACE. The helper uses
 the handle from the same captured prefix, checks its size and supported
 version, and requests only DXGK_WHICHSPACE_CONFIG at offset zero.
-It requires STATUS_SUCCESS and exactly 64 bytes. No ROM or MMIO is accessed.
+It requires STATUS_SUCCESS and exactly 64 bytes. The v0.20 reader accesses only configuration space.
+[v0.21](ada-rom-snapshot.md) adds a separate conditional expansion ROM read.
 The future caller must serialize against power transitions and removal.
 
 wdm.h defines PCI_COMMON_HEADER. Check type zero after masking bit 7.

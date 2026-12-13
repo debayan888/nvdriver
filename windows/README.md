@@ -27,6 +27,8 @@ NVIDIA bases. Historical upstream wave reports are not current release evidence.
 
 ## Firmware compatibility
 
+The [v0.21 ROM reader](analysis/ada-rom-snapshot.md) checks the board-specific
+ROM length and digest before FWSEC V3 planning.
 The [v0.20 board selector](analysis/ada-board-policy.md) requires one exact
 PCI and OEM match. No hardware record is approved yet.
 The [v0.19 firmware owner](analysis/ada-release-pins.md) checks all five files
@@ -80,12 +82,12 @@ It writes source-hashed results and refuses implicit native mode on Linux.
 and external-reference checks. Compile-only retained-method probes cover code the
 unfinished resident link would omit; none is executed as a driver.
 
-Current Linux-hosted evidence: **138 workspace tests**, **54 native-boundary host
+Current Linux-hosted evidence: **138 workspace tests**, **58 native-boundary host
 tests**, selected WDK ABI checks, **100,030 timing conversions**, source-reference
 traces, six offline gates and retained-method PE checks pass. These are offline
 results. Native Windows/kernel/GPU execution, display/color, voltage/power/thermal
-behavior and performance comparisons remain unrun. The [Windows-host CI job](https://github.com/debayan888/nvdriver/actions/runs/49116003538) passed the six-step build/offline gate and
-seven host-mock suites at commit `5352ed5b`. It publishes logs/audit JSON only,
+behavior and performance comparisons remain unrun. The [Windows-host CI job](https://github.com/debayan888/nvdriver/actions/runs/49116677465) passed the six-step build/offline gate and
+seven host-mock suites at commit `94f72db4`. It publishes logs/audit JSON only,
 never an installable driver binary. This is not a Windows kernel/GPU boot test.
 
 ## First candidate and recovery

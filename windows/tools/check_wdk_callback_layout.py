@@ -295,6 +295,7 @@ def main():
         'DxgkDeviceInfo': ('DXGK_DEVICE_INFO', source.split('typedef struct _DXGK_DEVICE_INFO {',1)[1].split('} DXGK_DEVICE_INFO,',1)[0]),
     }
     checks = [
+        ('DXGK_WHICHSPACE_ROM','DXGK_WHICHSPACE_ROM',0x52696350),
         ('DXGK_WHICHSPACE_CONFIG','DXGK_WHICHSPACE_CONFIG',0),
         ('PCI_COMMON_HEADER.size','sizeof(PCI_COMMON_HEADER)',64),
         ('PCI_MULTIFUNCTION','PCI_MULTIFUNCTION',128),

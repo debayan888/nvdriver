@@ -16,6 +16,8 @@ use nv_win_core::gpu::ada_artifacts::{
     ArtifactParseError, ArtifactRole,
 };
 use nv_win_core::gpu::chip_arch::ArchFamily;
+use nv_win_core::gpu::fwsec::{find_fwsec_for_arch, parse_fwsec, FwsecCommand, FwsecV3Plan};
+use nv_win_core::gpu::ga10x_gsp::LayoutError;
 use nv_win_core::gpu::gsp_boot::driver_store_gsp_filename;
 
 const MAX_FIRMWARE_BYTES: usize = 128 * 1024 * 1024;
@@ -321,6 +323,12 @@ pub struct AdaReleasePins<'a> {
 #[derive(Debug, PartialEq, Eq)]
 pub enum PinError {
     MissingCallback,
+    RomAllocation,
+    RomRead(NtStatus),
+    RomLength(u32),
+    RomHash(NtStatus),
+    RomMismatch,
+    Fwsec(LayoutError),
     ConfigRead(NtStatus),
     ConfigLength(u32),
     UnsupportedBoard,
@@ -389,7 +397,7 @@ pub struct PinnedFirmware<'a> {
     release: &'a str,
 }
 
-/// WDK dispmprt.h DXGKCB_READ_DEVICE_SPACE. Only configuration space is used.
+/// WDK dispmprt.h DXGKCB_READ_DEVICE_SPACE. Read-only configuration and expansion ROM access.
 pub type ReadDeviceSpace = unsafe extern "system" fn(Handle, u32, Pvoid, u32, u32, *mut u32) -> i32;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -450,8 +458,44 @@ impl LaptopBoard {
     }
 }
 
-// No approved device/package pairs yet. Never fill this from the input files.
-const APPROVED: &[(LaptopBoard, AdaReleasePins<'static>)] = &[];
+// The public Ada base BIOS maximum is an upper bound, never a read length.
+const ADA_BASE_BIOS_MAX: u32 = 1 << 20;
+const DXGK_WHICHSPACE_ROM: u32 = 0x5269_6350;
+
+#[derive(Clone, Copy)]
+struct RomPin {
+    length: u32,
+    sha256: [u8; 32],
+}
+
+type BoardRecord<'a> = (LaptopBoard, AdaReleasePins<'a>, RomPin);
+const APPROVED: &[BoardRecord<'static>] = &[];
+
+/// Keep the single checked ROM snapshot alive for every borrowed FWSEC plan.
+pub struct LaptopFirmware<'a> {
+    files: PinnedFirmware<'a>,
+    rom: FirmwareBuffer,
+    fwsec_register: u32,
+}
+
+impl<'a> LaptopFirmware<'a> {
+    pub fn files(&self) -> &PinnedFirmware<'a> {
+        &self.files
+    }
+
+    /// Descriptor-derived address only. No fuse is read here.
+    pub fn fwsec_register(&self) -> u32 {
+        self.fwsec_register
+    }
+
+    pub fn fwsec_plan(
+        &self,
+        fuse: u32,
+        command: FwsecCommand,
+    ) -> Result<FwsecV3Plan<'_>, LayoutError> {
+        FwsecV3Plan::from_vbios(self.rom.as_slice(), fuse, command)
+    }
+}
 
 impl AdaFirmwareBuffers {
     /// # Safety
@@ -461,23 +505,71 @@ impl AdaFirmwareBuffers {
         &self,
         handle: Handle,
         read: Option<ReadDeviceSpace>,
-    ) -> Result<PinnedFirmware<'_>, PinError> {
+    ) -> Result<LaptopFirmware<'_>, PinError> {
+        unsafe { self.match_records(handle, read, APPROVED, |input| file_sha256(input)) }
+    }
+
+    unsafe fn match_records<'a>(
+        &'a self,
+        handle: Handle,
+        read: Option<ReadDeviceSpace>,
+        records: &[BoardRecord<'a>],
+        mut hash: impl FnMut(&[u8]) -> Result<[u8; 32], NtStatus>,
+    ) -> Result<LaptopFirmware<'a>, PinError> {
+        let callback = read.ok_or(PinError::MissingCallback)?;
         let board = unsafe { LaptopBoard::read(handle, read)? };
-        self.select(board, APPROVED, |input| unsafe { file_sha256(input) })
+        let (files, pin) = self.select(board, records, &mut hash)?;
+        let len = pin.length as usize;
+        let ptr = unsafe { ExAllocatePool2(POOL_FLAG_NON_PAGED, len, NVWIN_POOL_TAG) };
+        if ptr.is_null() {
+            return Err(PinError::RomAllocation);
+        }
+        let rom = FirmwareBuffer {
+            ptr: ptr.cast(),
+            len,
+        };
+        let mut count = 0;
+        let status =
+            unsafe { callback(handle, DXGK_WHICHSPACE_ROM, ptr, 0, pin.length, &mut count) };
+        if status != 0 {
+            return Err(PinError::RomRead(NtStatus(status)));
+        }
+        if count != pin.length {
+            return Err(PinError::RomLength(count));
+        }
+        let bytes = rom.as_slice();
+        if hash(bytes).map_err(PinError::RomHash)? != pin.sha256 {
+            return Err(PinError::RomMismatch);
+        }
+        let location = find_fwsec_for_arch(bytes, false).map_err(PinError::Fwsec)?;
+        let fwsec = parse_fwsec(bytes, &location).map_err(PinError::Fwsec)?;
+        if fwsec.ucode.engine_id != 0x400 {
+            return Err(PinError::Fwsec(LayoutError::Unsupported));
+        }
+        let fwsec_register = fwsec.ucode.fuse_register().map_err(PinError::Fwsec)?;
+        Ok(LaptopFirmware {
+            files,
+            rom,
+            fwsec_register,
+        })
     }
 
     fn select<'a>(
         &'a self,
         board: LaptopBoard,
-        records: &[(LaptopBoard, AdaReleasePins<'a>)],
+        records: &[BoardRecord<'a>],
         hash: impl FnMut(&[u8]) -> Result<[u8; 32], NtStatus>,
-    ) -> Result<PinnedFirmware<'a>, PinError> {
-        let mut matching = records.iter().filter(|(target, _)| *target == board);
-        let (_, pins) = matching.next().ok_or(PinError::UnapprovedBoard)?;
-        if matching.next().is_some() {
+    ) -> Result<(PinnedFirmware<'a>, RomPin), PinError> {
+        let mut matching = records.iter().filter(|(target, ..)| *target == board);
+        let (_, pins, rom) = matching.next().ok_or(PinError::UnapprovedBoard)?;
+        if matching.next().is_some()
+            || !(512..=ADA_BASE_BIOS_MAX).contains(&rom.length)
+            || !rom.length.is_multiple_of(512)
+            || rom.sha256 == [0; 32]
+        {
             return Err(PinError::InvalidPolicy);
         }
-        self.check_pins(pins, hash)
+        Ok((self.check_pins(pins, hash)?, *rom))
     }
 
     #[cfg(test)]

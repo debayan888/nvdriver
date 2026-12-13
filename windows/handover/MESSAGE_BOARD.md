@@ -105,3 +105,14 @@ tests cover both device IDs and failure at every hash position. All 22
 firmware tests and six offline gates passed. No device was accessed.
 Read [the board policy](../analysis/ada-board-policy.md). Next verify OEM
 VBIOS acquisition and identity, package provenance and adapter lifetime.
+
+## 2026-12-13 — T07 expansion ROM snapshot
+
+Windows-host CI passed at 94f72db4 in runs 49116677465 and 49116672777.
+The board helper checks an exact expansion ROM length and SHA-256, then
+retains the snapshot for FWSEC V3 planning. The 26 firmware tests passed,
+including malformed input, read failure and cleanup. Five deliberate
+regressions and a lifetime violation were detected. No board is approved.
+See [the ROM audit](../analysis/ada-rom-snapshot.md). Real Windows ROM
+availability and identity remain unverified. Next audit FWSEC preparation,
+backing lifetime and the platform inputs needed by T08. No GPU execution.
