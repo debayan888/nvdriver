@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.17 development checkpoint — 2026-12-13
+
+Astra resumed work from the three verified handover files. SEC2 role checks
+now cover scrubber completion, Booter mailbox results and WPR2 state on unload.
+The direct adapter also rejects mismatched engines and ambiguous masks.
+The Linux cross-build passed all six gates and 133 workspace tests.
+Of 2,634 public wrapper comparisons, 2,514 matched exactly and 120 confirmed
+the stricter unload reset error policy. See [the role audit](analysis/ada-hs-roles.md).
+Native Ada startup, actual GPU tests, packaging and recovery remain outstanding.
+
+
 ## 0.16 development checkpoint — 2026-12-11
 
 Adds offline HS launch implementation; it is not a bootable driver release.

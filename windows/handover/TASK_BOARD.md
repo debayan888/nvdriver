@@ -1,7 +1,7 @@
 # Shared task board — NVIDIA Windows Ada
 
 Snapshot: 2026-12-13, Asia/Calcutta. Outgoing owner: Codex; next owner: Astra/user.
-Implementation is paused for handover. Update status, owner and evidence when
+Astra resumed implementation on 2026-12-13. Update status, owner and evidence when
 claiming work. **No bootable driver or device-test installer is ready.**
 
 Statuses: DONE = scope-specific evidence exists; WIP = local/incomplete;
@@ -23,11 +23,11 @@ external process. DONE never implies hardware success unless explicitly stated.
 
 | ID | Priority / status | Task | Dependencies | Acceptance evidence |
 |---|---|---|---|---|
-| T01 | P0 TODO | Verify checkout/base/WIP hashes and read AGENTS + handover; claim the next task in message board | D06 | Exact HEAD/status, patch already-present decision, source hashes and evidence categories recorded |
-| T02 | P0 WIP | Review `ada_hs_role.rs` and 12 tests; independently verify scrubber/Load/Unload semantics | T01 | Full public-helper/callee audit; no guessed fields/statuses; review public adapter SEC2 invariant and stale caller-state risks |
-| T03 | P0 TODO | Build compiled public-C role oracle outside repo | T02 | Skip/missing-image/reset/error/mailbox/GC6/address/WPR branches; compiled constants; negative probes; explicit strict-reset/poison/provider differences |
-| T04 | P0 TODO | Retain new role/adapter methods in Windows compile-only PE and run full gate | T03 | Required exports survive; imports/instructions/frame limits pass; workspace/kernel fmt+Clippy+tests; source-hashed reports. Published gate does not cover local WIP |
-| T05 | P0 TODO | Promote role checkpoint only after validation, docs and Windows-host CI | T04 | Coherent changelog/README/evidence/source bundle; CI on exact code head; no false readiness claims |
+| T01 | P0 DONE | Verify checkout/base/WIP hashes and read AGENTS + handover; claim the next task in message board | D06 | Exact HEAD/status, patch already-present decision, source hashes and evidence categories recorded |
+| T02 | P0 DONE | Review `ada_hs_role.rs` and 12 tests; independently verify scrubber/Load/Unload semantics | T01 | Full public-helper/callee audit; no guessed fields/statuses; review public adapter SEC2 invariant and stale caller-state risks |
+| T03 | P0 DONE | Build compiled public-C role oracle outside repo | T02 | Skip/missing-image/reset/error/mailbox/GC6/address/WPR branches; compiled constants; negative probes; explicit strict-reset/poison/provider differences |
+| T04 | P0 DONE | Retain new role/adapter methods in Windows compile-only PE and run full gate | T03 | Required exports survive; imports/instructions/frame limits pass; workspace/kernel fmt+Clippy+tests; source-hashed reports. Published gate does not cover local WIP |
+| T05 | P0 WIP | Promote role checkpoint only after validation, docs and Windows-host CI | T04 | Coherent changelog/README/evidence/source bundle; CI on exact code head; no false readiness claims |
 | T06 | P0 TODO | Design and verify coherent DMA publication, exclusive ownership and quiescent error teardown | T02 | Platform/WDK contracts, every partial-DMA/CPU failure, remove/reset cancellation and backing lifetime proved/tested; no freeing active backing |
 | T07 | P0 TODO | Implement authenticated artifact/release selection and OEM VBIOS/fuse/platform acquisition | T01 | Real inputs and signed artifact compatibility, bounds/provenance, no embedded firmware/guessed filenames/fuses |
 | T08 | P0 TODO | Implement verified FWSEC/FRTS and ordered scrubber/Booter orchestration | T05 T06 T07 | Exact surrounding call graph and role-specific outcomes; native permissions remain constrained until justified |
@@ -52,14 +52,12 @@ boot/load/display/CUDA/performance separately and state exactly what is validate
 A production distribution additionally needs the applicable Microsoft signing/
 certification and supported-device acceptance process.
 
-## Immediate next session
+## Current queue
 
-1. T01: inspect the three preserved local source changes; do not reapply the patch
-   in the same workspace and do not reset/clean them.
-2. T02/T03: review the role implementation and independent oracle, especially the
-   intentional unload reset-failure difference. Twelve mocks passing is not enough.
-3. T04: only after review, update compile-only retention and full offline evidence.
-4. Append exact result/next step to [MESSAGE_BOARD.md](MESSAGE_BOARD.md).
+Astra completed T01–T04. [The role audit](../analysis/ada-hs-roles.md)
+records results and intentional differences. T05 awaits Windows-host CI.
+Next are T06 lifecycle and T07 platform acquisition. The original transfer
+patch is already incorporated. Do not reapply it.
 
 ## Board update convention
 

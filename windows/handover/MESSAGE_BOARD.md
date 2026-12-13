@@ -45,3 +45,16 @@ Next action / handoff:
 
 The original conversation is summarized in `CONVERSATION_CONTEXT.md`; this message
 board is not an automatically synchronized transcript of any chat or agent.
+
+## 2026-12-13 — Astra resumes implementation
+
+The user resumed the original driver goal. T01 verified HEAD f5822a807ac335129bd15fe97b2f6ed33f7e5889 and all three local files against WIP_SNAPSHOT.json. The patch was already present. Astra takes T02–T05 for independent role verification and Windows code generation.
+
+## 2026-12-13 — Astra completes T02–T04
+
+The role wrappers and direct adapter check the SEC2 profile. All 133 workspace
+tests and six cross-build gates passed. The public wrapper comparison covered
+2,634 traces with 120 deliberate stops after unload reset errors. Ten constants
+matched and both injected regressions were detected. The retained probe covered
+22 exports. See reports/ada-v0.17. T05 awaits Windows-host CI. Device execution
+remains unrun. The next implementation tasks are T06 and T07.

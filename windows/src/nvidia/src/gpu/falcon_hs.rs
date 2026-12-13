@@ -125,6 +125,9 @@ impl HsLaunchPlan {
     pub const fn dma(&self) -> &HsDmaPlan {
         &self.dma
     }
+    pub(crate) const fn is_sec2_profile(&self) -> bool {
+        matches!(self.engine, AdaFalcon::Sec2) && self.engine_mask == 1
+    }
     pub const fn engine(&self) -> AdaFalcon {
         self.engine
     }

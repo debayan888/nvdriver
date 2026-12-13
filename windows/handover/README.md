@@ -1,3 +1,7 @@
+> Astra resumed development after this snapshot. For current status, read
+> [the task board](TASK_BOARD.md) and [the changelog](../CHANGELOG.md).
+> The original patch is historical and must not be reapplied to v0.17.
+
 # NVIDIA Windows driver handover — GPT 6.3 Astra
 
 Prepared 2026-12-13 (Asia/Calcutta). Implementation is paused at the user's request.

@@ -2,6 +2,7 @@
 //! Mirrors `nvdriver/src/nvidia/src/gpu.rs` for Windows WDDM miniport states.
 
 pub mod ada_artifacts;
+pub mod ada_hs_role;
 pub mod ada_tensor_unlock;
 pub mod ada_wpr;
 pub mod boot_artifacts;

@@ -1,9 +1,8 @@
 # Windows Ada driver companion
 
-Implementation paused for the requested GPT 6.3 Astra transfer. Read the
-[handover index](handover/README.md), [task board](handover/TASK_BOARD.md) and
-[shared message board](handover/MESSAGE_BOARD.md). Local role-check WIP is
-preserved separately from the published v0.16 implementation.
+Development resumed after the [Astra handover](handover/README.md).
+See the [task board](handover/TASK_BOARD.md), [message board](handover/MESSAGE_BOARD.md)
+and [v0.17 role audit](analysis/ada-hs-roles.md).
 
 Development source for a clean-room Rust Windows 11 x64 NVIDIA driver, focused
 first on the **RTX 4050 Laptop**, then other Ada RTX 40-series GPUs.
@@ -72,7 +71,7 @@ It writes source-hashed results and refuses implicit native mode on Linux.
 and external-reference checks. Compile-only retained-method probes cover code the
 unfinished resident link would omit; none is executed as a driver.
 
-Current Linux-hosted evidence: **120 workspace tests**, **44 native-boundary host
+Current Linux-hosted evidence: **133 workspace tests**, **44 native-boundary host
 tests**, selected WDK ABI checks, **100,030 timing conversions**, source-reference
 traces, six offline gates and retained-method PE checks pass. These are offline
 results. Native Windows/kernel/GPU execution, display/color, voltage/power/thermal
