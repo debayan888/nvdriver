@@ -25,6 +25,12 @@ NVIDIA bases. Historical upstream wave reports are not current release evidence.
 | Other Ada RTX 40-series GPUs | Shared architecture work; individual boards unvalidated | No stabilized device release |
 | Display, CUDA, thermal/power, bandwidth/performance | Acceptance criteria documented | No passing device results or stock comparison |
 
+## Firmware compatibility
+
+The [v0.18 release check](analysis/gsp-release.md) requires a separate expected
+GSP version and rejects ambiguous selected ELF sections. Package authentication,
+OEM compatibility and native boot integration are still open.
+
 ## Implemented foundation
 
 - Safe no_std GPU/ABI crates plus a thin Rust native WDDM boundary; selected
@@ -71,12 +77,12 @@ It writes source-hashed results and refuses implicit native mode on Linux.
 and external-reference checks. Compile-only retained-method probes cover code the
 unfinished resident link would omit; none is executed as a driver.
 
-Current Linux-hosted evidence: **133 workspace tests**, **45 native-boundary host
+Current Linux-hosted evidence: **137 workspace tests**, **46 native-boundary host
 tests**, selected WDK ABI checks, **100,030 timing conversions**, source-reference
 traces, six offline gates and retained-method PE checks pass. These are offline
 results. Native Windows/kernel/GPU execution, display/color, voltage/power/thermal
-behavior and performance comparisons remain unrun. The [Windows-host CI job](https://github.com/debayan888/nvdriver/actions/runs/49114394769) passed the six-step build/offline gate and
-seven host-mock suites at commit `5ed1e1f5`. It publishes logs/audit JSON only,
+behavior and performance comparisons remain unrun. The [Windows-host CI job](https://github.com/debayan888/nvdriver/actions/runs/49114631740) passed the six-step build/offline gate and
+seven host-mock suites at commit `5144cb68`. It publishes logs/audit JSON only,
 never an installable driver binary. This is not a Windows kernel/GPU boot test.
 
 ## First candidate and recovery

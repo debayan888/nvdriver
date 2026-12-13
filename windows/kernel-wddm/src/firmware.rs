@@ -323,8 +323,9 @@ impl AdaFirmwareBuffers {
         &self,
         fuses: AdaSignatureFuses,
         cc_mode: bool,
+        expected_release: &str,
     ) -> Result<AdaArtifactPlan<'_>, ArtifactParseError> {
-        AdaArtifactPlan::parse(self.bytes(), fuses, cc_mode)
+        AdaArtifactPlan::parse(self.bytes(), fuses, cc_mode, expected_release)
     }
 }
 

@@ -29,7 +29,7 @@ external process. DONE never implies hardware success unless explicitly stated.
 | T04 | P0 DONE | Retain new role/adapter methods in Windows compile-only PE and run full gate | T03 | Required exports survive; imports/instructions/frame limits pass; workspace/kernel fmt+Clippy+tests; source-hashed reports. Published gate does not cover local WIP |
 | T05 | P0 DONE | Promote role checkpoint only after validation, docs and Windows-host CI | T04 | Coherent changelog/README/evidence/source bundle; CI on exact code head; no false readiness claims |
 | T06 | P0 WIP | Design and verify coherent DMA publication, exclusive ownership and quiescent error teardown | T02 | Platform/WDK contracts, every partial-DMA/CPU failure, remove/reset cancellation and backing lifetime proved/tested; no freeing active backing |
-| T07 | P0 TODO | Implement authenticated artifact/release selection and OEM VBIOS/fuse/platform acquisition | T01 | Real inputs and signed artifact compatibility, bounds/provenance, no embedded firmware/guessed filenames/fuses |
+| T07 | P0 WIP | Implement authenticated artifact/release selection and OEM VBIOS/fuse/platform acquisition | T01 | Real inputs and signed artifact compatibility, bounds/provenance, no embedded firmware/guessed filenames/fuses |
 | T08 | P0 TODO | Implement verified FWSEC/FRTS and ordered scrubber/Booter orchestration | T05 T06 T07 | Exact surrounding call graph and role-specific outcomes; native permissions remain constrained until justified |
 | T09 | P0 TODO | Complete GSP RISC-V bootstrap, status queues/RPC and actual ready/error protocol | T08 | No synthetic ready flags; firmware version/protocol checks, bounded waits and failure cleanup |
 | T10 | P0 TODO | Complete supported WDDM caps/segments/allocation/paging/MMU and IOMMU lifecycle | T06 T09 | Replace incomplete model responses/legacy fallback assumptions; exact DDI contracts, ownership and failure tests |
@@ -51,6 +51,12 @@ T20 does not require an unsupported feature to be falsely advertised: label
 boot/load/display/CUDA/performance separately and state exactly what is validated.
 A production distribution additionally needs the applicable Microsoft signing/
 certification and supported-device acceptance process.
+
+## Firmware compatibility progress
+
+T07 checks exact container release metadata and uniqueness of the selected
+sections. A trusted package manifest, matching Booter and scrubber provenance,
+signature authentication and actual platform inputs are still required.
 
 ## Current queue
 

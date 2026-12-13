@@ -1,5 +1,15 @@
 # Engineering Handoff Log (`nvdriver-windows`)
 
+## 0.18 development checkpoint — 2026-12-13
+
+The Ada planner now requires an independently supplied GSP release. It rejects
+mismatches, malformed termination and duplicate selected sections. The new
+[reference check](analysis/gsp-release.md) matched 2,625 version decisions
+and verified three stricter duplicate rejections. All 137 workspace tests,
+14 firmware host tests and the six offline gates passed. The Windows-target
+probe retains 25 exports. Signed package selection and GPU execution remain open.
+
+
 ## 0.17.1 development checkpoint — 2026-12-13
 
 Windows-host [CI passed for 0.17](https://github.com/debayan888/nvdriver/actions/runs/49114394769).

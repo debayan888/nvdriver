@@ -684,7 +684,9 @@ mod tests {
         assert_eq!(owner.signature_registers().unwrap().booter_load, 0x824148);
         nt::with(|s| assert_eq!((s.opens, s.closes, s.allocations, s.frees), (5, 5, 5, 0)));
         unsafe { firmware::release_driver_directory() };
-        let plan = owner.plan(bundle_fixture::fuses(), false).unwrap();
+        let plan = owner
+            .plan(bundle_fixture::fuses(), false, "620.85.02")
+            .unwrap();
         assert_eq!(plan.payload().sizes().firmware_bytes, 4097);
         assert_eq!(plan.booter_load().signature_index(), 1);
         assert_eq!(plan.booter_unload().signature_index(), 0);
@@ -741,7 +743,9 @@ mod tests {
                     s.config.read_fail_at = None;
                 });
                 let owner = unsafe { firmware::load_ada_firmware(bundle_names(&names)) }.unwrap();
-                assert!(owner.plan(bundle_fixture::fuses(), false).is_ok());
+                assert!(owner
+                    .plan(bundle_fixture::fuses(), false, "620.85.02")
+                    .is_ok());
                 drop(owner);
                 unsafe { firmware::release_driver_directory() };
                 nt::clean();
@@ -778,6 +782,33 @@ mod tests {
         nt::clean();
     }
     #[test]
+    fn release_policy_prevents_mixing_and_preserves_owner_for_retry() {
+        nt::reset();
+        bundle_sources();
+        assert_eq!(
+            unsafe { firmware::initialize_driver_directory(object()) },
+            NtStatus::SUCCESS
+        );
+        let names = leaf_units();
+        let owner = unsafe { firmware::load_ada_firmware(bundle_names(&names)) }.unwrap();
+        assert_eq!(
+            owner
+                .plan(bundle_fixture::fuses(), false, "620.85.01")
+                .unwrap_err()
+                .role,
+            ArtifactRole::Gsp
+        );
+        nt::with(|s| assert_eq!((s.allocations, s.frees), (5, 0)));
+        assert!(owner
+            .plan(bundle_fixture::fuses(), false, "620.85.02")
+            .is_ok());
+        drop(owner);
+        unsafe { firmware::release_driver_directory() };
+        nt::clean();
+        nt::with(|s| assert_eq!(s.frees, 5));
+    }
+
+    #[test]
     fn parser_failures_retain_cpu_ownership_and_allow_revalidation() {
         nt::reset();
         bundle_sources();
@@ -789,7 +820,10 @@ mod tests {
         let names = leaf_units();
         let owner = unsafe { firmware::load_ada_firmware(bundle_names(&names)) }.unwrap();
         assert_eq!(
-            owner.plan(bundle_fixture::fuses(), false).unwrap_err().role,
+            owner
+                .plan(bundle_fixture::fuses(), false, "620.85.02")
+                .unwrap_err()
+                .role,
             ArtifactRole::Scrubber
         );
         nt::with(|s| assert_eq!(s.frees, 0));
@@ -800,10 +834,12 @@ mod tests {
         let mut fuses = bundle_fixture::fuses();
         fuses.booter_load = u32::MAX;
         assert_eq!(
-            owner.plan(fuses, false).unwrap_err().role,
+            owner.plan(fuses, false, "620.85.02").unwrap_err().role,
             ArtifactRole::BooterLoad
         );
-        assert!(owner.plan(bundle_fixture::fuses(), false).is_ok());
+        assert!(owner
+            .plan(bundle_fixture::fuses(), false, "620.85.02")
+            .is_ok());
         drop(owner);
         unsafe { firmware::release_driver_directory() };
         nt::clean();

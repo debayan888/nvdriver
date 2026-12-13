@@ -43,6 +43,15 @@ use preparation::{AdaPreparedMemory,PreparedBuffer,PreparedHs};
 use nv_win_core::gpu::falcon_hs::{HsLaunchPlan,HsLimits,MailboxInputs,MailboxReadback};
 use nv_win_core::gpu::{falcon_dma::{HsDmaPlan,FalconDmaIo},fwsec::HsUcode, falcon_reset::{AdaFalcon,FalconResetIo,ResetBudget,reset}};
 #[unsafe(no_mangle)]
+pub unsafe extern "system" fn NvwinReleaseProbe(data:*const u8,size:usize,release:*const u8,length:usize)->usize {
+    use nv_win_core::gpu::{chip_arch::ArchFamily,gsp_image::GspElfImage};
+    if data.is_null() || release.is_null() || size>isize::MAX as usize || length>isize::MAX as usize {return 0;}
+    let elf=unsafe{core::slice::from_raw_parts(data,size)};
+    let expected=unsafe{core::slice::from_raw_parts(release,length)};
+    let Ok(version)=core::str::from_utf8(expected) else{return 0;};
+    GspElfImage::parse_for_release(elf,ArchFamily::Ada,false,version).map_or(0,|image|image.fw_image.len()^image.signature.len())
+}
+#[unsafe(no_mangle)]
 pub unsafe extern "system" fn NvwinAdaPrepareProbe(binding:*const BoundMemoryCallbacks,plan:*const AdaArtifactPlan<'_>,platform:*const FramebufferInputs,out:*mut AdaPreparedMemory,physical:u64,device:u64,budget:usize)->i32 {
     if binding.is_null() || plan.is_null() || platform.is_null() || out.is_null(){return -1;}
     match unsafe{AdaPreparedMemory::prepare(&*binding,&*plan,*platform,physical,device,budget)} {
@@ -295,7 +304,7 @@ pub unsafe extern "system" fn NvwinMemoryDropProbe(owner:*mut WddmMemory) {
             audit=json.loads(checked.stdout)
             audit['sha256']=hashlib.sha256(binary.read_bytes()).hexdigest()
             export_dump=subprocess.check_output(['llvm-objdump','-p',str(binary)],text=True)
-            exports=['NvwinRetainProbe','NvwinQuiescentProbe','NvwinAdaRoleProbe','NvwinHsPlanProbe','NvwinHsSequenceProbe','NvwinAdaHsLeaseSequenceProbe','NvwinNativeFalconAttachProbe','NvwinNativeFalconOperationProbe','NvwinFalconResetProbe','NvwinFalconTransferProbe','NvwinFalconPlanProbe','NvwinAdaHsPlanProbe','NvwinAdaPrepareProbe','NvwinAdaAccessProbe','NvwinAdaCloseProbe','NvwinAdaDropProbe','CodegenProbe','NvwinMemoryCaptureProbe','NvwinBoundAllocateProbe','NvwinMemoryAllocateProbe','NvwinMemoryRunsProbe','NvwinMemoryAccessProbe','NvwinMemoryCloseProbe','NvwinMemoryDropProbe']
+            exports=['NvwinReleaseProbe','NvwinRetainProbe','NvwinQuiescentProbe','NvwinAdaRoleProbe','NvwinHsPlanProbe','NvwinHsSequenceProbe','NvwinAdaHsLeaseSequenceProbe','NvwinNativeFalconAttachProbe','NvwinNativeFalconOperationProbe','NvwinFalconResetProbe','NvwinFalconTransferProbe','NvwinFalconPlanProbe','NvwinAdaHsPlanProbe','NvwinAdaPrepareProbe','NvwinAdaAccessProbe','NvwinAdaCloseProbe','NvwinAdaDropProbe','CodegenProbe','NvwinMemoryCaptureProbe','NvwinBoundAllocateProbe','NvwinMemoryAllocateProbe','NvwinMemoryRunsProbe','NvwinMemoryAccessProbe','NvwinMemoryCloseProbe','NvwinMemoryDropProbe']
             if not all(name in export_dump for name in exports): raise SystemExit('Compile-only memory probe lost a method-retaining export')
         finally:
             binary.unlink(missing_ok=True)

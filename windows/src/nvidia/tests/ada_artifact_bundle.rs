@@ -16,7 +16,7 @@ fn bundle_roles_bind_source_fuses_and_the_handoff() {
         ),
         (0x824148, 0x824148, 0x824148)
     );
-    let plan = AdaArtifactPlan::parse(b.bytes(), fixture::fuses(), false).unwrap();
+    let plan = AdaArtifactPlan::parse(b.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
     assert_eq!(plan.booter_load().signature_index(), 1);
     assert_eq!(plan.booter_unload().signature_index(), 0);
     assert_eq!(plan.scrubber().signature_index(), 1);
@@ -71,7 +71,7 @@ fn each_malformed_role_reports_the_exact_failing_role() {
                 ArtifactRole::Scrubber => bytes.scrubber = &b.scrubber[..length],
             }
             assert_eq!(
-                AdaArtifactPlan::parse(bytes, fixture::fuses(), false)
+                AdaArtifactPlan::parse(bytes, fixture::fuses(), false, "620.85.02")
                     .unwrap_err()
                     .role,
                 role
@@ -95,13 +95,13 @@ fn missing_signature_versions_do_not_fall_back_to_zero_fuses() {
             _ => fuses.scrubber = u32::MAX,
         }
         assert_eq!(
-            AdaArtifactPlan::parse(b.bytes(), fuses, false)
+            AdaArtifactPlan::parse(b.bytes(), fuses, false, "620.85.02")
                 .unwrap_err()
                 .role,
             role
         );
     }
-    assert!(AdaArtifactPlan::parse(b.bytes(), fixture::fuses(), false).is_ok());
+    assert!(AdaArtifactPlan::parse(b.bytes(), fixture::fuses(), false, "620.85.02").is_ok());
     let mut invalid = fixture::Bundle::new();
     let meta = u32::from_le_bytes(invalid.booter_load[40..44].try_into().unwrap()) as usize;
     invalid.booter_load[meta + 8..meta + 12].fill(0); // Invalid UCODE id must not become a register read.
@@ -115,7 +115,7 @@ fn missing_signature_versions_do_not_fall_back_to_zero_fuses() {
 fn unsupported_signature_mode_fails_at_the_gsp_role() {
     let b = fixture::Bundle::new();
     assert_eq!(
-        AdaArtifactPlan::parse(b.bytes(), fixture::fuses(), true)
+        AdaArtifactPlan::parse(b.bytes(), fixture::fuses(), true, "620.85.02")
             .unwrap_err()
             .role,
         ArtifactRole::Gsp
@@ -128,7 +128,7 @@ fn raw_riscv_and_wrong_role_containers_are_not_accepted() {
     let mut bytes = b.bytes();
     bytes.gsp = &b.booter_load;
     assert_eq!(
-        AdaArtifactPlan::parse(bytes, fixture::fuses(), false)
+        AdaArtifactPlan::parse(bytes, fixture::fuses(), false, "620.85.02")
             .unwrap_err()
             .role,
         ArtifactRole::Gsp
@@ -136,9 +136,72 @@ fn raw_riscv_and_wrong_role_containers_are_not_accepted() {
     let mut bytes = b.bytes();
     bytes.riscv_bootloader = &[0x73; 1103];
     assert_eq!(
-        AdaArtifactPlan::parse(bytes, fixture::fuses(), false)
+        AdaArtifactPlan::parse(bytes, fixture::fuses(), false, "620.85.02")
             .unwrap_err()
             .role,
         ArtifactRole::RiscvBootloader
     );
+}
+
+#[test]
+fn release_mismatch_precedes_other_artifact_failures() {
+    use nv_win_core::gpu::{ada_artifacts::ArtifactParseCause, gsp_image::ImageError};
+    let mut b = fixture::Bundle::new();
+    b.booter_load.clear();
+    for expected in ["", "620.85.01", "621.47", "620.85.02\0", "620.85"] {
+        let e = AdaArtifactPlan::parse(b.bytes(), fixture::fuses(), false, expected).unwrap_err();
+        assert_eq!(e.role, ArtifactRole::Gsp);
+        assert_eq!(
+            e.cause,
+            ArtifactParseCause::Container(ImageError::ReleaseMismatch)
+        );
+    }
+}
+
+#[test]
+fn duplicate_selected_sections_rejected_even_when_identical() {
+    use nv_win_core::gpu::{ada_artifacts::ArtifactParseCause, gsp_image::ImageError};
+    for i in 1..=3 {
+        let mut b = fixture::Bundle::new();
+        let offset = u64::from_le_bytes(b.gsp[40..48].try_into().unwrap()) as usize + 64 * i;
+        b.gsp.extend_from_within(offset..offset + 64);
+        b.gsp[60..62].copy_from_slice(&6u16.to_le_bytes());
+        let e =
+            AdaArtifactPlan::parse(b.bytes(), fixture::fuses(), false, "620.85.02").unwrap_err();
+        assert_eq!(
+            e.cause,
+            ArtifactParseCause::Container(ImageError::DuplicateSection)
+        );
+    }
+}
+
+#[test]
+fn release_requires_one_final_nul_and_no_hidden_suffix() {
+    let b = fixture::Bundle::new();
+    for ending in [b'1', 0xff, 0x20] {
+        let mut malformed = b.gsp.clone();
+        let start = malformed
+            .windows(10)
+            .position(|s| s == b"620.85.02\0")
+            .unwrap();
+        malformed[start + 9] = ending;
+        let mut bytes = b.bytes();
+        bytes.gsp = &malformed;
+        assert!(AdaArtifactPlan::parse(bytes, fixture::fuses(), false, "620.85.02").is_err());
+        malformed[start + 6] = 0;
+        malformed[start + 9] = 0;
+        let mut bytes = b.bytes();
+        bytes.gsp = &malformed;
+        assert!(AdaArtifactPlan::parse(bytes, fixture::fuses(), false, "620.85").is_err());
+    }
+}
+
+#[test]
+fn invalid_name_indices_and_reserved_section_cannot_hide_inputs() {
+    for index in [0, 4] {
+        let mut b = fixture::Bundle::new();
+        let offset = u64::from_le_bytes(b.gsp[40..48].try_into().unwrap()) as usize + 64 * index;
+        b.gsp[offset..offset + 4].copy_from_slice(&u32::MAX.to_le_bytes());
+        assert!(AdaArtifactPlan::parse(b.bytes(), fixture::fuses(), false, "620.85.02").is_err());
+    }
 }

@@ -9,6 +9,7 @@ use super::ada_wpr::{AdaWprPlan, FramebufferInputs, SysmemBuffers};
 use super::boot_artifacts::{parse_booter, BooterPlan, RiscvBootImage};
 use super::chip_arch::ArchFamily;
 use super::ga10x_gsp::LayoutError;
+use super::gsp_image::{GspElfImage, ImageError};
 use super::gsp_payload::PayloadPlan;
 use nv_win_abi::NvStatus;
 
@@ -50,6 +51,7 @@ pub struct AdaSignatureRegisters {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ArtifactParseCause {
+    Container(ImageError),
     Payload(NvStatus),
     Layout(LayoutError),
 }
@@ -87,16 +89,23 @@ pub struct AdaArtifactPlan<'a> {
 }
 
 impl<'a> AdaArtifactPlan<'a> {
+    /// The release must come from an independent driver package policy.
+    /// Never derive it from the supplied container or the Windows display version.
     pub fn parse(
         bytes: AdaArtifactBytes<'a>,
         fuses: AdaSignatureFuses,
         cc_mode: bool,
+        expected_release: &str,
     ) -> Result<Self, ArtifactParseError> {
-        let payload = PayloadPlan::parse(bytes.gsp, ArchFamily::Ada, cc_mode).map_err(|cause| {
-            ArtifactParseError {
+        let image =
+            GspElfImage::parse_for_release(bytes.gsp, ArchFamily::Ada, cc_mode, expected_release)
+                .map_err(|reason| ArtifactParseError {
                 role: ArtifactRole::Gsp,
-                cause: ArtifactParseCause::Payload(cause),
-            }
+                cause: ArtifactParseCause::Container(reason),
+            })?;
+        let payload = PayloadPlan::from_sections(image).map_err(|cause| ArtifactParseError {
+            role: ArtifactRole::Gsp,
+            cause: ArtifactParseCause::Payload(cause),
         })?;
         let booter = |blob, fuse, role| {
             BooterPlan::from_blob(blob, fuse).map_err(|cause| ArtifactParseError {

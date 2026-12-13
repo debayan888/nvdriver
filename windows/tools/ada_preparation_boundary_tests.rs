@@ -301,7 +301,8 @@ fn all_nine_buffers_contain_exact_prepared_bytes_and_logical_addresses() {
     reset();
     let sources = fixture::Bundle::new();
     let original = sources.gsp.clone();
-    let plan = AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false).unwrap();
+    let plan =
+        AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
     let mut owner = unsafe { prepare(&plan) }.unwrap();
     assert_eq!(owner.normal_boot_argument(), logical(1));
     let meta = unsafe { owner.bytes(PreparedBuffer::Metadata) };
@@ -376,7 +377,8 @@ fn all_nine_buffers_contain_exact_prepared_bytes_and_logical_addresses() {
 #[test]
 fn every_object_acquisition_failure_unwinds_all_prefix_owners() {
     let sources = fixture::Bundle::new();
-    let plan = AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false).unwrap();
+    let plan =
+        AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
     for object in 1..=9 {
         for stage in 1..=3 {
             reset();
@@ -407,7 +409,8 @@ fn every_object_acquisition_failure_unwinds_all_prefix_owners() {
 #[test]
 fn private_state_run_storage_and_budget_fail_without_leaks() {
     let sources = fixture::Bundle::new();
-    let plan = AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false).unwrap();
+    let plan =
+        AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
     for fail in 1..=2 {
         reset();
         with(|s| s.pool_failure = Some(fail));
@@ -432,7 +435,8 @@ fn private_state_run_storage_and_budget_fail_without_leaks() {
 #[test]
 fn overlapping_logical_allocations_bad_geometry_and_end_overflow_roll_back() {
     let sources = fixture::Bundle::new();
-    let plan = AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false).unwrap();
+    let plan =
+        AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
     for case in 0..3 {
         reset();
         with(|s| {
@@ -479,7 +483,8 @@ fn mismatched_hs_engine_and_unloaded_signature_fail_preflight_and_release_all_ow
         };
         blob[field..field + 4]
             .copy_from_slice(&(if case == 0 { 0x400u32 } else { 256u32 }).to_le_bytes());
-        let plan = AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false).unwrap();
+        let plan =
+            AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
         assert_eq!(
             unsafe { prepare(&plan) }.err(),
             Some(if case == 0 {
@@ -498,7 +503,8 @@ fn retained_backing_survives_failed_submission_until_explicit_teardown() {
     use preparation::AdaDmaBacking;
     reset();
     let sources = fixture::Bundle::new();
-    let plan = AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false).unwrap();
+    let plan =
+        AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
     let mut backing = AdaDmaBacking::retain(unsafe { prepare(&plan) }.unwrap()).unwrap();
     assert_eq!(backing.normal_boot_argument(), logical(1));
     fn submit(owner: &mut AdaDmaBacking) -> Result<(), NtStatus> {

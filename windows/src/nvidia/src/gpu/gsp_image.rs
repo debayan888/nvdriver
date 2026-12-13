@@ -19,6 +19,8 @@ pub enum ImageError {
     UnsupportedClass,
     BadSectionTable,
     MissingSection,
+    DuplicateSection,
+    ReleaseMismatch,
 }
 
 /// Parsed zero-copy view over a DriverStore GSP-RM ELF64 container.
@@ -80,6 +82,30 @@ fn cstr_eq(strtab: &[u8], off: usize, want: &[u8]) -> bool {
 impl<'a> GspElfImage<'a> {
     /// Parses `.fwimage`, `.fwversion`, and the requested `.fwsignature_*` section from `elf`.
     pub fn parse(elf: &'a [u8], arch: ArchFamily, cc_mode: bool) -> Result<Self, ImageError> {
+        Self::parse_inner(elf, arch, cc_mode, None)
+    }
+
+    /// Require a release supplied independently by trusted package policy.
+    /// This checks container metadata only. Signature authentication and RPC
+    /// compatibility still have to be established by the boot environment.
+    pub fn parse_for_release(
+        elf: &'a [u8],
+        arch: ArchFamily,
+        cc_mode: bool,
+        expected: &str,
+    ) -> Result<Self, ImageError> {
+        if expected.is_empty() || expected.as_bytes().contains(&0) {
+            return Err(ImageError::ReleaseMismatch);
+        }
+        Self::parse_inner(elf, arch, cc_mode, Some(expected.as_bytes()))
+    }
+
+    fn parse_inner(
+        elf: &'a [u8],
+        arch: ArchFamily,
+        cc_mode: bool,
+        expected: Option<&[u8]>,
+    ) -> Result<Self, ImageError> {
         let sig_name = signature_section_name(arch, cc_mode).ok_or(ImageError::MissingSection)?;
         if elf.len() < 64 {
             return Err(ImageError::Truncated);
@@ -121,26 +147,51 @@ impl<'a> GspElfImage<'a> {
         };
 
         let (_, strtab) = section_slice(shstrndx)?;
+        if expected.is_some()
+            && (shstrndx == 0
+                || strtab.first() != Some(&0)
+                || strtab.last() != Some(&0)
+                || rd32(elf, shoff)? != 0)
+        {
+            return Err(ImageError::BadSectionTable);
+        }
         let mut fw_image: Option<&'a [u8]> = None;
         let mut fw_version: Option<&'a [u8]> = None;
         let mut signature: Option<&'a [u8]> = None;
 
         for i in 1..shnum {
             let (name_off, data) = section_slice(i)?;
-            if cstr_eq(strtab, name_off, b".fwimage") {
-                fw_image = Some(data);
+            if expected.is_some() && name_off >= strtab.len() {
+                return Err(ImageError::BadSectionTable);
+            }
+            let slot = if cstr_eq(strtab, name_off, b".fwimage") {
+                &mut fw_image
             } else if cstr_eq(strtab, name_off, b".fwversion") {
-                fw_version = Some(data);
+                &mut fw_version
             } else if cstr_eq(strtab, name_off, sig_name) {
-                signature = Some(data);
+                &mut signature
+            } else {
+                continue;
+            };
+            // Public lookup scans backwards. Keep last-match behavior for
+            // inspection, but never let another section override a boot input.
+            if slot.replace(data).is_some() && expected.is_some() {
+                return Err(ImageError::DuplicateSection);
             }
         }
 
         let fw_image = fw_image.ok_or(ImageError::MissingSection)?;
         let raw_ver = fw_version.ok_or(ImageError::MissingSection)?;
-        let trimmed_ver = match raw_ver.iter().position(|&b| b == 0) {
-            Some(pos) => &raw_ver[..pos],
-            None => raw_ver,
+        let trimmed_ver = if let Some(release) = expected {
+            let version = raw_ver
+                .strip_suffix(&[0])
+                .ok_or(ImageError::ReleaseMismatch)?;
+            if version != release {
+                return Err(ImageError::ReleaseMismatch);
+            }
+            version
+        } else {
+            raw_ver.split(|&b| b == 0).next().unwrap_or_default()
         };
         let signature = signature.ok_or(ImageError::MissingSection)?;
 

@@ -68,3 +68,12 @@ rejections. Its 24-export Windows probe and the Linux cross-build gate passed.
 See analysis/ada-dma-lifetime.md. Keep the owner in persistent adapter storage
 before any future publication. Hardware quiescence and coherent publication
 are still unproven. No GPU or driver has been loaded.
+
+## 2026-12-13 — Astra starts T07
+
+Windows-host CI passed on 5144cb68 in runs 49114631740 and 49114626895.
+The Ada release path now requires independent version input and unique selected
+sections. The 0.18 comparison matched 2,625 release decisions and rejected
+three ambiguous containers. The offline gate passed with 137 workspace tests.
+The firmware owner passed 14 host tests including rejection and retry.
+See analysis/gsp-release.md and reports/ada-v0.18. T06 and T07 remain open.

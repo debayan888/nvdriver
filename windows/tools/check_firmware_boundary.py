@@ -77,7 +77,7 @@ def main():
         negative=subprocess.run(['cargo','+1.100.1','test','--offline','--manifest-path',str(temp/'Cargo.toml'),'--lib',name,'--','--exact','--test-threads=1'],cwd=ROOT,text=True,capture_output=True)
         if negative.returncode==0 or name+' ... FAILED' not in negative.stdout:
             raise SystemExit('Bundle budget negative check did not detect the intended regression:\n'+negative.stdout+negative.stderr)
-    report={'passed':True,'host_firmware_tests':13,'negative_regression_checks':2,
+    report={'passed':True,'host_firmware_tests':14,'negative_regression_checks':2,
             'scope':'actual firmware reader and extracted DriverEntry/unload bodies; mocked NT files/pool/directory and miniport initialization; no Windows/GPU execution',
             'source_sha256':{name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in
                ('kernel-wddm/src/firmware.rs','kernel-wddm/src/nt.rs','kernel-wddm/src/lib.rs','kernel-wddm/src/dxgk.rs',
@@ -87,7 +87,7 @@ def main():
                 'src/nvidia/tests/support/ada_artifacts.rs','src/nvidia/tests/support/boot_artifacts.rs','src/nvidia/tests/support/gsp_elf.rs')}}
     args.report.parent.mkdir(parents=True,exist_ok=True)
     args.report.write_text(json.dumps(report,indent=2)+'\n')
-    print('PASS: 13 firmware/lifecycle/bundle tests; exact-read and aggregate-budget regressions detected; host mocks only')
+    print('PASS: 14 firmware/lifecycle/bundle tests; exact-read and aggregate-budget regressions detected; host mocks only')
     return 0
 
 
