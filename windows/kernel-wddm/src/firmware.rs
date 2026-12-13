@@ -15,6 +15,7 @@ use nv_win_core::gpu::ada_artifacts::{
     AdaArtifactBytes, AdaArtifactPlan, AdaSignatureFuses, AdaSignatureRegisters,
     ArtifactParseError, ArtifactRole,
 };
+use nv_win_core::gpu::ada_wpr::AdaFrtsRegion;
 use nv_win_core::gpu::chip_arch::ArchFamily;
 use nv_win_core::gpu::fwsec::{find_fwsec_for_arch, parse_fwsec, FwsecCommand, FwsecV3Plan};
 use nv_win_core::gpu::ga10x_gsp::LayoutError;
@@ -488,12 +489,17 @@ impl<'a> LaptopFirmware<'a> {
         self.fwsec_register
     }
 
-    pub fn fwsec_plan(
-        &self,
+    /// Use the region from the same adapter's prepared handoff.
+    pub fn frts_plan<'b>(
+        &'b self,
         fuse: u32,
-        command: FwsecCommand,
-    ) -> Result<FwsecV3Plan<'_>, LayoutError> {
-        FwsecV3Plan::from_vbios(self.rom.as_slice(), fuse, command)
+        region: &'b AdaFrtsRegion,
+    ) -> Result<FwsecV3Plan<'b>, LayoutError> {
+        region.plan(self.rom.as_slice(), fuse)
+    }
+
+    pub fn restore_plan(&self, fuse: u32) -> Result<FwsecV3Plan<'_>, LayoutError> {
+        FwsecV3Plan::from_vbios(self.rom.as_slice(), fuse, FwsecCommand::RestoreBootState)
     }
 }
 

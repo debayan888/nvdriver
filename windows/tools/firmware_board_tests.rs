@@ -333,17 +333,45 @@ mod board_tests {
         let matched = adapter.load(&owner, record).unwrap();
         adapter.image.fill(0);
         assert_eq!(matched.fwsec_register(), 0x8241e0);
-        assert!(matched.files().plan(bundle_fixture::fuses(), false).is_ok());
-        let plan = matched
-            .fwsec_plan(
-                3,
-                FwsecCommand::Frts {
-                    framebuffer_offset: 0x5_ffe0_0000,
-                },
-            )
+        use nv_win_core::gpu::ada_wpr::{FramebufferInputs, SysmemBuffers};
+        let artifacts = matched
+            .files()
+            .plan(bundle_fixture::fuses(), false)
             .unwrap();
+        let platform = FramebufferInputs {
+            fb_size: 6 << 30,
+            vga_workspace_offset: None,
+            mmu_lock_start: Some(0x17fe7_6543),
+            top_reserved_size: 0x20000,
+            frts_size: 1 << 20,
+            non_wpr_heap_size: 1 << 20,
+            wpr_heap_size: 88 << 20,
+            vf_partition_count: 0,
+            boost_clocks: false,
+            paging_config: 0,
+        };
+        let addresses = SysmemBuffers {
+            metadata: 0x60000000,
+            page_tables: 0x10000000,
+            bootloader: 0x20000000,
+            signature: 0x30000000,
+            crash_report: 0x40000000,
+        };
+        let handoff = artifacts.handoff(platform, addresses).unwrap();
+        let mut metadata = [0u8; 256];
+        handoff.write_metadata(&mut metadata).unwrap();
+        let region = handoff.into_frts_region();
+        assert!(matched.restore_plan(3).is_ok());
+        let plan = matched.frts_plan(3, &region).unwrap();
         let mut output = [0u8; 0x500];
         assert_eq!(plan.write_image(&mut output).unwrap().signature_index, 2);
+        let read64 = |i: usize| u64::from_le_bytes(metadata[i..i + 8].try_into().unwrap());
+        let read32 = |i: usize| u64::from(u32::from_le_bytes(output[i..i + 4].try_into().unwrap()));
+        assert_eq!(read64(0x98), 0x17fd4_0000);
+        assert_eq!(read32(0x220) << 12, read64(0x98));
+        assert_eq!(read32(0x224) << 12, read64(0xa0));
+        assert_eq!((read32(0x220) + read32(0x224)) << 12, read64(0xa8));
+        assert_eq!(read32(0x228), 2);
         assert_eq!(&output[0x300..0x480], &[0x62; 384]);
         assert_eq!(adapter.reads, 1);
         nt::with(|s| assert_eq!((s.allocations, s.frees), (6, 0)));

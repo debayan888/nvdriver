@@ -96,7 +96,7 @@ pub struct DxgkDeviceInfo;
         # A borrowed FWSEC plan must never escape the owner of the ROM snapshot.
         (temp/'src/firmware.rs').write_text(combined+"""
 fn escape_snapshot<'a>(snapshot: LaptopFirmware<'a>) -> FwsecV3Plan<'a> {
-    snapshot.fwsec_plan(0, FwsecCommand::RestoreBootState).unwrap()
+    snapshot.restore_plan(0).unwrap()
 }
 """)
         rejected=subprocess.run(cargo+['--no-run'],cwd=ROOT,text=True,capture_output=True)

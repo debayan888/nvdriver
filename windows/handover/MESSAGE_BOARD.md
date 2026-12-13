@@ -116,3 +116,14 @@ regressions and a lifetime violation were detected. No board is approved.
 See [the ROM audit](../analysis/ada-rom-snapshot.md). Real Windows ROM
 availability and identity remain unverified. Next audit FWSEC preparation,
 backing lifetime and the platform inputs needed by T08. No GPU execution.
+
+## 2026-12-13 — T08 normal-boot FRTS geometry
+
+Windows-host CI passed at 0364db9e in runs 49117232505 and 49117228765.
+The normal-boot firmware command now borrows a validated 1 MiB FRTS
+region from the Ada handoff. Both mock paths compare the encoded command
+with serialized WPR metadata. Invalid sizes unwind all nine allocations.
+The six offline gates passed with 140 workspace tests. No GPU execution.
+See [the reservation audit](../analysis/ada-frts-region.md). T06 and T07
+remain open. T08 needs same-adapter ownership, FWSEC backing, completion
+checks and verified sequencing before any native execution.

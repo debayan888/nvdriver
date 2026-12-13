@@ -306,6 +306,9 @@ fn all_nine_buffers_contain_exact_prepared_bytes_and_logical_addresses() {
     let mut owner = unsafe { prepare(&plan) }.unwrap();
     assert_eq!(owner.normal_boot_argument(), logical(1));
     let meta = unsafe { owner.bytes(PreparedBuffer::Metadata) };
+    let frts = owner.frts_region().unwrap().framebuffer_offset();
+    assert_eq!(frts, r64(meta, 0x98));
+    assert_eq!(frts + (1 << 20), r64(meta, 0xa8));
     assert_eq!(r64(meta, 16), logical(2));
     assert_eq!(r64(meta, 32), logical(4));
     assert_eq!(r64(meta, 72), logical(5));
@@ -361,6 +364,7 @@ fn all_nine_buffers_contain_exact_prepared_bytes_and_logical_addresses() {
         owner.close();
         owner.close();
     }
+    assert_eq!(owner.frts_region().err(), Some(NtStatus::INVALID_PARAMETER));
     assert!(unsafe { owner.bytes(PreparedBuffer::Metadata) }.is_empty());
     assert_eq!(
         owner.hs_launch_lease(PreparedHs::BooterLoad).err(),
@@ -532,4 +536,46 @@ fn retained_backing_survives_failed_submission_until_explicit_teardown() {
         AdaDmaBacking::retain(released),
         Err(NtStatus::INVALID_PARAMETER)
     ));
+}
+
+#[cfg(test)]
+include!("rom_fixture.rs");
+
+#[test]
+fn frts_matches_retained_metadata_and_bad_reservations_unwind() {
+    let sources = fixture::Bundle::new();
+    let artifacts =
+        AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
+    let rom = executable_fixture();
+    for size in [0, 4096, 0x100001, 0x200000, 0x100000] {
+        reset();
+        let mut p = platform();
+        p.frts_size = size;
+        let result = unsafe {
+            AdaPreparedMemory::prepare(
+                &binding(),
+                &artifacts,
+                p,
+                HIGH_PHYSICAL,
+                HIGH_DEVICE,
+                1 << 20,
+            )
+        };
+        if size != 0x100000 {
+            assert_eq!(result.err(), Some(NtStatus::INVALID_PARAMETER));
+            with(|s| assert_eq!((s.creates, s.destroys), (9, 9)));
+        } else {
+            let owner = result.unwrap();
+            let meta = unsafe { owner.bytes(PreparedBuffer::Metadata) };
+            let plan = owner.frts_region().unwrap().plan(&rom, 3).unwrap();
+            let mut bytes = [0; 0x500];
+            plan.write_image(&mut bytes).unwrap();
+            let pages =
+                |i: usize| u64::from(u32::from_le_bytes(bytes[i..i + 4].try_into().unwrap()));
+            assert_eq!(pages(0x220) * 4096, r64(meta, 0x98));
+            assert_eq!(pages(0x224) * 4096, r64(meta, 0xa0));
+            assert_eq!((pages(0x220) + pages(0x224)) * 4096, r64(meta, 0xa8));
+        }
+        clean();
+    }
 }

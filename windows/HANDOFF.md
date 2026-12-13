@@ -1,5 +1,12 @@
 # Engineering Handoff Log (`nvdriver-windows`)
 
+## 0.22 development checkpoint — 2026-12-13
+
+The normal-boot firmware command now borrows a validated 1 MiB FRTS
+region from the Ada handoff. Both mock paths compare the encoded command
+with serialized WPR metadata. Invalid sizes unwind all nine allocations.
+The six offline gates passed with 140 workspace tests. No GPU execution.
+
 ## 0.21 development checkpoint — 2026-12-13
 
 The board helper checks an exact expansion ROM length and SHA-256, then

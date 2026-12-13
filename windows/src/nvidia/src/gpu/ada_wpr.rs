@@ -9,6 +9,7 @@
 //! not nominal VRAM capacity or guessed defaults. Native Ada startup is unchanged.
 
 use super::boot_artifacts::RiscvBootImage;
+use super::fwsec::{FwsecCommand, FwsecV3Plan};
 use super::ga10x_gsp::LayoutError;
 use super::gsp_boot::{
     GspFwWprMeta, PageRun, DEFAULT_VGA_WORKSPACE_SIZE, GH100_VGA_WORKSPACE_SIZE,
@@ -80,12 +81,58 @@ fn subtract_aligned(top: u64, bytes: u64, alignment: u64) -> Result<u64, LayoutE
     Ok(top.checked_sub(bytes).ok_or(LayoutError::BadLayout)? & !(alignment - 1))
 }
 
+/// Normal-boot Ada FRTS occupies the final 256 pages of the WPR.
+/// Only a successful handoff can supply this non-copyable region.
+#[derive(Debug)]
+pub struct AdaFrtsRegion {
+    offset: u64,
+}
+
+impl AdaFrtsRegion {
+    fn from_metadata(m: &GspFwWprMeta) -> Result<Self, LayoutError> {
+        // The command encodes a u32 page number, in 4 KiB units. Validate
+        // the last occupied page too, without narrowing or rounding.
+        let end = m
+            .frts_offset
+            .checked_add(m.frts_size)
+            .ok_or(LayoutError::BadLayout)?;
+        if m.frts_size != MB
+            || m.frts_offset == 0
+            || !m.frts_offset.is_multiple_of(4096)
+            || end != m.gsp_fw_wpr_end
+            || end > m.fb_size
+            || end > (1u64 << 44)
+        {
+            return Err(LayoutError::BadLayout);
+        }
+        Ok(Self {
+            offset: m.frts_offset,
+        })
+    }
+
+    pub const fn framebuffer_offset(&self) -> u64 {
+        self.offset
+    }
+
+    /// Borrow both the validated region and ROM for the command's lifetime.
+    pub fn plan<'a>(&'a self, rom: &'a [u8], fuse: u32) -> Result<FwsecV3Plan<'a>, LayoutError> {
+        FwsecV3Plan::from_vbios(
+            rom,
+            fuse,
+            FwsecCommand::Frts {
+                framebuffer_offset: self.offset,
+            },
+        )
+    }
+}
+
 /// Binds parsed artifacts, their sizes, sysmem addresses and FB geometry into
 /// one immutable handoff. The metadata's verified/boot-count fields remain zero.
 /// It does not attest release compatibility, authentication or memory ownership.
 #[derive(Debug)]
 pub struct AdaWprPlan<'a> {
     metadata: GspFwWprMeta,
+    frts: AdaFrtsRegion,
     payload: &'a PayloadPlan<'a>,
     bootloader: &'a RiscvBootImage<'a>,
     addresses: SysmemBuffers,
@@ -150,6 +197,7 @@ impl<'a> AdaWprPlan<'a> {
             .gsp_fw_wpr_end
             .checked_sub(platform.frts_size)
             .ok_or(LayoutError::BadLayout)?;
+        let frts = AdaFrtsRegion::from_metadata(&metadata)?;
         metadata.size_of_bootloader = bootloader.image().len() as u64;
         metadata.boot_bin_offset =
             subtract_aligned(metadata.frts_offset, metadata.size_of_bootloader, 4096)?;
@@ -191,11 +239,20 @@ impl<'a> AdaWprPlan<'a> {
         metadata.revision = GSP_FW_WPR_META_REVISION;
         Ok(Self {
             metadata,
+            frts,
             payload,
             bootloader,
             addresses,
             extents,
         })
+    }
+
+    pub const fn frts_region(&self) -> &AdaFrtsRegion {
+        &self.frts
+    }
+
+    pub fn into_frts_region(self) -> AdaFrtsRegion {
+        self.frts
     }
 
     pub const fn metadata(&self) -> &GspFwWprMeta {
@@ -238,5 +295,46 @@ impl<'a> AdaWprPlan<'a> {
         }
         self.payload
             .write(self.addresses.page_tables, data_runs, scratch, sink)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn frts_requires_an_exact_lossless_page_range() {
+        let mut m = GspFwWprMeta::zeroed();
+        m.fb_size = u64::MAX;
+        m.frts_size = MB;
+        for start in [4096, (1 << 44) - MB] {
+            m.frts_offset = start;
+            m.gsp_fw_wpr_end = start + MB;
+            assert_eq!(
+                AdaFrtsRegion::from_metadata(&m)
+                    .unwrap()
+                    .framebuffer_offset(),
+                start
+            );
+        }
+        for start in [
+            0,
+            1,
+            4095,
+            4097,
+            (1 << 44) - MB + 4096,
+            1 << 44,
+            u64::MAX - 4095,
+        ] {
+            m.frts_offset = start;
+            m.gsp_fw_wpr_end = start.wrapping_add(MB);
+            assert!(AdaFrtsRegion::from_metadata(&m).is_err());
+        }
+        m.frts_offset = MB;
+        m.gsp_fw_wpr_end = 2 * MB + 1;
+        assert!(AdaFrtsRegion::from_metadata(&m).is_err());
+        m.gsp_fw_wpr_end = 2 * MB;
+        m.fb_size = 2 * MB - 1;
+        assert!(AdaFrtsRegion::from_metadata(&m).is_err());
     }
 }

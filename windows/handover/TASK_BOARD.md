@@ -30,7 +30,7 @@ external process. DONE never implies hardware success unless explicitly stated.
 | T05 | P0 DONE | Promote role checkpoint only after validation, docs and Windows-host CI | T04 | Coherent changelog/README/evidence/source bundle; CI on exact code head; no false readiness claims |
 | T06 | P0 WIP | Design and verify coherent DMA publication, exclusive ownership and quiescent error teardown | T02 | Platform/WDK contracts, every partial-DMA/CPU failure, remove/reset cancellation and backing lifetime proved/tested; no freeing active backing |
 | T07 | P0 WIP | Implement authenticated artifact/release selection and OEM VBIOS/fuse/platform acquisition | T01 | Real inputs and signed artifact compatibility, bounds/provenance, no embedded firmware/guessed filenames/fuses |
-| T08 | P0 TODO | Implement verified FWSEC/FRTS and ordered scrubber/Booter orchestration | T05 T06 T07 | Exact surrounding call graph and role-specific outcomes; native permissions remain constrained until justified |
+| T08 | P0 WIP | Implement verified FWSEC/FRTS and ordered scrubber/Booter orchestration | T05 T06 T07 | Exact surrounding call graph and role-specific outcomes; native permissions remain constrained until justified |
 | T09 | P0 TODO | Complete GSP RISC-V bootstrap, status queues/RPC and actual ready/error protocol | T08 | No synthetic ready flags; firmware version/protocol checks, bounded waits and failure cleanup |
 | T10 | P0 TODO | Complete supported WDDM caps/segments/allocation/paging/MMU and IOMMU lifecycle | T06 T09 | Replace incomplete model responses/legacy fallback assumptions; exact DDI contracts, ownership and failure tests |
 | T11 | P0 TODO | Complete scheduling, fences, interrupts/DPC, TDR and stop/remove/reset/power behavior | T10 | Exact native contracts; bounded recovery and teardown; no placeholder success paths |
@@ -60,6 +60,9 @@ rejects swapped Booters under synthetic pins. The [board policy](../analysis/ada
 requires an exact PCI and OEM match. Its approval list remains empty.
 The [ROM snapshot](../analysis/ada-rom-snapshot.md) passed synthetic FWSEC tests. A trusted package manifest, matching Booter and scrubber provenance,
 signature authentication and actual platform inputs are still required.
+
+T08 now checks [FRTS geometry](../analysis/ada-frts-region.md) offline.
+Hardware sequencing and completion checks remain open.
 
 ## Current queue
 

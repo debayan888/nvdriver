@@ -295,3 +295,25 @@ fn partial_sink_failures_propagate_and_immutable_plan_can_retry() {
         assert!(!plan.metadata().is_verified());
     }
 }
+
+#[test]
+fn ada_handoff_rejects_wrong_reservations_and_unencodable_pages() {
+    let f = Fixtures::new();
+    let payload = f.payload();
+    let loader = f.bootloader();
+    let build = |p| AdaWprPlan::new(p, &payload, &loader, addresses());
+    let mut p = platform();
+    for size in [0, 1, 4096, 0xfffff, 0x100001, 0x200000, u64::MAX] {
+        p.frts_size = size;
+        assert!(build(p).is_err());
+    }
+    p.frts_size = 1 << 20;
+    p.fb_size = (1 << 44) + (1 << 20);
+    let plan = build(p).unwrap();
+    assert_eq!(
+        plan.frts_region().framebuffer_offset(),
+        (1 << 44) - (1 << 20)
+    );
+    p.fb_size += 1 << 20;
+    assert!(build(p).is_err());
+}

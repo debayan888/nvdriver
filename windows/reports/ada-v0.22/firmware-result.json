@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "host_firmware_tests": 26,
+  "negative_regression_checks": 5,
+  "compiler_rejections": [
+    "FWSEC plan outlives ROM snapshot (E0515)"
+  ],
+  "scope": "actual firmware reader and extracted DriverEntry/unload bodies; mocked NT files/pool/directory and miniport initialization; mock PCI and expansion ROM, synthetic pins, host SHA-256, no kernel/GPU execution",
+  "source_sha256": {
+    "kernel-wddm/src/firmware.rs": "e7c1098a8f178d0a63373a857d6fcf61fe889ee8b34f146c5aa1b397a7720f47",
+    "kernel-wddm/src/nt.rs": "992282fff78886085b2eea0d21b57014eecf12256a02b778f3b03f15d8e4f09b",
+    "kernel-wddm/src/lib.rs": "5abb41b9db522b1c293c0ac29279af21df3ec064024828d0c0978ad9294f7fca",
+    "kernel-wddm/src/dxgk.rs": "10935f00c79c7b3d406fdc78090e43ea5bda1f4a62281e757e4667b0293e40df",
+    "tools/firmware_boundary_tests.rs": "9380c9ec9900935d21bf8ffc8559b890dcd131b59f916d3068b9b7bcb8628365",
+    "tools/firmware_board_tests.rs": "a97645c25432a8595bd8376d3de9a39008c7f17ed4e1a4472c960edb1803bb28",
+    "src/nvidia/tests/fwsec_preparation.rs": "86fcab0ec7cfb39709409282ac5405a07bad861e044d9964d765c4681c279e44",
+    "src/nvidia/src/hardware.rs": "26a9c22ef46e66ae3e334168aaf8eb86cf7e85ab68ad6b269ab1bde2409d31a5",
+    "src/common/abi/src/wddm.rs": "fcd55de8cf0c64094ce18c6ad3a301b76ce17ac02bfa217f55e17c483aa95d2a",
+    "tools/check_firmware_boundary.py": "de5f9a372ada487b2a612e30048cda9f530beaaf726dece7d357cee6e67e9b50",
+    "src/nvidia/src/gpu/gsp_boot.rs": "0a0dab2498c8c5f373348848997faaaaf0f06b2bf19c39719d700f68eb481e60",
+    "src/nvidia/src/gpu/ada_artifacts.rs": "1afa8b6550c6c32fb92cfae1baa3c8baa60257ef229c469e602e85f1b942d038",
+    "src/nvidia/src/gpu/boot_artifacts.rs": "69707de7dd714efc149441e771c7b8f65119b0d000e94897294fd5bab72d7321",
+    "src/nvidia/src/gpu/fwsec.rs": "e769868b8f31aabd1f893affc14020072de87fa8557fdc0e08f729ede3ab1cac",
+    "src/nvidia/src/gpu/gsp_image.rs": "ecdcc362bef687640791e482d84f8a0a54a169b6c0083bb2ecd04b112e178148",
+    "src/nvidia/src/gpu/gsp_payload.rs": "f2009a3bd2e61ce586987a96640a4069024f6ebe4361e7fcfb5d86e59b5008a6",
+    "src/nvidia/src/gpu/ada_wpr.rs": "cbfd77b6c475c3041586132d757dc0e3912c0c612cb35d59189711424c98b5ac",
+    "src/nvidia/tests/support/ada_artifacts.rs": "5372257a065995677c6e5e29d74837bc351addbc2a7ea53f2fa1d7d6f98fdc54",
+    "src/nvidia/tests/support/boot_artifacts.rs": "2fa83434cb34fdc84c25eb4cb8d14baccf1773d3ed5c130df38ed94d5c065618",
+    "src/nvidia/tests/support/gsp_elf.rs": "9a3617b53ed78237c227e56c8d52c317d54553f1b305653636a2323f33285502"
+  }
+}

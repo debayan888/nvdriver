@@ -43,6 +43,13 @@ use preparation::{AdaPreparedMemory,PreparedBuffer,PreparedHs};
 use nv_win_core::gpu::falcon_hs::{HsLaunchPlan,HsLimits,MailboxInputs,MailboxReadback};
 use nv_win_core::gpu::{falcon_dma::{HsDmaPlan,FalconDmaIo},fwsec::HsUcode, falcon_reset::{AdaFalcon,FalconResetIo,ResetBudget,reset}};
 #[unsafe(no_mangle)]
+pub unsafe extern "system" fn NvwinFrtsProbe(owner:*const AdaPreparedMemory,rom:*const u8,len:usize,fuse:u32,out:*mut u8,capacity:usize)->usize {
+    if owner.is_null() || rom.is_null() || out.is_null() || len>isize::MAX as usize || capacity>isize::MAX as usize {return 0;}
+    let Ok(region)=unsafe{&*owner}.frts_region() else{return 0;};
+    let Ok(plan)=region.plan(unsafe{core::slice::from_raw_parts(rom,len)},fuse) else{return 0;};
+    plan.write_image(unsafe{core::slice::from_raw_parts_mut(out,capacity)}).map_or(0,|p|p.used_bytes as usize)
+}
+#[unsafe(no_mangle)]
 pub unsafe extern "system" fn NvwinReleaseProbe(data:*const u8,size:usize,release:*const u8,length:usize)->usize {
     use nv_win_core::gpu::{chip_arch::ArchFamily,gsp_image::GspElfImage};
     if data.is_null() || release.is_null() || size>isize::MAX as usize || length>isize::MAX as usize {return 0;}
@@ -304,12 +311,12 @@ pub unsafe extern "system" fn NvwinMemoryDropProbe(owner:*mut WddmMemory) {
             audit=json.loads(checked.stdout)
             audit['sha256']=hashlib.sha256(binary.read_bytes()).hexdigest()
             export_dump=subprocess.check_output(['llvm-objdump','-p',str(binary)],text=True)
-            exports=['NvwinReleaseProbe','NvwinRetainProbe','NvwinQuiescentProbe','NvwinAdaRoleProbe','NvwinHsPlanProbe','NvwinHsSequenceProbe','NvwinAdaHsLeaseSequenceProbe','NvwinNativeFalconAttachProbe','NvwinNativeFalconOperationProbe','NvwinFalconResetProbe','NvwinFalconTransferProbe','NvwinFalconPlanProbe','NvwinAdaHsPlanProbe','NvwinAdaPrepareProbe','NvwinAdaAccessProbe','NvwinAdaCloseProbe','NvwinAdaDropProbe','CodegenProbe','NvwinMemoryCaptureProbe','NvwinBoundAllocateProbe','NvwinMemoryAllocateProbe','NvwinMemoryRunsProbe','NvwinMemoryAccessProbe','NvwinMemoryCloseProbe','NvwinMemoryDropProbe']
+            exports=['NvwinFrtsProbe','NvwinReleaseProbe','NvwinRetainProbe','NvwinQuiescentProbe','NvwinAdaRoleProbe','NvwinHsPlanProbe','NvwinHsSequenceProbe','NvwinAdaHsLeaseSequenceProbe','NvwinNativeFalconAttachProbe','NvwinNativeFalconOperationProbe','NvwinFalconResetProbe','NvwinFalconTransferProbe','NvwinFalconPlanProbe','NvwinAdaHsPlanProbe','NvwinAdaPrepareProbe','NvwinAdaAccessProbe','NvwinAdaCloseProbe','NvwinAdaDropProbe','CodegenProbe','NvwinMemoryCaptureProbe','NvwinBoundAllocateProbe','NvwinMemoryAllocateProbe','NvwinMemoryRunsProbe','NvwinMemoryAccessProbe','NvwinMemoryCloseProbe','NvwinMemoryDropProbe']
             if not all(name in export_dump for name in exports): raise SystemExit('Compile-only memory probe lost a method-retaining export')
         finally:
             binary.unlink(missing_ok=True)
         audit['path']='compile-only memory component probe; binary deleted'
-    report={'passed':audit.get('passed') is True,'scope':'WDDM memory/interface, Ada preparation, Falcon DMA/reset/HS roles and staging-start-halt and restricted native I/O methods retained through synthetic exported shims; compile/disassembly only; no PE execution or driver installation',
+    report={'passed':audit.get('passed') is True,'scope':'WDDM memory/interface, Ada preparation and FRTS planning, Falcon DMA/reset/HS roles and staging-start-halt and restricted native I/O methods retained through synthetic exported shims; compile/disassembly only; no PE execution or driver installation',
         'retained_exports':exports,'ntoskrnl_import_library_sha256':library_hash,'audit':audit,'source_sha256':{name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in
         ('kernel-wddm/src/falcon_io.rs','kernel-wddm/src/pci.rs','kernel-wddm/src/ada_preparation.rs','src/nvidia/src/gpu/ada_artifacts.rs','src/nvidia/src/gpu/ada_wpr.rs','src/nvidia/src/gpu/gsp_payload.rs','src/nvidia/src/gpu/boot_artifacts.rs','src/nvidia/src/gpu/fwsec.rs','src/nvidia/src/gpu/falcon_dma.rs','src/nvidia/src/gpu/ada_hs_role.rs','src/nvidia/src/gpu/falcon_hs.rs','src/nvidia/src/gpu/falcon_reset.rs','src/nvidia/src/gpu/gsp_boot.rs','src/nvidia/src/gpu/gsp_image.rs','src/nvidia/src/gpu/ga10x_gsp.rs','kernel-wddm/src/wddm_memory.rs','kernel-wddm/src/wddm_interface.rs','kernel-wddm/src/intrinsics.rs','kernel-wddm/src/nt.rs','src/common/abi/src/wddm.rs','tools/check_kernel_module.py','tools/check_wddm_memory_codegen.py')}}
     print(json.dumps(report,indent=2));return int(not report['passed'])

@@ -26,6 +26,8 @@ def main()->int:
         (temp/'Cargo.toml').write_text(manifest);(temp/'src/nt_aliases.rs').write_text(aliases)
         for name in ('ada_artifacts.rs','boot_artifacts.rs','gsp_elf.rs'):
             shutil.copyfile(ROOT/'src/nvidia/tests/support'/name,temp/'src/support'/name)
+        fixture=(ROOT/'src/nvidia/tests/fwsec_preparation.rs').read_text()
+        (temp/'src/rom_fixture.rs').write_text('\n'.join(re.search(r'^fn '+name+r'\(.*?^\}',fixture,re.M|re.S)[0] for name in ('w16','w32','rom','executable_fixture')))
         module=''
         for file,name in [('wddm_memory.rs','wddm_memory'),('wddm_interface.rs','wddm_interface'),('ada_preparation.rs','preparation')]:
             module+=f'#[path={json.dumps(str(ROOT/"kernel-wddm/src"/file))}] mod {name};\n'
@@ -34,6 +36,9 @@ def main()->int:
         # Type-check the actual APIs: lifetimes must prohibit premature release,
         # duplicate CPU start and competing mutable I/O while a token is live.
         snippets = [
+            ('frts_close','E0502',
+             'fn lifetime_probe(owner:&mut AdaPreparedMemory,rom:&[u8]){let command=owner.frts_region().unwrap().plan(rom,0).unwrap();unsafe{owner.close()};std::hint::black_box(command.required_image_bytes());}',
+             'fn lifetime_probe(owner:&mut AdaPreparedMemory,rom:&[u8]){let command=owner.frts_region().unwrap().plan(rom,0).unwrap();std::hint::black_box(command.required_image_bytes());unsafe{owner.close()};}'),
             ('active_dma_lease','E0505',
              'fn lifetime_probe(mut b:preparation::AdaDmaBacking){let l=b.lease(PreparedHs::Scrubber).unwrap();let _o=unsafe{b.into_quiescent()};std::hint::black_box(l.plan());}',
              'fn lifetime_probe(mut b:preparation::AdaDmaBacking){let l=b.lease(PreparedHs::Scrubber).unwrap();std::hint::black_box(l.plan());let _o=unsafe{b.into_quiescent()};}'),
@@ -69,8 +74,8 @@ def main()->int:
         'src/nvidia/src/gpu/falcon_hs.rs','src/nvidia/src/gpu/falcon_dma.rs','src/nvidia/src/gpu/ada_artifacts.rs','src/nvidia/src/gpu/ada_wpr.rs','src/nvidia/src/gpu/boot_artifacts.rs','src/nvidia/src/gpu/fwsec.rs',
         'src/nvidia/src/gpu/gsp_boot.rs','src/nvidia/src/gpu/gsp_payload.rs','src/nvidia/src/gpu/gsp_image.rs',
         'src/nvidia/tests/support/ada_artifacts.rs','src/nvidia/tests/support/boot_artifacts.rs','src/nvidia/tests/support/gsp_elf.rs',
-        'tools/ada_preparation_boundary_tests.rs','tools/check_ada_preparation.py']
-    report={'passed':True,'host_preparation_tests':6,'object_acquisition_failure_paths':27,'private_allocation_failure_paths':2,'compile_fail_lifetime_checks':6,
+        'src/nvidia/tests/fwsec_preparation.rs','tools/ada_preparation_boundary_tests.rs','tools/check_ada_preparation.py']
+    report={'passed':True,'host_preparation_tests':7,'object_acquisition_failure_paths':27,'private_allocation_failure_paths':2,'compile_fail_lifetime_checks':len(snippets),
         'scope':'actual native preparation, binding and WDDM allocation modules; mocked NT pool/Dxgkrnl and generated records only; no Windows/GPU execution',
         'source_sha256':{name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in names}}
     args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(report,indent=2)+'\n')

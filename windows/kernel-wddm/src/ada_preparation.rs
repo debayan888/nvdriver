@@ -8,7 +8,7 @@ use crate::wddm_memory::{AllocationKind, CachePolicy, WddmMemory};
 use core::{mem, ptr};
 use nv_win_abi::{NtStatus, NvStatus};
 use nv_win_core::gpu::ada_artifacts::AdaArtifactPlan;
-use nv_win_core::gpu::ada_wpr::{FramebufferInputs, SysmemBuffers};
+use nv_win_core::gpu::ada_wpr::{AdaFrtsRegion, FramebufferInputs, SysmemBuffers};
 use nv_win_core::gpu::falcon_dma::HsDmaPlan;
 use nv_win_core::gpu::falcon_hs::HsLaunchPlan;
 use nv_win_core::gpu::falcon_reset::AdaFalcon;
@@ -45,6 +45,7 @@ struct State {
     run_capacity: usize,
     run_count: usize,
     normal_boot_argument: u64,
+    frts: Option<AdaFrtsRegion>,
     scratch: [u8; 4096],
     hs: [HsUcode; 3],
 }
@@ -184,6 +185,7 @@ impl AdaPreparedMemory {
                     .write(None)
             };
         }
+        unsafe { ptr::addr_of_mut!((*state).frts).write(None) };
         let owner = Self { state };
         let state = unsafe { &mut *state };
         state.run_capacity = run_capacity;
@@ -336,6 +338,7 @@ impl AdaPreparedMemory {
             artifacts.scrubber().layout().ucode,
         ];
         state.normal_boot_argument = handoff.normal_boot_argument();
+        state.frts = Some(handoff.into_frts_region());
         Ok(())
     }
     /// Plan from this owner's retained descriptor and actual ADL address. No
@@ -378,6 +381,14 @@ impl AdaPreparedMemory {
             .as_ref()
             .ok_or(NtStatus::UNSUCCESSFUL)?;
         Ok((buffer, &state.hs[index]))
+    }
+
+    /// Only available before release or transfer to the persistent DMA owner.
+    pub fn frts_region(&self) -> Result<&AdaFrtsRegion, NtStatus> {
+        if self.state.is_null() {
+            return Err(NtStatus::INVALID_PARAMETER);
+        }
+        unsafe { (*self.state).frts.as_ref() }.ok_or(NtStatus::UNSUCCESSFUL)
     }
 
     pub fn normal_boot_argument(&self) -> u64 {
