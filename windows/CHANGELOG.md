@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19 development checkpoint — 2026-12-13
+
+The five-file owner now checks role-specific SHA-256 digests before register
+selection and planning. Synthetic tests detect swapped Booters and changes
+to each file. All 17 firmware tests and six offline gates passed. Production
+trust, OEM compatibility and GPU execution remain open.
+
 ## 0.18.1 development checkpoint — 2026-12-13
 
 Corrected the synthetic scrubber fixture to reflect the distinct public SEC2

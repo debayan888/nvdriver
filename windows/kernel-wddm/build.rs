@@ -54,6 +54,7 @@ fn main() {
 
     println!("cargo:rerun-if-changed=defs/ntoskrnl.def");
     println!("cargo:rerun-if-changed=defs/hal.def");
+    println!("cargo:rerun-if-changed=defs/cng.def");
     println!("cargo:rerun-if-env-changed=WDK_KM_LIB_DIR");
 
     if let Some(wdk_dir) = find_wdk_km_x64_dir() {
@@ -64,6 +65,7 @@ fn main() {
             &defs_dir.join("ntoskrnl.def"),
             &out_dir.join("ntoskrnl.lib"),
         );
+        generate_import_lib(&defs_dir.join("cng.def"), &out_dir.join("cng.lib"));
         generate_import_lib(&defs_dir.join("hal.def"), &out_dir.join("hal.lib"));
         println!("cargo:rustc-link-search=native={}", out_dir.display());
     }

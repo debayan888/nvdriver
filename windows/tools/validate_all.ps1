@@ -17,6 +17,7 @@ $SourceFiles = @(
     Get-ChildItem (Join-Path $RepoRoot "src") -Filter *.rs -File -Recurse
     Get-ChildItem (Join-Path $RepoRoot "kernel-wddm/src") -Filter *.rs -File -Recurse
     Get-ChildItem (Join-Path $RepoRoot "src") -Filter Cargo.toml -File -Recurse
+    Get-ChildItem (Join-Path $RepoRoot "kernel-wddm/defs") -Filter *.def -File
 )
 foreach ($Name in @("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "kernel-wddm/Cargo.toml", "kernel-wddm/Cargo.lock", "kernel-wddm/build.rs", "tools/validate_all.ps1", "tools/build_sys.ps1", "tools/build_sys.py", "tools/check_kernel_module.py", "tests/kernel-module-gate/test_pe_gate_cases.py")) {
     $SourceFiles += Get-Item (Join-Path $RepoRoot $Name)

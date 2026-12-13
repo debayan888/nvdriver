@@ -85,3 +85,13 @@ The public scrubber uses ID 13. Both Booters use ID 3. Corrected the fixture,
 validated both register offsets against external headers and checked all three
 external production descriptors. The six gates passed with 138 workspace tests.
 T07 remains open for trusted package identity, OEM inputs and authentication.
+
+## 2026-12-13 — T07 component identity
+
+Windows-host CI passed at 4967186a in runs 49115425198 and 49115421732.
+The five-file owner now checks role-specific SHA-256 digests before register
+selection and planning. Synthetic tests detect swapped Booters and changes
+to each file. All 17 firmware tests and six offline gates passed. Production
+trust, OEM compatibility and GPU execution remain open.
+See [the identity checks](../analysis/ada-release-pins.md). Next establish
+independent policy provenance and verify the kernel provider boundary.

@@ -27,7 +27,8 @@ NVIDIA bases. Historical upstream wave reports are not current release evidence.
 
 ## Firmware compatibility
 
-The [v0.18.1 release and role checks](analysis/gsp-release.md) require a separate expected
+The [v0.19 firmware owner](analysis/ada-release-pins.md) checks all five files
+against independent role digests before planning. The [v0.18.1 release and role checks](analysis/gsp-release.md) require a separate expected
 GSP version and reject ambiguous selected ELF sections. Package authentication,
 OEM compatibility and native boot integration are still open.
 
@@ -77,12 +78,12 @@ It writes source-hashed results and refuses implicit native mode on Linux.
 and external-reference checks. Compile-only retained-method probes cover code the
 unfinished resident link would omit; none is executed as a driver.
 
-Current Linux-hosted evidence: **138 workspace tests**, **46 native-boundary host
+Current Linux-hosted evidence: **138 workspace tests**, **49 native-boundary host
 tests**, selected WDK ABI checks, **100,030 timing conversions**, source-reference
 traces, six offline gates and retained-method PE checks pass. These are offline
 results. Native Windows/kernel/GPU execution, display/color, voltage/power/thermal
-behavior and performance comparisons remain unrun. The [Windows-host CI job](https://github.com/debayan888/nvdriver/actions/runs/49115220235) passed the six-step build/offline gate and
-seven host-mock suites at commit `10488cff`. It publishes logs/audit JSON only,
+behavior and performance comparisons remain unrun. The [Windows-host CI job](https://github.com/debayan888/nvdriver/actions/runs/49115425198) passed the six-step build/offline gate and
+seven host-mock suites at commit `4967186a`. It publishes logs/audit JSON only,
 never an installable driver binary. This is not a Windows kernel/GPU boot test.
 
 ## First candidate and recovery

@@ -55,7 +55,8 @@ certification and supported-device acceptance process.
 ## Firmware compatibility progress
 
 T07 checks exact container release metadata and uniqueness of the selected
-sections. A trusted package manifest, matching Booter and scrubber provenance,
+sections. The [five-file digest check](../analysis/ada-release-pins.md)
+rejects swapped Booters under synthetic pins. A trusted package manifest, matching Booter and scrubber provenance,
 signature authentication and actual platform inputs are still required.
 
 ## Current queue

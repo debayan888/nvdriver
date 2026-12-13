@@ -415,6 +415,113 @@ mod tests {
             scrubber: firmware::FirmwareName::new(&names[4]).unwrap(),
         }
     }
+    fn digest(input: &[u8]) -> [u8; 32] {
+        unsafe { firmware::file_sha256(input) }.unwrap()
+    }
+    fn pins() -> firmware::AdaReleasePins<'static> {
+        let b = bundle_fixture::Bundle::new();
+        firmware::AdaReleasePins {
+            release: "620.85.02",
+            gsp: digest(&b.gsp),
+            booter_load: digest(&b.booter_load),
+            booter_unload: digest(&b.booter_unload),
+            riscv_bootloader: digest(&b.riscv_bootloader),
+            scrubber: digest(&b.scrubber),
+        }
+    }
+    fn pinned(owner: &firmware::AdaFirmwareBuffers) -> firmware::PinnedFirmware<'_> {
+        unsafe { owner.match_release(&pins()) }.unwrap()
+    }
+    #[test]
+    fn sha256_known_answer() {
+        assert_eq!(
+            digest(b"abc"),
+            [
+                0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40, 0xde, 0x5d, 0xae,
+                0x22, 0x23, 0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c, 0xb4, 0x10, 0xff, 0x61,
+                0xf2, 0x00, 0x15, 0xad
+            ]
+        );
+    }
+    #[test]
+    fn reject_swapped_booters_and_changed_files() {
+        use ArtifactRole::*;
+        nt::reset();
+        assert_eq!(
+            unsafe { firmware::initialize_driver_directory(object()) },
+            NtStatus::SUCCESS
+        );
+        let expected = pins();
+        for (i, role) in [
+            Gsp,
+            BooterLoad,
+            BooterUnload,
+            RiscvBootloader,
+            Scrubber,
+            BooterLoad,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            bundle_sources();
+            let mut names = leaf_units();
+            if i == 5 {
+                names.swap(1, 2);
+            } else {
+                let name = String::from_utf16(&names[i]).unwrap();
+                nt::with(|s| *s.sources.get_mut(&name).unwrap().last_mut().unwrap() ^= 1);
+            }
+            let owner = unsafe { firmware::load_ada_firmware(bundle_names(&names)) }.unwrap();
+            assert_eq!(
+                unsafe { owner.match_release(&expected) }.err(),
+                Some(firmware::PinError::Mismatch(role))
+            );
+            drop(owner);
+        }
+        unsafe { firmware::release_driver_directory() };
+        nt::clean();
+        nt::with(|s| assert_eq!((s.allocations, s.frees), (30, 30)));
+    }
+    #[test]
+    fn invalid_policy_and_retry_without_reopening() {
+        nt::reset();
+        bundle_sources();
+        assert_eq!(
+            unsafe { firmware::initialize_driver_directory(object()) },
+            NtStatus::SUCCESS
+        );
+        let owner = unsafe { firmware::load_ada_firmware(bundle_names(&leaf_units())) }.unwrap();
+        unsafe { firmware::release_driver_directory() };
+        let good = pins();
+        for policy in [
+            firmware::AdaReleasePins {
+                release: "",
+                ..good
+            },
+            firmware::AdaReleasePins {
+                release: "bad\0version",
+                ..good
+            },
+            firmware::AdaReleasePins {
+                scrubber: [0; 32],
+                ..good
+            },
+            firmware::AdaReleasePins {
+                booter_unload: good.booter_load,
+                ..good
+            },
+        ] {
+            assert_eq!(
+                unsafe { owner.match_release(&policy) }.err(),
+                Some(firmware::PinError::InvalidPolicy)
+            );
+        }
+        nt::with(|s| s.sources.clear());
+        assert!(pinned(&owner).plan(bundle_fixture::fuses(), false).is_ok());
+        drop(owner);
+        nt::clean();
+        nt::with(|s| assert_eq!((s.opens, s.frees), (5, 5)));
+    }
     fn bundle_sources() {
         let b = bundle_fixture::Bundle::new();
         nt::with(|s| {
@@ -681,12 +788,13 @@ mod tests {
         );
         let names = leaf_units();
         let owner = unsafe { firmware::load_ada_firmware(bundle_names(&names)) }.unwrap();
-        assert_eq!(owner.signature_registers().unwrap().booter_load, 0x824148);
+        assert_eq!(
+            pinned(&owner).signature_registers().unwrap().booter_load,
+            0x824148
+        );
         nt::with(|s| assert_eq!((s.opens, s.closes, s.allocations, s.frees), (5, 5, 5, 0)));
         unsafe { firmware::release_driver_directory() };
-        let plan = owner
-            .plan(bundle_fixture::fuses(), false, "620.85.02")
-            .unwrap();
+        let plan = pinned(&owner).plan(bundle_fixture::fuses(), false).unwrap();
         assert_eq!(plan.payload().sizes().firmware_bytes, 4097);
         assert_eq!(plan.booter_load().signature_index(), 1);
         assert_eq!(plan.booter_unload().signature_index(), 0);
@@ -743,9 +851,7 @@ mod tests {
                     s.config.read_fail_at = None;
                 });
                 let owner = unsafe { firmware::load_ada_firmware(bundle_names(&names)) }.unwrap();
-                assert!(owner
-                    .plan(bundle_fixture::fuses(), false, "620.85.02")
-                    .is_ok());
+                assert!(pinned(&owner).plan(bundle_fixture::fuses(), false).is_ok());
                 drop(owner);
                 unsafe { firmware::release_driver_directory() };
                 nt::clean();
@@ -792,16 +898,20 @@ mod tests {
         let names = leaf_units();
         let owner = unsafe { firmware::load_ada_firmware(bundle_names(&names)) }.unwrap();
         assert_eq!(
-            owner
-                .plan(bundle_fixture::fuses(), false, "620.85.01")
-                .unwrap_err()
-                .role,
+            unsafe {
+                owner.match_release(&firmware::AdaReleasePins {
+                    release: "620.85.01",
+                    ..pins()
+                })
+            }
+            .unwrap()
+            .plan(bundle_fixture::fuses(), false)
+            .unwrap_err()
+            .role,
             ArtifactRole::Gsp
         );
         nt::with(|s| assert_eq!((s.allocations, s.frees), (5, 0)));
-        assert!(owner
-            .plan(bundle_fixture::fuses(), false, "620.85.02")
-            .is_ok());
+        assert!(pinned(&owner).plan(bundle_fixture::fuses(), false).is_ok());
         drop(owner);
         unsafe { firmware::release_driver_directory() };
         nt::clean();
@@ -819,9 +929,16 @@ mod tests {
         nt::with(|s| s.sources.get_mut("ada-scrub.bin").unwrap()[0] = 0);
         let names = leaf_units();
         let owner = unsafe { firmware::load_ada_firmware(bundle_names(&names)) }.unwrap();
+        let mut malformed = bundle_fixture::Bundle::new().scrubber;
+        malformed[0] = 0;
+        let policy = firmware::AdaReleasePins {
+            scrubber: digest(&malformed),
+            ..pins()
+        };
         assert_eq!(
-            owner
-                .plan(bundle_fixture::fuses(), false, "620.85.02")
+            unsafe { owner.match_release(&policy) }
+                .unwrap()
+                .plan(bundle_fixture::fuses(), false)
                 .unwrap_err()
                 .role,
             ArtifactRole::Scrubber
@@ -834,12 +951,10 @@ mod tests {
         let mut fuses = bundle_fixture::fuses();
         fuses.booter_load = u32::MAX;
         assert_eq!(
-            owner.plan(fuses, false, "620.85.02").unwrap_err().role,
+            pinned(&owner).plan(fuses, false).unwrap_err().role,
             ArtifactRole::BooterLoad
         );
-        assert!(owner
-            .plan(bundle_fixture::fuses(), false, "620.85.02")
-            .is_ok());
+        assert!(pinned(&owner).plan(bundle_fixture::fuses(), false).is_ok());
         drop(owner);
         unsafe { firmware::release_driver_directory() };
         nt::clean();

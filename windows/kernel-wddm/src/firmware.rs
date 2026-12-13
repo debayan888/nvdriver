@@ -306,26 +306,143 @@ pub struct AdaFirmwareBuffers {
     riscv_bootloader: FirmwareBuffer,
     scrubber: FirmwareBuffer,
 }
-impl AdaFirmwareBuffers {
-    pub fn bytes(&self) -> AdaArtifactBytes<'_> {
-        AdaArtifactBytes {
-            gsp: self.gsp.as_slice(),
-            booter_load: self.booter_load.as_slice(),
-            booter_unload: self.booter_unload.as_slice(),
-            riscv_bootloader: self.riscv_bootloader.as_slice(),
-            scrubber: self.scrubber.as_slice(),
+/// Policy must ultimately come from an independently authenticated release.
+/// Matching caller-supplied pins alone does not establish trust.
+#[derive(Clone, Copy)]
+pub struct AdaReleasePins<'a> {
+    pub release: &'a str,
+    pub gsp: [u8; 32],
+    pub booter_load: [u8; 32],
+    pub booter_unload: [u8; 32],
+    pub riscv_bootloader: [u8; 32],
+    pub scrubber: [u8; 32],
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum PinError {
+    InvalidPolicy,
+    Hash(ArtifactRole, NtStatus),
+    Mismatch(ArtifactRole),
+}
+
+#[cfg(target_os = "windows")]
+#[cfg_attr(test, link(name = "bcrypt"))]
+#[cfg_attr(not(test), link(name = "cng"))]
+unsafe extern "system" {
+    fn BCryptHash(
+        algorithm: Handle,
+        secret: *const u8,
+        secret_len: u32,
+        input: *const u8,
+        len: u32,
+        output: *mut u8,
+        output_len: u32,
+    ) -> i32;
+}
+
+/// # Safety
+/// Windows kernel callers must execute at PASSIVE_LEVEL.
+pub(super) unsafe fn file_sha256(input: &[u8]) -> Result<[u8; 32], NtStatus> {
+    let mut digest = [0; 32];
+    #[cfg(target_os = "windows")]
+    {
+        let len = u32::try_from(input.len()).map_err(|_| NtStatus::INVALID_PARAMETER)?;
+        // bcrypt.h (26100), BCRYPT_SHA256_ALG_HANDLE. No secret for SHA-256.
+        // BCryptHash borrows the entire immutable input for this synchronous call.
+        let status = unsafe {
+            BCryptHash(
+                0x41usize as Handle,
+                core::ptr::null(),
+                0,
+                input.as_ptr(),
+                len,
+                digest.as_mut_ptr(),
+                32,
+            )
+        };
+        if status != 0 {
+            return Err(NtStatus(status));
         }
     }
+    #[cfg(all(test, target_os = "linux"))]
+    {
+        #[link(name = "crypto")]
+        unsafe extern "C" {
+            fn SHA256(input: *const u8, len: usize, output: *mut u8) -> *mut u8;
+        }
+        if unsafe { SHA256(input.as_ptr(), input.len(), digest.as_mut_ptr()) }.is_null() {
+            return Err(NtStatus::UNSUCCESSFUL);
+        }
+    }
+    #[cfg(not(any(target_os = "windows", all(test, target_os = "linux"))))]
+    compile_error!("No firmware digest provider for this target");
+    Ok(digest)
+}
+
+pub struct PinnedFirmware<'a> {
+    bytes: AdaArtifactBytes<'a>,
+    release: &'a str,
+}
+
+impl AdaFirmwareBuffers {
+    /// Hash the same immutable buffers used for parsing, without reopening paths.
+    ///
+    /// # Safety
+    /// Call at PASSIVE_LEVEL. Pins must be supplied independently of these files.
+    pub unsafe fn match_release<'a>(
+        &'a self,
+        pins: &AdaReleasePins<'a>,
+    ) -> Result<PinnedFirmware<'a>, PinError> {
+        use ArtifactRole::*;
+        let entries = [
+            (Gsp, &self.gsp, &pins.gsp),
+            (BooterLoad, &self.booter_load, &pins.booter_load),
+            (BooterUnload, &self.booter_unload, &pins.booter_unload),
+            (
+                RiscvBootloader,
+                &self.riscv_bootloader,
+                &pins.riscv_bootloader,
+            ),
+            (Scrubber, &self.scrubber, &pins.scrubber),
+        ];
+        if pins.release.is_empty() || pins.release.as_bytes().contains(&0) {
+            return Err(PinError::InvalidPolicy);
+        }
+        for (i, (_, _, pin)) in entries.iter().enumerate() {
+            if **pin == [0; 32] || entries[..i].iter().any(|(_, _, other)| other == pin) {
+                return Err(PinError::InvalidPolicy);
+            }
+        }
+        for (role, file, pin) in entries {
+            let actual = unsafe { file_sha256(file.as_slice()) }
+                .map_err(|status| PinError::Hash(role, status))?;
+            if actual != *pin {
+                return Err(PinError::Mismatch(role));
+            }
+        }
+        Ok(PinnedFirmware {
+            release: pins.release,
+            bytes: AdaArtifactBytes {
+                gsp: self.gsp.as_slice(),
+                booter_load: self.booter_load.as_slice(),
+                booter_unload: self.booter_unload.as_slice(),
+                riscv_bootloader: self.riscv_bootloader.as_slice(),
+                scrubber: self.scrubber.as_slice(),
+            },
+        })
+    }
+}
+
+impl<'a> PinnedFirmware<'a> {
     pub fn signature_registers(&self) -> Result<AdaSignatureRegisters, ArtifactParseError> {
-        self.bytes().signature_registers()
+        self.bytes.signature_registers()
     }
     pub fn plan(
         &self,
         fuses: AdaSignatureFuses,
         cc_mode: bool,
-        expected_release: &str,
-    ) -> Result<AdaArtifactPlan<'_>, ArtifactParseError> {
-        AdaArtifactPlan::parse(self.bytes(), fuses, cc_mode, expected_release)
+    ) -> Result<AdaArtifactPlan<'a>, ArtifactParseError> {
+        AdaArtifactPlan::parse(self.bytes, fuses, cc_mode, self.release)
     }
 }
 
