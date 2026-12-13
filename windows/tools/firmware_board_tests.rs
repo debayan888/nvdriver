@@ -334,10 +334,15 @@ mod board_tests {
         adapter.image.fill(0);
         assert_eq!(matched.fwsec_register(), 0x8241e0);
         use nv_win_core::gpu::ada_wpr::{FramebufferInputs, SysmemBuffers};
-        let artifacts = matched
-            .files()
-            .plan(bundle_fixture::fuses(), false)
+        let boot = matched
+            .boot_plan(bundle_fixture::fuses(), false, 3)
             .unwrap();
+        assert_eq!(boot.adapter(), core::ptr::from_mut(&mut adapter).cast());
+        assert_eq!(boot.image_bytes(), 0x500);
+        assert!(matched
+            .boot_plan(bundle_fixture::fuses(), false, u32::MAX)
+            .is_err());
+        let artifacts = boot.artifacts();
         let platform = FramebufferInputs {
             fb_size: 6 << 30,
             vga_workspace_offset: None,
@@ -362,7 +367,7 @@ mod board_tests {
         handoff.write_metadata(&mut metadata).unwrap();
         let region = handoff.into_frts_region();
         assert!(matched.restore_plan(3).is_ok());
-        let plan = matched.frts_plan(3, &region).unwrap();
+        let plan = boot.frts(&region).unwrap();
         let mut output = [0u8; 0x500];
         assert_eq!(plan.write_image(&mut output).unwrap().signature_index, 2);
         let read64 = |i: usize| u64::from_le_bytes(metadata[i..i + 8].try_into().unwrap());

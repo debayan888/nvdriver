@@ -65,6 +65,7 @@ struct State {
     fail_object: Option<usize>,
     fail_stage: u8,
     alias: bool,
+    alias_fwsec: bool,
     overflow: bool,
 }
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -175,7 +176,9 @@ unsafe extern "system" fn adl(a: *mut AllocateAdlArgs) -> i32 {
         if s.fail_object == Some(id) && s.fail_stage == 3 {
             return NtStatus::NO_SUCH_DEVICE.raw();
         }
-        let base = if s.alias && role == 2 {
+        let base = if s.alias_fwsec && role == 10 {
+            logical(3)
+        } else if s.alias && role == 2 {
             logical(id - 1)
         } else {
             logical(id)
@@ -280,7 +283,17 @@ fn platform() -> FramebufferInputs {
         paging_config: 0,
     }
 }
-unsafe fn prepare(plan: &AdaArtifactPlan<'_>) -> Result<AdaPreparedMemory, NtStatus> {
+fn boot<'a>(
+    sources: &'a fixture::Bundle,
+    rom: &'a [u8],
+    adapter: usize,
+    fuse: u32,
+) -> Result<laptop_boot::LaptopBootPlan<'a>, nv_win_core::gpu::ga10x_gsp::LayoutError> {
+    let files =
+        AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
+    laptop_boot::LaptopBootPlan::new(files, adapter as nt::Handle, rom, fuse)
+}
+unsafe fn prepare(plan: &laptop_boot::LaptopBootPlan<'_>) -> Result<AdaPreparedMemory, NtStatus> {
     unsafe {
         AdaPreparedMemory::prepare(
             &binding(),
@@ -297,12 +310,12 @@ fn r64(b: &[u8], offset: usize) -> u64 {
 }
 
 #[test]
-fn all_nine_buffers_contain_exact_prepared_bytes_and_logical_addresses() {
+fn all_ten_buffers_contain_exact_prepared_bytes_and_logical_addresses() {
     reset();
     let sources = fixture::Bundle::new();
     let original = sources.gsp.clone();
-    let plan =
-        AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
+    let rom = executable_fixture();
+    let plan = boot(&sources, &rom, ADAPTER, 3).unwrap();
     let mut owner = unsafe { prepare(&plan) }.unwrap();
     assert_eq!(owner.normal_boot_argument(), logical(1));
     let meta = unsafe { owner.bytes(PreparedBuffer::Metadata) };
@@ -359,7 +372,7 @@ fn all_nine_buffers_contain_exact_prepared_bytes_and_logical_addresses() {
         assert_eq!(plan.dmem().source_offset(), 0);
     }
     assert_eq!(sources.gsp, original);
-    with(|s| assert_eq!((s.creates, s.destroys, s.pool.len()), (9, 0, 2)));
+    with(|s| assert_eq!((s.creates, s.destroys, s.pool.len()), (10, 0, 2)));
     unsafe {
         owner.close();
         owner.close();
@@ -376,14 +389,14 @@ fn all_nine_buffers_contain_exact_prepared_bytes_and_logical_addresses() {
     );
     drop(owner);
     clean();
-    with(|s| assert_eq!((s.destroys, s.pool_frees), (9, 2)));
+    with(|s| assert_eq!((s.destroys, s.pool_frees), (10, 2)));
 }
 #[test]
 fn every_object_acquisition_failure_unwinds_all_prefix_owners() {
     let sources = fixture::Bundle::new();
-    let plan =
-        AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
-    for object in 1..=9 {
+    let rom = executable_fixture();
+    let plan = boot(&sources, &rom, ADAPTER, 3).unwrap();
+    for object in 1..=10 {
         for stage in 1..=3 {
             reset();
             with(|s| {
@@ -413,8 +426,8 @@ fn every_object_acquisition_failure_unwinds_all_prefix_owners() {
 #[test]
 fn private_state_run_storage_and_budget_fail_without_leaks() {
     let sources = fixture::Bundle::new();
-    let plan =
-        AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
+    let rom = executable_fixture();
+    let plan = boot(&sources, &rom, ADAPTER, 3).unwrap();
     for fail in 1..=2 {
         reset();
         with(|s| s.pool_failure = Some(fail));
@@ -439,8 +452,8 @@ fn private_state_run_storage_and_budget_fail_without_leaks() {
 #[test]
 fn overlapping_logical_allocations_bad_geometry_and_end_overflow_roll_back() {
     let sources = fixture::Bundle::new();
-    let plan =
-        AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
+    let rom = executable_fixture();
+    let plan = boot(&sources, &rom, ADAPTER, 3).unwrap();
     for case in 0..3 {
         reset();
         with(|s| {
@@ -470,7 +483,7 @@ fn overlapping_logical_allocations_bad_geometry_and_end_overflow_roll_back() {
             })
         );
         clean();
-        with(|s| assert_eq!((s.creates, s.destroys), (9, 9)));
+        with(|s| assert_eq!((s.creates, s.destroys), (10, 10)));
     }
 }
 
@@ -499,11 +512,11 @@ fn mismatched_hs_engine_and_unloaded_signature_fail_preflight_and_release_all_ow
             continue;
         }
         assert_eq!(
-            unsafe { prepare(&parsed.unwrap()) }.err(),
+            unsafe { prepare(&boot(&sources, &executable_fixture(), ADAPTER, 3).unwrap()) }.err(),
             Some(NtStatus::INVALID_PARAMETER)
         );
         clean();
-        with(|s| assert_eq!((s.creates, s.destroys, s.pool_frees), (9, 9, 2)));
+        with(|s| assert_eq!((s.creates, s.destroys, s.pool_frees), (10, 10, 2)));
     }
 }
 
@@ -512,8 +525,8 @@ fn retained_backing_survives_failed_submission_until_explicit_teardown() {
     use preparation::AdaDmaBacking;
     reset();
     let sources = fixture::Bundle::new();
-    let plan =
-        AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
+    let rom = executable_fixture();
+    let plan = boot(&sources, &rom, ADAPTER, 3).unwrap();
     let mut backing = AdaDmaBacking::retain(unsafe { prepare(&plan) }.unwrap()).unwrap();
     assert_eq!(backing.normal_boot_argument(), logical(1));
     fn submit(owner: &mut AdaDmaBacking) -> Result<(), NtStatus> {
@@ -526,12 +539,22 @@ fn retained_backing_survives_failed_submission_until_explicit_teardown() {
         Err(NtStatus::UNSUCCESSFUL)
     }
     assert_eq!(submit(&mut backing), Err(NtStatus::UNSUCCESSFUL));
-    with(|s| assert_eq!((s.objects.len(), s.destroys, s.pool_frees), (9, 0, 0)));
+    let lease = backing.lease(PreparedHs::FwsecFrts).unwrap();
+    assert_eq!(
+        lease.plan().engine(),
+        nv_win_core::gpu::falcon_reset::AdaFalcon::Gsp
+    );
+    assert_eq!(lease.plan().dma().imem().source_base(), logical(10));
+    assert_eq!(
+        backing.frts_region().unwrap().framebuffer_offset(),
+        0x17fe00000
+    );
+    with(|s| assert_eq!((s.objects.len(), s.destroys, s.pool_frees), (10, 0, 0)));
     // This fixture never submits to a device. All access has stopped.
     let mut released = unsafe { backing.into_quiescent() };
     unsafe { released.close() };
     clean();
-    with(|s| assert_eq!((s.destroys, s.pool_frees), (9, 2)));
+    with(|s| assert_eq!((s.destroys, s.pool_frees), (10, 2)));
     assert!(matches!(
         AdaDmaBacking::retain(released),
         Err(NtStatus::INVALID_PARAMETER)
@@ -544,9 +567,8 @@ include!("rom_fixture.rs");
 #[test]
 fn frts_matches_retained_metadata_and_bad_reservations_unwind() {
     let sources = fixture::Bundle::new();
-    let artifacts =
-        AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
     let rom = executable_fixture();
+    let artifacts = boot(&sources, &rom, ADAPTER, 3).unwrap();
     for size in [0, 4096, 0x100001, 0x200000, 0x100000] {
         reset();
         let mut p = platform();
@@ -563,19 +585,74 @@ fn frts_matches_retained_metadata_and_bad_reservations_unwind() {
         };
         if size != 0x100000 {
             assert_eq!(result.err(), Some(NtStatus::INVALID_PARAMETER));
-            with(|s| assert_eq!((s.creates, s.destroys), (9, 9)));
+            with(|s| assert_eq!((s.creates, s.destroys), (10, 10)));
         } else {
             let owner = result.unwrap();
             let meta = unsafe { owner.bytes(PreparedBuffer::Metadata) };
             let plan = owner.frts_region().unwrap().plan(&rom, 3).unwrap();
             let mut bytes = [0; 0x500];
             plan.write_image(&mut bytes).unwrap();
+            assert_eq!(unsafe { owner.bytes(PreparedBuffer::FwsecFrts) }, &bytes);
+            let lease = owner.hs_launch_lease(PreparedHs::FwsecFrts).unwrap();
+            assert_eq!(
+                lease.plan().engine(),
+                nv_win_core::gpu::falcon_reset::AdaFalcon::Gsp
+            );
+            let imem = lease.plan().dma().imem();
+            assert_eq!(
+                imem.source_base() + u64::from(imem.source_offset()),
+                logical(10)
+            );
             let pages =
                 |i: usize| u64::from(u32::from_le_bytes(bytes[i..i + 4].try_into().unwrap()));
             assert_eq!(pages(0x220) * 4096, r64(meta, 0x98));
             assert_eq!(pages(0x224) * 4096, r64(meta, 0xa0));
             assert_eq!((pages(0x220) + pages(0x224)) * 4096, r64(meta, 0xa8));
         }
+        clean();
+    }
+}
+
+#[test]
+fn fwsec_invalid_source_and_wrong_adapter_fail_before_allocation() {
+    reset();
+    let sources = fixture::Bundle::new();
+    let mut rom = executable_fixture();
+    assert!(boot(&sources, &rom, 0, 3).is_err());
+    assert!(boot(&sources, &rom, ADAPTER, u32::MAX).is_err());
+    assert_eq!(
+        unsafe { prepare(&boot(&sources, &rom, ADAPTER + 1, 3).unwrap()) }.err(),
+        Some(NtStatus::INVALID_PARAMETER)
+    );
+    rom[0x424] = 1;
+    assert!(boot(&sources, &rom, ADAPTER, 3).is_err());
+    with(|s| assert_eq!((s.creates, s.pool_calls), (0, 0)));
+    clean();
+}
+
+#[test]
+fn fwsec_alias_or_late_patch_error_releases_every_owner() {
+    let sources = fixture::Bundle::new();
+    for alias in [true, false] {
+        reset();
+        let mut rom = executable_fixture();
+        if alias {
+            with(|s| s.alias_fwsec = true);
+        } else {
+            // Invalid DMEM command-buffer offset, discovered during image patching.
+            rom[0x8ac + 0x100 + 0x88..0x8ac + 0x100 + 0x8c]
+                .copy_from_slice(&u32::MAX.to_le_bytes());
+        }
+        let plan = boot(&sources, &rom, ADAPTER, 3).unwrap();
+        assert_eq!(
+            unsafe { prepare(&plan) }.err(),
+            Some(if alias {
+                NtStatus::UNSUCCESSFUL
+            } else {
+                NtStatus::INVALID_PARAMETER
+            })
+        );
+        with(|s| assert_eq!((s.creates, s.destroys, s.pool_frees), (10, 10, 2)));
         clean();
     }
 }

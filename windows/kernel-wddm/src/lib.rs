@@ -11,6 +11,7 @@ pub mod falcon_io;
 pub mod firmware;
 pub mod gsp_session;
 mod intrinsics;
+pub mod laptop_boot;
 pub mod nt;
 pub mod pci;
 pub mod sync;

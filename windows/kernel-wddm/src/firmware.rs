@@ -330,6 +330,7 @@ pub enum PinError {
     RomHash(NtStatus),
     RomMismatch,
     Fwsec(LayoutError),
+    Artifacts(ArtifactParseError),
     ConfigRead(NtStatus),
     ConfigLength(u32),
     UnsupportedBoard,
@@ -474,12 +475,33 @@ const APPROVED: &[BoardRecord<'static>] = &[];
 
 /// Keep the single checked ROM snapshot alive for every borrowed FWSEC plan.
 pub struct LaptopFirmware<'a> {
+    adapter: Handle,
     files: PinnedFirmware<'a>,
     rom: FirmwareBuffer,
     fwsec_register: u32,
 }
 
 impl<'a> LaptopFirmware<'a> {
+    /// All fuse observations must belong to this live adapter and attempt.
+    pub fn boot_plan(
+        &self,
+        fuses: AdaSignatureFuses,
+        cc_mode: bool,
+        fwsec_fuse: u32,
+    ) -> Result<crate::laptop_boot::LaptopBootPlan<'_>, PinError> {
+        let artifacts = self
+            .files
+            .plan(fuses, cc_mode)
+            .map_err(PinError::Artifacts)?;
+        crate::laptop_boot::LaptopBootPlan::new(
+            artifacts,
+            self.adapter,
+            self.rom.as_slice(),
+            fwsec_fuse,
+        )
+        .map_err(PinError::Fwsec)
+    }
+
     pub fn files(&self) -> &PinnedFirmware<'a> {
         &self.files
     }
@@ -554,6 +576,7 @@ impl AdaFirmwareBuffers {
         }
         let fwsec_register = fwsec.ucode.fuse_register().map_err(PinError::Fwsec)?;
         Ok(LaptopFirmware {
+            adapter: handle,
             files,
             rom,
             fwsec_register,

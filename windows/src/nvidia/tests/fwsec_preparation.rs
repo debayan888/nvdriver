@@ -354,3 +354,49 @@ fn v3_retains_virtual_instruction_address_distinct_from_physical_placement() {
         0x1200
     );
 }
+
+#[test]
+fn v3_rejects_aliases_and_duplicate_mappers_before_copy() {
+    let dmem = 0x8ac + 0x100;
+    for (field, value) in [
+        (dmem + 0x88, 0x20),  // interface
+        (dmem + 0x88, 0xbf),  // mapper's last byte
+        (dmem + 0x88, 0x1d1), // command tail overlaps signature by one byte
+        (0x408, 0x80),        // signature covers mapper
+        (0x408, 0x20),        // signature covers interface
+        (dmem + 0x2c, 4),     // duplicate mapper
+    ] {
+        let mut rom = executable_fixture();
+        w32(&mut rom, field, value);
+        let plan = FwsecV3Plan::from_vbios(
+            &rom,
+            3,
+            FwsecCommand::Frts {
+                framebuffer_offset: 1 << 20,
+            },
+        )
+        .unwrap();
+        let mut output = [0xa5; 0x500];
+        assert_eq!(
+            plan.write_image(&mut output).unwrap_err(),
+            LayoutError::BadLayout
+        );
+        assert_eq!(output, [0xa5; 0x500]);
+    }
+    for offset in [0xc0, 0x1d0, 0x380] {
+        let mut rom = executable_fixture();
+        w32(&mut rom, dmem + 0x88, offset);
+        let plan = FwsecV3Plan::from_vbios(
+            &rom,
+            3,
+            FwsecCommand::Frts {
+                framebuffer_offset: 1 << 20,
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            plan.write_image(&mut [0; 0x500]).unwrap().command_offset,
+            offset
+        );
+    }
+}

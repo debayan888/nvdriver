@@ -498,6 +498,10 @@ impl<'a> FwsecV3Plan<'a> {
             self.signature_offset,
             self.firmware.ucode.sig_size as usize,
         )?;
+        let raw_dmem = image
+            .get(self.firmware.ucode.dmem_base_img as usize..)
+            .ok_or(Error::Truncated)?;
+        validate_v3_patches(raw_dmem, &self.firmware, self.command)?;
         let output = span_mut(output, 0, self.required_image_bytes())?;
         zero(output);
         for (dest, source) in output.iter_mut().zip(image.iter()) {
@@ -651,6 +655,61 @@ const FWSEC_FRTS_CMD_BYTES: usize = 48;
 const FWSEC_READ_VBIOS_DESC_BYTES: usize = 24;
 const FALCON_DMEM_INIT_CMD_OFFSET: usize = 44;
 
+fn mapper(dmem: &[u8], interface: u32, unique: bool) -> Result<(usize, u32, usize)> {
+    let ih = interface as usize;
+    let count = usize::from(rd8(dmem, ih + 3)?);
+    if count < 2 {
+        return Err(Error::BadLayout); // "too few interface entries found for FWSEC cmd"
+    }
+    let mut app = ih + FALCON_APP_IFACE_HDR_BYTES;
+    let mut map: Option<usize> = None;
+    let mut last_dmem_offset = 0u32;
+    for _ in 0..count {
+        span(dmem, app, FALCON_APP_IFACE_ENTRY_BYTES)?;
+        last_dmem_offset = rd32(dmem, app + 4)?;
+        if rd32(dmem, app)? == 4 {
+            // FALCON_APPLICATION_INTERFACE_ENTRY_ID_DMEMMAPPER
+            let m = last_dmem_offset as usize;
+            span(dmem, m, FALCON_DMEM_MAPPER_BYTES)?;
+            if unique && map.is_some() {
+                return Err(Error::BadLayout);
+            }
+            map = Some(m);
+        }
+        app += FALCON_APP_IFACE_ENTRY_BYTES;
+    }
+    let map = map.ok_or(Error::NotFound)?; // "failed to find required interface entry"
+
+    Ok((map, last_dmem_offset, app))
+}
+
+// The generic reference patcher keeps last-match behavior. A prepared V3
+// image must preserve its interface, mapper, arguments and signature together.
+fn validate_v3_patches(dmem: &[u8], fw: &Fwsec, command: u32) -> Result<()> {
+    let (map, _, table_end) = mapper(dmem, fw.interface, true)?;
+    let start = fw.interface as usize;
+    let args = if command == FWSEC_CMD_FRTS {
+        FWSEC_FRTS_CMD_BYTES
+    } else {
+        FWSEC_READ_VBIOS_DESC_BYTES
+    };
+    let regions = [
+        (start, table_end - start),
+        (map, FALCON_DMEM_MAPPER_BYTES),
+        (rd32(dmem, map + 8)? as usize, args),
+        (fw.ucode.dmem_sign as usize, fw.ucode.sig_size as usize),
+    ];
+    for (i, &(base, size)) in regions.iter().enumerate() {
+        span(dmem, base, size)?;
+        for &(previous, length) in &regions[..i] {
+            if base < previous + length && previous < base + size {
+                return Err(Error::BadLayout);
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Patches FWSEC's DMEM (a copy in the image buffer, `dmem` = its DMEM part) through the DMEM-mapper application
 /// interface: the command to run and its arguments (FRTS: the FRTS region, 4 KiB units). Returns the command
 /// buffer's DMEM offset.
@@ -663,11 +722,6 @@ const FALCON_DMEM_INIT_CMD_OFFSET: usize = 44;
 /// against the command buffer's own offset. Only the final write is additionally kept inside `dmem`,
 /// where the closed driver would memcpy blind.
 pub fn patch_fwsec_dmem(dmem: &mut [u8], interface: u32, cmd: u32, frts_addr: u64) -> Result<u32> {
-    let ih = interface as usize;
-    let count = usize::from(rd8(dmem, ih + 3)?);
-    if count < 2 {
-        return Err(Error::BadLayout); // "too few interface entries found for FWSEC cmd"
-    }
     // `sizeof(FWSECLIC_FRTS_CMD)` / `sizeof(FWSECLIC_READ_VBIOS_DESC)`: 44 usable bytes plus the four
     // bytes of tail padding the 8-byte-aligned `NvU64` member adds; the closed driver copies the whole
     // struct, and bounds the command against that size.
@@ -677,22 +731,7 @@ pub fn patch_fwsec_dmem(dmem: &mut [u8], interface: u32, cmd: u32, frts_addr: u6
         FWSEC_READ_VBIOS_DESC_BYTES
     };
 
-    let mut app = ih + FALCON_APP_IFACE_HDR_BYTES;
-    let mut map: Option<usize> = None;
-    let mut last_dmem_offset = 0u32;
-    for _ in 0..count {
-        span(dmem, app, FALCON_APP_IFACE_ENTRY_BYTES)?;
-        last_dmem_offset = rd32(dmem, app + 4)?;
-        if rd32(dmem, app)? == 4 {
-            // FALCON_APPLICATION_INTERFACE_ENTRY_ID_DMEMMAPPER
-            let m = last_dmem_offset as usize;
-            span(dmem, m, FALCON_DMEM_MAPPER_BYTES)?;
-            map = Some(m);
-        }
-        app += FALCON_APP_IFACE_ENTRY_BYTES;
-    }
-    let map = map.ok_or(Error::NotFound)?; // "failed to find required interface entry"
-
+    let (map, last_dmem_offset, _) = mapper(dmem, interface, false)?;
     let c = rd32(dmem, map + 8)? as usize; // cmd_in_buffer_offset
     wr32(dmem, map + FALCON_DMEM_INIT_CMD_OFFSET, cmd)?;
     if c >= dmem.len() {

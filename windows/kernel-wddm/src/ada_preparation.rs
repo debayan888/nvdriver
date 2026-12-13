@@ -2,12 +2,12 @@
 //! This never executes firmware, writes MMIO, publishes ready state or proves
 //! signature/OEM compatibility. Native startup does not invoke this stage yet.
 
+use crate::laptop_boot::LaptopBootPlan;
 use crate::nt::{ExAllocatePool2, ExFreePoolWithTag, NVWIN_POOL_TAG, POOL_FLAG_NON_PAGED};
 use crate::wddm_interface::BoundMemoryCallbacks;
 use crate::wddm_memory::{AllocationKind, CachePolicy, WddmMemory};
 use core::{mem, ptr};
 use nv_win_abi::{NtStatus, NvStatus};
-use nv_win_core::gpu::ada_artifacts::AdaArtifactPlan;
 use nv_win_core::gpu::ada_wpr::{AdaFrtsRegion, FramebufferInputs, SysmemBuffers};
 use nv_win_core::gpu::falcon_dma::HsDmaPlan;
 use nv_win_core::gpu::falcon_hs::HsLaunchPlan;
@@ -28,16 +28,18 @@ pub enum PreparedBuffer {
     BooterLoad,
     BooterUnload,
     Scrubber,
+    FwsecFrts,
 }
-/// HS roles owned by this preparation. FWSEC requires its separate VBIOS image.
+/// Three SEC2 images and the GSP FWSEC image derived from the matched ROM.
 #[derive(Clone, Copy, Debug)]
 #[repr(usize)]
 pub enum PreparedHs {
     BooterLoad,
     BooterUnload,
     Scrubber,
+    FwsecFrts,
 }
-const COUNT: usize = 9;
+const COUNT: usize = 10;
 
 struct State {
     buffers: [Option<WddmMemory>; COUNT],
@@ -47,7 +49,7 @@ struct State {
     normal_boot_argument: u64,
     frts: Option<AdaFrtsRegion>,
     scratch: [u8; 4096],
-    hs: [HsUcode; 3],
+    hs: [HsUcode; 4],
 }
 
 /// Pool-owned preparation state keeps the page scratch/owners off kernel stack.
@@ -80,6 +82,11 @@ impl AdaDmaBacking {
     /// It does not order other engines or accesses outside this API.
     pub fn lease(&mut self, role: PreparedHs) -> Result<PreparedHsLease<'_>, NtStatus> {
         self.memory.hs_launch_lease(role)
+    }
+
+    /// Access the original region after staging, without reclaiming active DMA backing.
+    pub fn frts_region(&self) -> Result<&AdaFrtsRegion, NtStatus> {
+        self.memory.frts_region()
     }
 
     pub fn normal_boot_argument(&self) -> u64 {
@@ -120,12 +127,16 @@ impl AdaPreparedMemory {
     #[inline(never)]
     pub unsafe fn prepare(
         binding: &BoundMemoryCallbacks,
-        artifacts: &AdaArtifactPlan<'_>,
+        boot: &LaptopBootPlan<'_>,
         platform: FramebufferInputs,
         highest_physical: u64,
         highest_device: u64,
         max_bytes: usize,
     ) -> Result<Self, NtStatus> {
+        if binding.adapter_handle() != boot.adapter() {
+            return Err(NtStatus::INVALID_PARAMETER);
+        }
+        let artifacts = boot.artifacts();
         let sizes = artifacts.payload().sizes();
         let size = |bytes: u64| usize::try_from(bytes).map_err(|_| NtStatus::INVALID_PARAMETER);
         let requested = [
@@ -138,6 +149,7 @@ impl AdaPreparedMemory {
             artifacts.booter_load().layout().ucode.image_len as usize,
             artifacts.booter_unload().layout().ucode.image_len as usize,
             artifacts.scrubber().layout().ucode.image_len as usize,
+            boot.image_bytes(),
         ];
         let run_capacity = requested[PreparedBuffer::Firmware as usize] / 4096;
         let run_bytes = run_capacity
@@ -219,11 +231,12 @@ impl AdaPreparedMemory {
                 )
             }?);
         }
-        unsafe { Self::populate(state, artifacts, platform) }?;
+        unsafe { Self::populate(state, boot, platform) }?;
         for role in [
             PreparedHs::BooterLoad,
             PreparedHs::BooterUnload,
             PreparedHs::Scrubber,
+            PreparedHs::FwsecFrts,
         ] {
             owner.hs_launch_lease(role)?;
         }
@@ -280,9 +293,10 @@ impl AdaPreparedMemory {
     #[inline(never)]
     unsafe fn populate(
         state: &mut State,
-        artifacts: &AdaArtifactPlan<'_>,
+        boot: &LaptopBootPlan<'_>,
         platform: FramebufferInputs,
     ) -> Result<(), NtStatus> {
+        let artifacts = boot.artifacts();
         let addresses = unsafe { Self::geometry(state) }?;
         let runs = unsafe { core::slice::from_raw_parts(state.runs, state.run_count) };
         let handoff = artifacts
@@ -332,10 +346,24 @@ impl AdaPreparedMemory {
                 .write_image(out)
                 .map_err(|_| NtStatus::INVALID_PARAMETER)
         })?;
+        let fwsec = boot
+            .frts(handoff.frts_region())
+            .map_err(|_| NtStatus::INVALID_PARAMETER)?;
+        let buffer = sink.buffers[PreparedBuffer::FwsecFrts as usize]
+            .as_mut()
+            .unwrap();
+        let length = buffer.len();
+        if fwsec.required_image_bytes() != length {
+            return Err(NtStatus::INVALID_PARAMETER);
+        }
+        let prepared = fwsec
+            .write_image(unsafe { &mut buffer.storage_mut()[..length] })
+            .map_err(|_| NtStatus::INVALID_PARAMETER)?;
         state.hs = [
             artifacts.booter_load().layout().ucode,
             artifacts.booter_unload().layout().ucode,
             artifacts.scrubber().layout().ucode,
+            prepared.ucode,
         ];
         state.normal_boot_argument = handoff.normal_boot_argument();
         state.frts = Some(handoff.into_frts_region());
@@ -353,21 +381,25 @@ impl AdaPreparedMemory {
         }
         HsDmaPlan::new(descriptor, run[0].dma, buffer.len()).map_err(NtStatus::from_nv_status)
     }
-    /// Binds the plan to this allocation and its retained descriptor. The three
-    /// supported roles run on SEC2; reject other/ambiguous engine profiles.
+    /// Binds the plan to this allocation and its retained descriptor. Require the
+    /// exact engine for each role before exposing a launch lease.
     /// Keep the lease/image alive, publish coherent bytes and establish reset
     /// before staging. Never free backing after partial DMA/CPU failure until
     /// hardware quiescence is independently proven. Native execution is disabled.
     pub fn hs_launch_lease(&self, role: PreparedHs) -> Result<PreparedHsLease<'_>, NtStatus> {
         let (buffer, descriptor) = self.hs_view(role)?;
-        if descriptor.engine_id != 1 {
-            return Err(NtStatus::NOT_SUPPORTED);
-        }
+        let engine = match (role, descriptor.engine_id) {
+            (PreparedHs::FwsecFrts, 0x400) => AdaFalcon::Gsp,
+            (PreparedHs::BooterLoad | PreparedHs::BooterUnload | PreparedHs::Scrubber, 1) => {
+                AdaFalcon::Sec2
+            }
+            _ => return Err(NtStatus::NOT_SUPPORTED),
+        };
         let mut run = [PageRun::new(0, 0)];
         if buffer.page_runs(&mut run)? != 1 {
             return Err(NtStatus::UNSUCCESSFUL);
         }
-        let plan = HsLaunchPlan::new(AdaFalcon::Sec2, descriptor, run[0].dma, buffer.len())
+        let plan = HsLaunchPlan::new(engine, descriptor, run[0].dma, buffer.len())
             .map_err(NtStatus::from_nv_status)?;
         Ok(PreparedHsLease { _owner: self, plan })
     }

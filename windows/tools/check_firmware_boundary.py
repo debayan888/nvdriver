@@ -68,7 +68,8 @@ pub struct DxgkDeviceInfo;
 #[repr(C)]
 ''' + function(dxgk, 'pub struct DxgkInterface {') + '\n' + function(dxgk,'impl DxgkInterface {')
         (temp/'src/board_interface.rs').write_text(interface)
-        module = 'mod firmware; mod board_interface;\n'
+        shutil.copyfile(ROOT/'kernel-wddm/src/laptop_boot.rs',temp/'src/laptop_boot.rs')
+        module = 'mod laptop_boot; mod firmware; mod board_interface;\n'
         (temp/'src/lib.rs').write_text(module+harness)
         cargo=['cargo','+1.100.1','test','--offline','--manifest-path',str(temp/'Cargo.toml'),'--lib']
         suite=subprocess.run(cargo+['--','--test-threads=1'],cwd=ROOT,text=True,stdout=subprocess.PIPE)
@@ -102,18 +103,26 @@ fn escape_snapshot<'a>(snapshot: LaptopFirmware<'a>) -> FwsecV3Plan<'a> {
         rejected=subprocess.run(cargo+['--no-run'],cwd=ROOT,text=True,capture_output=True)
         if rejected.returncode==0 or 'error[E0515]' not in rejected.stderr or 'snapshot' not in rejected.stderr:
             raise SystemExit('ROM owner lifetime rejection missing: '+rejected.stderr)
+        (temp/'src/firmware.rs').write_text(combined+"""
+fn escape_attempt<'a>(snapshot: LaptopFirmware<'a>, fuses:AdaSignatureFuses) -> crate::laptop_boot::LaptopBootPlan<'a> {
+    snapshot.boot_plan(fuses,false,0).unwrap()
+}
+""")
+        rejected=subprocess.run(cargo+['--no-run'],cwd=ROOT,text=True,capture_output=True)
+        if rejected.returncode==0 or 'error[E0515]' not in rejected.stderr or 'snapshot' not in rejected.stderr:
+            raise SystemExit('Boot attempt lifetime rejection missing: '+rejected.stderr)
     report={'passed':True,'host_firmware_tests':int(count[1]),'negative_regression_checks':len(cases),
-            'compiler_rejections':['FWSEC plan outlives ROM snapshot (E0515)'],
+            'compiler_rejections':['FWSEC plan outlives ROM snapshot (E0515)','boot attempt outlives snapshot (E0515)'],
             'scope':'actual firmware reader and extracted DriverEntry/unload bodies; mocked NT files/pool/directory and miniport initialization; mock PCI and expansion ROM, synthetic pins, host SHA-256, no kernel/GPU execution',
             'source_sha256':{name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in
-               ('kernel-wddm/src/firmware.rs','kernel-wddm/src/nt.rs','kernel-wddm/src/lib.rs','kernel-wddm/src/dxgk.rs',
+               ('kernel-wddm/src/laptop_boot.rs','kernel-wddm/src/firmware.rs','kernel-wddm/src/nt.rs','kernel-wddm/src/lib.rs','kernel-wddm/src/dxgk.rs',
                 'tools/firmware_boundary_tests.rs','tools/firmware_board_tests.rs','src/nvidia/tests/fwsec_preparation.rs','src/nvidia/src/hardware.rs','src/common/abi/src/wddm.rs','tools/check_firmware_boundary.py',
                 'src/nvidia/src/gpu/gsp_boot.rs','src/nvidia/src/gpu/ada_artifacts.rs','src/nvidia/src/gpu/boot_artifacts.rs',
                 'src/nvidia/src/gpu/fwsec.rs','src/nvidia/src/gpu/gsp_image.rs','src/nvidia/src/gpu/gsp_payload.rs','src/nvidia/src/gpu/ada_wpr.rs',
                 'src/nvidia/tests/support/ada_artifacts.rs','src/nvidia/tests/support/boot_artifacts.rs','src/nvidia/tests/support/gsp_elf.rs')}}
     args.report.parent.mkdir(parents=True,exist_ok=True)
     args.report.write_text(json.dumps(report,indent=2)+'\n')
-    print(f'PASS: {count[1]} firmware tests, {len(cases)} mutations, one lifetime rejection, host mocks only')
+    print(f'PASS: {count[1]} firmware tests, {len(cases)} mutations, two lifetime rejections, host mocks only')
     return 0
 
 

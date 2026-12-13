@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.23 development checkpoint — 2026-12-13
+
+[FWSEC preparation](analysis/ada-fwsec-owner.md) now checks the adapter
+handle, isolates the GSP image in a tenth buffer and rejects overlapping
+V3 patch regions. Six offline gates passed. See [evidence](reports/ada-v0.23/).
+Native startup remains disabled. Next verify GSP sequencing and error exits.
+
 ## 0.22.1 development checkpoint — 2026-12-13
 
 The FRTS completion check validates the firmware error field, initialized

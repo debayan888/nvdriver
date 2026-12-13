@@ -61,6 +61,7 @@ requires an exact PCI and OEM match. Its approval list remains empty.
 The [ROM snapshot](../analysis/ada-rom-snapshot.md) passed synthetic FWSEC tests. A trusted package manifest, matching Booter and scrubber provenance,
 signature authentication and actual platform inputs are still required.
 
+T08 v0.23 adds [FWSEC backing](../analysis/ada-fwsec-owner.md) with adapter handle checks. GSP sequencing and T06 generation checks remain open.
 T08 now checks [FRTS geometry](../analysis/ada-frts-region.md) offline.
 The FRTS post-execution check passed simulated comparisons. Hardware
 sequencing, launch ownership and real completion evidence remain open.

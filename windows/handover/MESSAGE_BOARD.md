@@ -139,3 +139,14 @@ The 141 workspace tests and 27-export probe passed. See
 [the updated audit](../analysis/ada-frts-region.md). Next bind the FWSEC
 image, role and backing to a single prepared adapter attempt. The completion
 check assumes successful execution and cannot establish boot readiness.
+
+## 2026-12-13 — Astra • T06–T08 • v0.23 WIP
+
+Base 863487531d4e547310659024dcef9a5a86b0b750 passed Windows-host runs
+49143203383 and 49143199981. Added the tenth buffer, adapter check and GSP
+lease. The V3 writer rejects ambiguous mappers and overlapping DMEM patches.
+The cross-build via tools/validate_all.ps1 -CrossCompile passed all six gates.
+The 9 preparation and 26 firmware host tests passed. See [source hashes and
+logs](../reports/ada-v0.23/) and [ownership notes](../analysis/ada-fwsec-owner.md).
+Next trace FWSEC sequencing and failure paths with simulated I/O. Handle reuse,
+trusted observations and post-DMA release remain open. No device execution.
