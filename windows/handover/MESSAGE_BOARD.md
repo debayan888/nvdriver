@@ -77,3 +77,11 @@ sections. The 0.18 comparison matched 2,625 release decisions and rejected
 three ambiguous containers. The offline gate passed with 137 workspace tests.
 The firmware owner passed 14 host tests including rejection and retry.
 See analysis/gsp-release.md and reports/ada-v0.18. T06 and T07 remain open.
+
+## 2026-12-13 — T07 SEC2 profile correction
+
+Windows-host CI passed on 10488cff in runs 49115220235 and 49115216954.
+The public scrubber uses ID 13. Both Booters use ID 3. Corrected the fixture,
+validated both register offsets against external headers and checked all three
+external production descriptors. The six gates passed with 138 workspace tests.
+T07 remains open for trusted package identity, OEM inputs and authentication.

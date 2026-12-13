@@ -61,11 +61,28 @@ pub struct ArtifactParseError {
     pub cause: ArtifactParseCause,
 }
 
+// Pinned public AD102 Booter and AD10X secure scrubber PATCH_META.
+// Load and Unload share the same ID. Their provenance remains a separate check.
+fn check_sec2_role(role: ArtifactRole, ucode: &super::fwsec::HsUcode) -> Result<(), LayoutError> {
+    let id = match role {
+        ArtifactRole::BooterLoad | ArtifactRole::BooterUnload => 3,
+        ArtifactRole::Scrubber => 13,
+        _ => return Err(LayoutError::Unsupported),
+    };
+    if ucode.engine_id != 1 || ucode.ucode_id != id {
+        return Err(LayoutError::Unsupported);
+    }
+    Ok(())
+}
+
 impl AdaArtifactBytes<'_> {
     pub fn signature_registers(&self) -> Result<AdaSignatureRegisters, ArtifactParseError> {
         let register = |bytes, role| {
             parse_booter(bytes)
-                .and_then(|layout| layout.ucode.fuse_register())
+                .and_then(|layout| {
+                    check_sec2_role(role, &layout.ucode)?;
+                    layout.ucode.fuse_register()
+                })
                 .map_err(|cause| ArtifactParseError {
                     role,
                     cause: ArtifactParseCause::Layout(cause),
@@ -108,10 +125,15 @@ impl<'a> AdaArtifactPlan<'a> {
             cause: ArtifactParseCause::Payload(cause),
         })?;
         let booter = |blob, fuse, role| {
-            BooterPlan::from_blob(blob, fuse).map_err(|cause| ArtifactParseError {
-                role,
-                cause: ArtifactParseCause::Layout(cause),
-            })
+            BooterPlan::from_blob(blob, fuse)
+                .and_then(|plan| {
+                    check_sec2_role(role, &plan.layout().ucode)?;
+                    Ok(plan)
+                })
+                .map_err(|cause| ArtifactParseError {
+                    role,
+                    cause: ArtifactParseCause::Layout(cause),
+                })
         };
         let booter_load = booter(
             bytes.booter_load,

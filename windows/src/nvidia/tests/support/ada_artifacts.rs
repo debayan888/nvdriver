@@ -14,6 +14,9 @@ pub struct Bundle {
 }
 impl Bundle {
     pub fn new() -> Self {
+        let mut scrubber = boot::booter(2, 384, 0x81);
+        let meta = u32::from_le_bytes(scrubber[40..44].try_into().unwrap()) as usize;
+        scrubber[meta + 8..meta + 12].copy_from_slice(&13u32.to_le_bytes());
         Self {
             gsp: elf::build(
                 &[0x51; 4097],
@@ -24,7 +27,7 @@ impl Bundle {
             booter_load: boot::booter(2, 384, 0x31),
             booter_unload: boot::booter(2, 384, 0x41),
             riscv_bootloader: boot::wrapper(&boot::descriptor(5, 0), &[0x73; 1103]),
-            scrubber: boot::booter(2, 384, 0x81),
+            scrubber,
         }
     }
     pub fn bytes(&self) -> AdaArtifactBytes<'_> {

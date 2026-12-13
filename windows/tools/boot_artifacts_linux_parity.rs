@@ -37,8 +37,10 @@ fn prepared(blob: &[u8], fuse: u32) -> bool {
     }
 }
 
-fn hs_geometry(blob: &[u8]) {
+fn hs_geometry(blob: &[u8], id: u32, register: u32) {
     let layout = port::parse_booter(blob).unwrap();
+    assert_eq!(layout.ucode.ucode_id, id);
+    assert_eq!(layout.ucode.fuse_register().unwrap(), register);
     assert_eq!(
         layout.ucode.engine_id, 1,
         "current public Booter/scrubber SEC2 profile"
@@ -122,7 +124,7 @@ fn main() {
         for path in &arguments[..2] {
             let blob = std::fs::read(path).unwrap();
             compare(&blob);
-            hs_geometry(&blob);
+            hs_geometry(&blob, 3, 0x824148);
             hs_plans += 1;
             for fuse in [0, 1] {
                 assert!(prepared(&blob, fuse));
@@ -144,7 +146,7 @@ fn main() {
         if arguments.len() == 5 {
             let scrubber = std::fs::read(&arguments[4]).unwrap();
             compare(&scrubber);
-            hs_geometry(&scrubber);
+            hs_geometry(&scrubber, 13, 0x824170);
             hs_plans += 1;
             assert!(prepared(&scrubber, 0));
             for fuse in [1, 2, u32::MAX] {

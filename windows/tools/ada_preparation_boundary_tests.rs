@@ -483,15 +483,20 @@ fn mismatched_hs_engine_and_unloaded_signature_fail_preflight_and_release_all_ow
         };
         blob[field..field + 4]
             .copy_from_slice(&(if case == 0 { 0x400u32 } else { 256u32 }).to_le_bytes());
-        let plan =
-            AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
+        let parsed = AdaArtifactPlan::parse(sources.bytes(), fixture::fuses(), false, "620.85.02");
+        if case == 0 {
+            assert_eq!(
+                parsed.unwrap_err().role,
+                nv_win_core::gpu::ada_artifacts::ArtifactRole::BooterLoad
+            );
+            assert!(sources.bytes().signature_registers().is_err());
+            with(|s| assert_eq!((s.creates, s.pool_calls), (0, 0)));
+            clean();
+            continue;
+        }
         assert_eq!(
-            unsafe { prepare(&plan) }.err(),
-            Some(if case == 0 {
-                NtStatus::NOT_SUPPORTED
-            } else {
-                NtStatus::INVALID_PARAMETER
-            })
+            unsafe { prepare(&parsed.unwrap()) }.err(),
+            Some(NtStatus::INVALID_PARAMETER)
         );
         clean();
         with(|s| assert_eq!((s.creates, s.destroys, s.pool_frees), (9, 9, 2)));

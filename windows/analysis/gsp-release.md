@@ -52,3 +52,20 @@ A matching string cannot authenticate an image or establish protocol compatibili
 A trusted release source and independent verification of all component identities,
 signatures, OEM VBIOS and fuse inputs are still required. Ada native startup
 remains disabled. Nothing here is a firmware execution or GPU boot result.
+
+## 0.18.1 role binding
+
+The pinned AD102 Booter Load and Unload metadata both specify engine mask 1
+and microcode ID 3. The AD10X secure scrubber metadata specifies mask 1 and
+ID 13. The earlier synthetic scrubber reused Booter ID 3, so its tests could
+not distinguish the two register selections. The corrected fixture and
+external wrappers now exercise both. The public GA100 dev_fuse.h constants
+agree with the existing SEC2 register calculation at 0x824148 and 0x824170.
+
+The Ada bundle rejects a wrong mask or role ID before returning signature
+register addresses and independently during plan construction. The native
+preparation test verifies that a wrong engine now fails before allocation.
+The separate invalid signature placement case still releases all nine objects.
+The check is limited to this observed profile. It cannot differentiate Load
+and Unload or prove either file belongs to a trusted package. No fuse register
+was read or written. See [the updated evidence](../reports/ada-v0.18.1/).

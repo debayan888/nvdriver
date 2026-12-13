@@ -14,7 +14,7 @@ fn bundle_roles_bind_source_fuses_and_the_handoff() {
             registers.booter_unload,
             registers.scrubber
         ),
-        (0x824148, 0x824148, 0x824148)
+        (0x824148, 0x824148, 0x824170)
     );
     let plan = AdaArtifactPlan::parse(b.bytes(), fixture::fuses(), false, "620.85.02").unwrap();
     assert_eq!(plan.booter_load().signature_index(), 1);
@@ -203,5 +203,29 @@ fn invalid_name_indices_and_reserved_section_cannot_hide_inputs() {
         let offset = u64::from_le_bytes(b.gsp[40..48].try_into().unwrap()) as usize + 64 * index;
         b.gsp[offset..offset + 4].copy_from_slice(&u32::MAX.to_le_bytes());
         assert!(AdaArtifactPlan::parse(b.bytes(), fixture::fuses(), false, "620.85.02").is_err());
+    }
+}
+
+#[test]
+fn wrong_sec2_roles_are_rejected_for_both_register_selection_and_planning() {
+    let b = fixture::Bundle::new();
+    for role in [
+        ArtifactRole::BooterLoad,
+        ArtifactRole::BooterUnload,
+        ArtifactRole::Scrubber,
+    ] {
+        let mut inputs = b.bytes();
+        match role {
+            ArtifactRole::BooterLoad => inputs.booter_load = &b.scrubber,
+            ArtifactRole::BooterUnload => inputs.booter_unload = &b.scrubber,
+            _ => inputs.scrubber = &b.booter_load,
+        }
+        assert_eq!(inputs.signature_registers().unwrap_err().role, role);
+        assert_eq!(
+            AdaArtifactPlan::parse(inputs, fixture::fuses(), false, "620.85.02")
+                .unwrap_err()
+                .role,
+            role
+        );
     }
 }

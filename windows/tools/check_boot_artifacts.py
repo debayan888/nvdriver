@@ -198,6 +198,14 @@ def main() -> int:
         if result.returncode:
             raise SystemExit(result.stdout + result.stderr)
         report = json.loads(result.stdout)
+    fuse_header = ogkm / "src/common/inc/swref/published/ampere/ga100/dev_fuse.h"
+    for ucode, register in [(3, 0x824148), (13, 0x824170)]:
+        macro = f"NV_FUSE_OPT_FPF_SEC2_UCODE{ucode}_VERSION"
+        match = re.search(r"^#define\s+" + macro + r"\s+(0x[0-9a-fA-F]+)", fuse_header.read_text(), re.M)
+        if not match or int(match[1], 16) != register:
+            raise ValueError("Unexpected public register for " + macro)
+    report["sec2_register_header_sha256"] = digest(fuse_header)
+    report["sec2_microcode_ids"] = {"BooterLoad": 3, "BooterUnload": 3, "Scrubber": 13}
     report.update(layout)
     report["external_artifact_metadata"] = external
     report["external_generated_source_sha256"] = {str(path.relative_to(ogkm)): digest(path) for path in sources}

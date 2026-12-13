@@ -1,5 +1,14 @@
 # Engineering Handoff Log (`nvdriver-windows`)
 
+## 0.18.1 development checkpoint — 2026-12-13
+
+Corrected the synthetic scrubber fixture to reflect the distinct public SEC2
+microcode ID. The pinned Ada profile now rejects a scrubber used as a Booter
+and vice versa before returning signature register addresses or a bundle plan.
+The two Booters still need independent identity verification. All 138 workspace
+tests and the external production metadata checks passed.
+
+
 ## 0.18 development checkpoint — 2026-12-13
 
 The Ada planner now requires an independently supplied GSP release. It rejects
