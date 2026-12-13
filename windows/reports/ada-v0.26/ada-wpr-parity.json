@@ -1,0 +1,39 @@
+{
+  "frts_completion_traces": 30720,
+  "passed": true,
+  "native_geometry_and_metadata_comparisons": 384,
+  "linux_metadata_comparisons_with_explicit_paging": 256,
+  "metadata_layout_facts": 40,
+  "complete_pattern_serializations": 1,
+  "native_source_sha256": {
+    "src/nvidia/src/kernel/gpu/gsp/arch/turing/kernel_gsp_tu102.c": "2d1cca42fa2f18894f1b890fc8b4b16ea2f398cfd5bcac0c8c9b47da6f2f465b",
+    "src/nvidia/arch/nvalloc/common/inc/gsp/gsp_fw_wpr_meta.h": "2133d1062a1bd8e22cc0372ad580e3eb0dcd23390bf89f40994240f6e75c3f6d",
+    "src/nvidia/interface/nv_sriov_defines.h": "c533904b7abf0ba0512c3e3b37b5d65d3dd154c18f75848e5c78820587767e32"
+  },
+  "extracted_geometry_sha256": "1c0c7e5a224d2217aa7b3fea00ef4e00ded9d09c650fdb72b103c4fdcff9d9c1",
+  "oracle_boundary": "actual top-down geometry block; platform values and post-layout scalar assignments supplied by harness",
+  "frts_reference_sha256": {
+    "src/nvidia/src/kernel/gpu/vbios/arch/turing/kern_vbios_tu102.c": "74f748c079b4622324ce2a267f3f1af1c52c0fad3ba1478a1497dd52f6aa5ede",
+    "src/common/inc/swref/published/turing/tu102/dev_fb.h": "8c824a870e88874e95b22b463e70a6e1c08ff765ab1731746b98ef28e952c6a9",
+    "src/common/inc/swref/published/turing/tu102/dev_bus.h": "58d106d908a1b56a99b10075744067b15be95d0973ae4b4c9a50e914843cdd44",
+    "src/common/sdk/nvidia/inc/nvmisc.h": "1b46353081c7fb65584edb0c9af8b54864107096d93b3ab1e9f0b5eac813f850"
+  },
+  "linux_head": "5879d3b33b13a10df22b403927027ca7c19111af",
+  "linux_source_sha256": "a1db984ba78340928318e54a57b06f90d4e719478a8c0877b95297518a0701f9",
+  "source_sha256": {
+    "src/nvidia/src/gpu.rs": "fbcadd28551f599733ed1fb9c7aae84ecf289758a9ac217ed9c09825174e2167",
+    "src/nvidia/src/gpu/ada_hs_role.rs": "e13f4f8787e3ae80c49dd0498e5413a0e512b48798c8d8075b860b2a43fad70e",
+    "src/nvidia/src/gpu/falcon_reset.rs": "dea4b4798d679d1dadbc88ec62be1406ccfd3ed411a94997944676f2d6caf0c0",
+    "src/nvidia/src/gpu/fwsec.rs": "33222c28dbbdba1d32e48f9ec98ab9032a4b9d93794ab2eb732fc1e2c4e46f24",
+    "src/nvidia/src/gpu/ada_wpr.rs": "d1481d1e0cd46c1270b6ae64f98e9311d98f009298f47eaeea167ac5e5aadd3c",
+    "src/nvidia/src/gpu/gsp_boot.rs": "0a0dab2498c8c5f373348848997faaaaf0f06b2bf19c39719d700f68eb481e60",
+    "src/nvidia/src/gpu/gsp_payload.rs": "f2009a3bd2e61ce586987a96640a4069024f6ebe4361e7fcfb5d86e59b5008a6",
+    "src/nvidia/src/gpu/boot_artifacts.rs": "69707de7dd714efc149441e771c7b8f65119b0d000e94897294fd5bab72d7321",
+    "src/nvidia/tests/ada_wpr_preparation.rs": "87ad696974bfcc863fbf51896a0374a8d65daca10413142bd49a52c31c51803a",
+    "src/nvidia/tests/support/gsp_elf.rs": "9a3617b53ed78237c227e56c8d52c317d54553f1b305653636a2323f33285502",
+    "src/nvidia/tests/support/boot_artifacts.rs": "2fa83434cb34fdc84c25eb4cb8d14baccf1773d3ed5c130df38ed94d5c065618",
+    "tools/ada_wpr_parity.rs": "61a159a8cf3e2b866669fe634af88b43da9aa57e154ef028c381f09bf9ba5616",
+    "tools/check_ada_wpr.py": "6c5a8982ac9f673d4b546392aae59d83c9d4949e3efc0b754d2fba2c2f2c062d"
+  },
+  "hardware_execution": "unrun; no register programming or firmware execution"
+}

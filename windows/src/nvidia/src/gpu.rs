@@ -4,6 +4,7 @@
 pub mod ada_artifacts;
 pub mod ada_hs_role;
 pub mod ada_libos;
+pub mod ada_queue;
 pub mod ada_tensor_unlock;
 pub mod ada_wpr;
 pub mod boot_artifacts;

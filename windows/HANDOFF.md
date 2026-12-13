@@ -1,5 +1,12 @@
 # Engineering Handoff Log (`nvdriver-windows`)
 
+## 0.26 development checkpoint — 2026-12-13
+
+[Queue backing and RMARGS](analysis/ada-queue.md) now support fragmented
+page runs. All 384 initial records matched the compiled public reference.
+[Evidence](reports/ada-v0.26/) covers 150 workspace tests and the x64 probe.
+WDDM ownership and command/status queue linking remain open.
+
 ## 0.25 development checkpoint — 2026-12-13
 
 [Ada LibOS layout](analysis/ada-libos.md) adds the eight release logs,

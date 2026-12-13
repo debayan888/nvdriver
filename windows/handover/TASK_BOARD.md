@@ -62,7 +62,8 @@ The [ROM snapshot](../analysis/ada-rom-snapshot.md) passed synthetic FWSEC tests
 signature authentication and actual platform inputs are still required.
 
 T08 v0.24 [simulates normal boot through FRTS](../analysis/ada-normal-prefix.md).
-T09 v0.25 [prepares the LibOS argument table](../analysis/ada-libos.md). Next bind log and argument buffers to the retained owner and trace the RMARGS contents before Booter Load.
+T09 v0.25 [prepares the LibOS argument table](../analysis/ada-libos.md).
+T09 v0.26 [prepares queue backing and initial RMARGS](../analysis/ada-queue.md). Next integrate retained mappings and verify command queue creation before Booter Load.
 T08 v0.23 adds [FWSEC backing](../analysis/ada-fwsec-owner.md) with adapter handle checks. T06 generation checks remain open.
 T08 now checks [FRTS geometry](../analysis/ada-frts-region.md) offline.
 The FRTS post-execution check passed simulated comparisons. Hardware

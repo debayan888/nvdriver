@@ -118,6 +118,13 @@ impl AdaLibos {
         })
     }
 
+    pub(crate) fn allocations(&self) -> impl Iterator<Item = &PageRun> {
+        [&self.table, &self.rm]
+            .into_iter()
+            .chain(&self.logs)
+            .chain(&self.oom)
+    }
+
     pub const fn table_address(&self) -> u64 {
         self.table.dma
     }

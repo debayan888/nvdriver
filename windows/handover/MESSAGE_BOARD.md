@@ -170,3 +170,13 @@ via tools/validate_all.ps1 -CrossCompile with 146 workspace tests.
 [Reports and source hashes](../reports/ada-v0.25/) cover mock descriptors
 and the x64 compile probe. Next implement retained mappings, GSP arguments
 and queue setup. No firmware execution, stock comparison or tested recovery.
+
+## 2026-12-13 — Astra • T09 WIP • v0.26
+
+Base 628223a7737e96ce2a7fcb8d012353c2a25494de passed Windows-host runs
+49145600342 and 49145593612. The [queue plan](../analysis/ada-queue.md)
+handles 193 fragmented pages. All 384 initial RMARGS cases matched via
+tools/check_ada_queue.py. Six gates passed via tools/validate_all.ps1
+-CrossCompile with 150 workspace tests. [Reports](../reports/ada-v0.26/)
+record source hashes and scope. Next bind these mappings to the WDDM owner
+and verify command queue creation. No live queues or Windows device tests.
